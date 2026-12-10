@@ -1,0 +1,78 @@
+SHELL := /bin/bash
+COMPOSE ?= docker compose
+CONFIG ?= baseline
+SPLIT ?= eval
+REPEAT ?= 2
+LEVELS ?= 1,4,8
+REQUESTS ?= 30
+WARMUP ?= 2
+JUDGE ?= none
+CONCURRENCY ?= 4
+
+.PHONY: help up health seed test eval load compare down clean logs ps demo reload
+
+help:
+	@echo "make up                          build and start all services (data preserved)"
+	@echo "make health                      check app, dependencies and LLM configuration separately"
+	@echo "make seed                        index the supplied corpus (idempotent)"
+	@echo "make test                        run automated tests without paid LLM calls"
+	@echo "make eval CONFIG=baseline        run the real-model evaluation (REPEAT=2 by default)"
+	@echo "make eval CONFIG=candidate"
+	@echo "make compare SPLIT=eval          baseline vs candidate report"
+	@echo "make load CONFIG=candidate LEVELS=1,4,8 REQUESTS=30"
+	@echo "make demo                        live end-to-end demonstration"
+	@echo "make down                        stop services, keep volumes"
+	@echo "make clean                       remove only this project's volumes and generated data"
+
+up:
+	$(COMPOSE) up -d --build
+	@echo "waiting for the app health endpoint..."
+	@for i in $$(seq 1 60); do \
+		if curl -sf http://127.0.0.1:8000/health >/dev/null; then echo "app is up"; exit 0; fi; \
+		sleep 2; \
+	done; echo "app did not become healthy; see make logs"; exit 1
+
+health:
+	@echo "== application and dependencies =="
+	@curl -s http://127.0.0.1:8000/health | python3 -m json.tool
+	@echo "== domain service =="
+	@curl -s http://127.0.0.1:8081/health | python3 -m json.tool
+	@echo "== trace viewer =="
+	@echo "built-in: http://127.0.0.1:8000/traces"
+	@echo "jaeger:   http://127.0.0.1:16686"
+
+seed:
+	$(COMPOSE) exec -T app python scripts/seed.py
+
+test:
+	$(COMPOSE) exec -T app python -m pytest -q
+
+eval:
+	$(COMPOSE) exec -T app python scripts/eval.py --config $(CONFIG) --split $(SPLIT) --repeat $(REPEAT) --judge $(JUDGE)
+
+compare:
+	$(COMPOSE) exec -T app python scripts/compare.py --split $(SPLIT)
+
+load:
+	$(COMPOSE) exec -T app python scripts/load.py --config $(CONFIG) --levels $(LEVELS) --requests $(REQUESTS) --warmup $(WARMUP)
+
+demo:
+	$(COMPOSE) exec -T app python scripts/demo.py --config $(CONFIG)
+
+reload:
+	@curl -s -X POST http://127.0.0.1:8000/admin/reload -H "X-Service-Token: $${SERVICE_TOKEN:-change-me-service-token}" | python3 -m json.tool
+
+down:
+	$(COMPOSE) down
+
+clean:
+	$(COMPOSE) down -v
+	rm -rf artifacts/eval artifacts/load artifacts/*.sqlite3 artifacts/*.json artifacts/test-traces
+	rm -f traces/*.jsonl
+	@echo "removed project volumes and generated evaluation/load/trace data"
+
+logs:
+	$(COMPOSE) logs -f --tail=100
+
+ps:
+	$(COMPOSE) ps

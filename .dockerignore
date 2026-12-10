@@ -1,0 +1,9 @@
+.venv
+__pycache__
+*.pyc
+.git
+artifacts
+traces
+*.sqlite3
+.env
+.DS_Store

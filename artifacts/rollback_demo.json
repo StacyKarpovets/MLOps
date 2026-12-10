@@ -1,0 +1,57 @@
+{
+  "sequence": [
+    {
+      "config": "baseline",
+      "config_seen": "baseline",
+      "request_id": "req_65e6d830aeeb4d20bb149aec2b822411",
+      "state": "completed"
+    },
+    {
+      "config": "candidate",
+      "config_seen": "candidate",
+      "request_id": "req_6d1e2be6f9e04c5b92d611dff715bb41",
+      "state": "completed"
+    },
+    {
+      "config": "baseline",
+      "config_seen": "baseline",
+      "request_id": "req_b98a148a03454844b56e992ef0a9372b",
+      "state": "completed"
+    }
+  ],
+  "conversation": {
+    "conversation_id": "conv_e2c4f757990fcd68cfc25275dd9cce30",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Какой у нас тариф?",
+        "request_id": "req_65e6d830aeeb4d20bb149aec2b822411"
+      },
+      {
+        "role": "assistant",
+        "content": "Текущий тариф вашей организации — Team (регион eu), занято 480 из 500 ГиБ.",
+        "request_id": "req_65e6d830aeeb4d20bb149aec2b822411"
+      },
+      {
+        "role": "user",
+        "content": "Есть ли проблема с загрузкой?",
+        "request_id": "req_6d1e2be6f9e04c5b92d611dff715bb41"
+      },
+      {
+        "role": "assistant",
+        "content": "Текущий тариф вашей организации — Team (регион eu), занято 480 из 500 ГиБ. Состояние upload/eu: degraded, инцидент INC-17. Увеличено время загрузки файлов; потери данных не обнаружено.",
+        "request_id": "req_6d1e2be6f9e04c5b92d611dff715bb41"
+      },
+      {
+        "role": "user",
+        "content": "Сколько дней корзина на Team?",
+        "request_id": "req_b98a148a03454844b56e992ef0a9372b"
+      },
+      {
+        "role": "assistant",
+        "content": "Корзина хранит удалённые файлы: Starter — 7 дней, Team — 30 дней, Business — 90 дней. После истечения срока восстановление средствами NimbusDesk недоступно. Ручная окончательная очистка корзины удаляет возможность восстановления раньше срока. Читатель просматривает доступные файлы; редактор также загружает файлы и восстанавливает версии; администратор управляет участниками, тарифом и публичными ссылками. Роль оператора поддержки даёт чтение обращений своей организации и не делает его администратором файлов.\n\nИсточники: [deleted_retention@2], [roles@1]",
+        "request_id": "req_b98a148a03454844b56e992ef0a9372b"
+      }
+    ]
+  }
+}

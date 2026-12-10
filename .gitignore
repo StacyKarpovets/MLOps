@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.DS_Store
+.pytest_cache/
+artifacts/*.sqlite3
+artifacts/*.log
+artifacts/test-traces/
+artifacts/local_vectors.json
+traces/
