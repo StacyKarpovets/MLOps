@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-12-11T20:03:05.126001+00:00",
   "manifest": {
-    "code_version": "5757578",
+    "code_version": "e42f3c4",
     "config_version": "candidate",
     "config_fingerprint": "a7322cabee5058c0",
     "prompt_version": "6d691417ab98",
@@ -45,7 +45,7 @@
       "chunk_overlap": 80,
       "embed_dim": 256
     },
-    "code_version_note": "filled after commit; code unchanged since run"
+    "code_version_note": "code commit; report/manifest metadata committed separately"
   },
   "config": "candidate",
   "split": "eval",
