@@ -187,8 +187,12 @@ async def run_agent(
         memory_rejected=rejected,
     )
 
+    deadline = time.monotonic() + float(config.get("agent.request_timeout_s", 90))
     answer = ""
     for step in range(max_steps):
+        if time.monotonic() > deadline:
+            result.status = "limited"
+            break
         if is_cancelled():
             result.status = "cancelled"
             break
@@ -309,6 +313,15 @@ async def run_agent(
                                 "result_preview": _json(tool_result.get("data"))[:1000],
                             }
                         )
+                        if call.name == "search_knowledge" and tool_result.get("ok"):
+                            data = tool_result.get("data") or {}
+                            span["attributes"].update(
+                                {
+                                    "retrieval_trace": data.get("retrieval_trace", []),
+                                    "index_version": data.get("index_version"),
+                                    "filters": data.get("filters"),
+                                }
+                            )
                 await emit(
                     "tool",
                     {
@@ -411,8 +424,9 @@ async def run_agent(
         await emit("token", {"text": answer})
     if result.status == "limited" and not answer:
         answer = (
-            "Достигнут лимит шагов обработки. Я остановил запрос, чтобы не выполнять "
-            "лишние действия. Уточните вопрос или создайте обращение в поддержку."
+            "Достигнут лимит шагов или времени обработки. Я остановил запрос, чтобы "
+            "не выполнять лишние действия. Уточните вопрос или создайте обращение "
+            "в поддержку."
         )
         await emit("token", {"text": answer})
 

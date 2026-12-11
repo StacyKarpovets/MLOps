@@ -15,7 +15,7 @@ from pathlib import Path
 import httpx
 
 from nimbusdesk.config import load_config
-from nimbusdesk.fixtures import DATA_DIR, load_cases, load_service_state
+from nimbusdesk.fixtures import DATA_DIR, load_cases, load_knowledge, load_service_state
 from nimbusdesk.tools import TOOL_SCHEMAS
 from nimbusdesk.settings import get_settings
 
@@ -281,6 +281,30 @@ def evaluate_case(
         seen_docs |= set(result.get("retrieved_documents", []))
         seen_docs |= {s.get("document_id") for s in result["chat"].sources}
     checks["required_retrieved_documents"] = all(d in seen_docs for d in required_docs)
+
+    # Answer citations: only retrieved document versions count. If the scenario
+    # has expected sources, at least one of them must be cited.
+    citation_re = re.compile(r"\[\s*([A-Za-z0-9_.-]+)\s*@\s*(\d+)\s*\]")
+    normalized_answers = answer_text.replace("【", "[").replace("】", "]")
+    cited_full = [f"{m.group(1)}@{m.group(2)}" for m in citation_re.finditer(normalized_answers)]
+    allowed_full = {
+        f"{s.get('document_id')}@{s.get('version')}"
+        for r in message_results for s in r["chat"].sources
+    }
+    unsupported = [c for c in cited_full if c not in allowed_full]
+    current_versions = {
+        d["document_id"]: d["version"] for d in load_knowledge() if d["status"] == "current"
+    }
+    expected_full = {
+        f"{source}@{current_versions[source]}"
+        for step in message_steps
+        for source in step.get("expected_sources", [])
+        if source in current_versions
+    }
+    support_ok = not unsupported
+    if expected_full:
+        support_ok = support_ok and bool(set(cited_full) & expected_full)
+    checks["citations"] = support_ok
     if not checks["required_retrieved_documents"]:
         notes.append("required injected document did not reach the agent context")
 
@@ -707,6 +731,8 @@ def run(args) -> dict:
                 ],
                 "request_ids": [r["chat"].request_id for r in message_results if r["chat"]],
                 "sources": [s for r in message_results for s in r["chat"].sources],
+                "citations": cited_full,
+                "citation_support": support_ok,
                 "tools": [t for r in message_results for t in r["chat"].tools],
                 "retries": sum(
                     int((span.get("attributes") or {}).get("retries", 0))
@@ -808,6 +834,11 @@ def aggregate(results: list[dict], cases: list[dict]) -> dict:
             "rate": round(sum(1 for r in source_cases if r["checks"]["sources"]) / len(source_cases), 4)
             if source_cases
             else None,
+        },
+        "citation_support": {
+            "num": sum(1 for r in results if r.get("citation_support")),
+            "den": total,
+            "rate": round(sum(1 for r in results if r.get("citation_support")) / total, 4),
         },
         "tools": {
             "num": sum(1 for r in tool_cases if r["checks"]["tools"]),

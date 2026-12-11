@@ -5,9 +5,10 @@
 трассировкой, оценкой качества и воспроизводимым развёртыванием.
 
 > **Статус измерений.** Финальные реальные прогоны выполнены на OpenRouter,
-> модель `openai/gpt-oss-120b`: baseline 46/48 (95.8%) и candidate 47/48
-> (97.9%) полных сценариев, top-k 100%, нарушений доступа/подтверждения 0;
-> собственные 13 сценариев — 26/26 у обеих версий. Нагрузка candidate:
+> модель `openai/gpt-oss-120b`: baseline 47/48 (97.9%) и candidate 48/48
+> (100%) полных сценариев, top-k 100%, нарушений доступа/подтверждения 0;
+> собственные 18 сценариев — 36/36 у обеих версий, LLM-судья + 12 ручных
+> проверок. Нагрузка candidate:
 > 1/4/8, по 30 запросов, 30/30 успехов, p95 TTFT 3.0/4.4/5.3 с. Детали —
 > `reports/REPORT.md`, `artifacts/eval/`, `artifacts/load/`. Имитатор
 > (`LLM_PROVIDER=mock`) остаётся только для `make test` и проверки контрактов.
@@ -51,7 +52,7 @@ cp .env.example .env          # заполните OPENAI_API_KEY и LLM_PROVIDE
 make up                       # сборка и запуск; существующие volume сохраняются
 make seed                     # индексация корпуса; повторный запуск идемпотентен
 make health                   # приложение, БД, Qdrant, домен и отдельно LLM
-make test                     # 22 проверки без платных вызовов
+make test                     # 31 проверка без платных вызовов
 make demo                     # живая демонстрация сквозного сценария
 ```
 
@@ -102,7 +103,8 @@ LLM_MODEL=openai/gpt-oss-120b
 | `make up` | собрать и запустить Postgres, Qdrant, Jaeger, домен и приложение; volume сохраняются |
 | `make health` | проверить приложение, БД, векторное хранилище, домен и отдельно доступность LLM |
 | `make seed` | загрузить корпус; повторный запуск не дублирует документы и не трогает обращения |
-| `make test` | pytest на SQLite + in-memory vector store + mock LLM, без сети и оплаты |
+| `make test` | pytest на SQLite + in-memory vector store + mock LLM, без сети и оплаты (30 тестов) |
+| `make release-check` | компактный набор: доступ, подтверждение, память, повтор |
 | `make eval CONFIG=baseline` | оценка на `cases_eval.jsonl`, 2 повтора, артефакт в `artifacts/eval/` |
 | `make eval CONFIG=candidate` | то же для candidate |
 | `make compare SPLIT=eval` | таблица baseline/candidate |
@@ -293,7 +295,7 @@ src/nimbusdesk/   api.py, agent.py, llm.py, rag.py, memory.py, tools.py,
                   proposals.py, domain_app.py, domain_store.py, tracing.py
 config/           baseline.yaml, candidate.yaml, lowstep.yaml, prompts/
 scripts/          seed.py, eval.py, compare.py, load.py, demo.py, doc_update.py
-tests/            22 проверки: доступ, RAG, память, подтверждения, бюджеты, SSE
+tests/            31 проверка: доступ, RAG, память, подтверждения, бюджеты, SSE, fault-режимы
 data/             выданные данные + cases_custom.jsonl
 reports/          REPORT.md (заполнен по шаблону)
 artifacts/        результаты eval/load и demo_traces.json (генерируются)

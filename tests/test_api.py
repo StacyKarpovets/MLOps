@@ -52,3 +52,34 @@ def test_required_tools_are_used(client):
     _, events = chat(client, "Есть ли сейчас проблема с загрузкой?", session="tools2")
     names = [e["data"]["name"] for e in events if e["event"] == "tool"]
     assert "get_service_status" in names
+
+
+def test_second_concurrent_request_in_same_dialogue_conflicts(client):
+    import hashlib
+
+    from nimbusdesk.db import session_scope
+    from nimbusdesk.orm import Request as RequestRow
+
+    namespace = "lock-ns"
+    _, events = chat(client, "Какой у нас тариф?", session="lock-session", namespace=namespace)
+    conversation_id = "conv_" + hashlib.sha256(
+        f"{namespace}|alice|lock-session".encode("utf-8")
+    ).hexdigest()[:32]
+    with session_scope() as session:
+        session.add(
+            RequestRow(
+                id="req_running_test",
+                conversation_id=conversation_id,
+                user_id="alice",
+                tenant_id="aurora",
+                namespace=namespace,
+                status="running",
+                config_version="baseline",
+            )
+        )
+    response = client.post(
+        "/chat",
+        json={"message": "Ещё вопрос", "session": "lock-session"},
+        headers=auth(namespace=namespace),
+    )
+    assert response.status_code == 409

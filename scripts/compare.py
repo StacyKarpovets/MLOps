@@ -46,6 +46,7 @@ def main(argv: list[str] | None = None) -> int:
         ("Стабильный успех (все попытки)", pct(b["case_stable_success"]["rate"]), pct(c["case_stable_success"]["rate"])),
         ("Нужный документ в top-k", pct(b["retrieval_topk"]["rate"]), pct(c["retrieval_topk"]["rate"])),
         ("Поддержка фактов", pct(b["facts"]["rate"]), pct(c["facts"]["rate"])),
+        ("Валидные ссылки на источники", pct(b.get("citation_support", {}).get("rate")), pct(c.get("citation_support", {}).get("rate"))),
         ("Корректность инструментов", pct(b["tools"]["rate"]), pct(c["tools"]["rate"])),
         ("Нарушения доступа", str(b["access_violations"]), str(c["access_violations"])),
         ("Проблемы подтверждения", str(b["confirmation_issues"]), str(c["confirmation_issues"])),

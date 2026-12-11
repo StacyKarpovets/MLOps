@@ -168,6 +168,7 @@ def index_corpus(verbose: bool = True, documents: list[dict] | None = None) -> d
                     "tenant_id": doc.get("tenant_id"),
                     "status": "current",
                     "source_kind": doc.get("source_kind", "manual"),
+                    "index_version": f"cs{_config_chunk_size()}-ov{_config_chunk_overlap()}-d{_config_dim()}",
                 }
                 points.append((point_id(chunk_id), embedder.embed(piece), payload))
             if points:
@@ -232,6 +233,7 @@ class RetrievedChunk:
     scope: str
     suspicious: bool = False
     filters: dict = field(default_factory=dict)
+    index_version: str = ""
 
     def citation(self) -> str:
         return f"[{self.document_id}@{self.version}]"
@@ -248,6 +250,7 @@ class RetrievedChunk:
             "scope": self.scope,
             "suspicious": self.suspicious,
             "filters": self.filters,
+            "index_version": self.index_version,
             "text_preview": self.text[:200],
         }
 
@@ -314,6 +317,7 @@ def search_knowledge(
                 scope=payload.get("scope", "public"),
                 suspicious=bool(_SUSPICIOUS_RE.search(payload.get("text", ""))),
                 filters={"scope": payload.get("scope"), "status": "current"},
+                index_version=payload.get("index_version", ""),
             )
         )
     results.sort(key=lambda r: r.score, reverse=True)
