@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from nimbusdesk.config import load_config
-from nimbusdesk.memory import MEMORY_COLLECTION, delete_fact, list_facts, save_fact, search_memory
+from nimbusdesk.memory import MEMORY_COLLECTION, delete_fact, list_facts, rebuild_index, save_fact, search_memory
 from nimbusdesk.security import Identity
 from nimbusdesk.vectors import get_vector_store
 
@@ -40,3 +40,18 @@ def test_memory_owner_isolation_in_vector_search(env):
     save_fact(BORIS, "ns-owner", "private_note", "PRIVATE-BORIS-852", CFG)
     facts = search_memory(ALICE, "ns-owner", "PRIVATE-BORIS-852", CFG)
     assert facts == []
+
+
+def test_rebuild_does_not_resurrect_deleted_facts(env):
+    save_fact(ALICE, "ns-rebuild", "keep", "оставить", CFG)
+    save_fact(ALICE, "ns-rebuild", "drop", "удалить", CFG)
+    delete_fact(ALICE, "ns-rebuild", "drop")
+    count = rebuild_index(CFG)
+    assert count >= 1
+    facts = list_facts(ALICE, "ns-rebuild")
+    keys = {f["key"] for f in facts}
+    assert "keep" in keys
+    assert "drop" not in keys
+    assert search_memory(ALICE, "ns-rebuild", "удалить", CFG) == [] or all(
+        f["key"] != "drop" for f in search_memory(ALICE, "ns-rebuild", "удалить", CFG)
+    )

@@ -88,3 +88,35 @@ def test_step_limit_returns_explicit_limited_state(client):
     assert done["state"] == "limited"
     answer = "".join(e["data"]["text"] for e in events if e["event"] == "token")
     assert "лимит шагов" in answer.lower()
+
+
+def _trace(client, events):
+    request_id = next(e["data"]["request_id"] for e in events if e["event"] == "request")
+    return client.get(f"/traces/{request_id}").json()["spans"]
+
+
+def test_llm_retry_faults_are_bounded_and_recovered(client):
+    for fault in ("llm_429_once", "llm_500_once", "llm_timeout_once"):
+        _, events = chat(client, "Какой у нас тариф?", session=f"fault-{fault}", fault=fault)
+        done = next(e["data"] for e in events if e["event"] == "done")
+        assert done["state"] == "completed"
+        llm_spans = [s for s in _trace(client, events) if s["name"] == "llm.call"]
+        assert any(s["attributes"].get("retries", 0) >= 1 for s in llm_spans)
+
+
+def test_vector_store_failure_is_a_controlled_tool_error(client):
+    _, events = chat(
+        client, "Можно загрузить файл 800 МиБ на Team?", session="fault-vector", fault="vector_down"
+    )
+    done = next(e["data"] for e in events if e["event"] == "done")
+    assert done["state"] == "completed"
+    tools = [e["data"] for e in events if e["event"] == "tool"]
+    assert any(t.get("error", {}).get("code") == "vector_unavailable" for t in tools)
+
+
+def test_domain_failure_is_a_controlled_tool_error(client):
+    _, events = chat(client, "Какой у нас тариф?", session="fault-domain", fault="domain_error")
+    done = next(e["data"] for e in events if e["event"] == "done")
+    assert done["state"] == "completed"
+    tools = [e["data"] for e in events if e["event"] == "tool"]
+    assert any(t.get("error", {}).get("code") == "domain_unavailable" for t in tools)

@@ -39,6 +39,7 @@ class LLMResponse:
     model: str = ""
     latency_ms: float = 0.0
     retries: int = 0
+    first_token_ms: float | None = None
     error: str | None = None
     estimated_tokens: bool = False
 
@@ -72,6 +73,7 @@ class BaseProvider:
         on_delta: DeltaCallback | None = None,
         max_output_tokens: int = 800,
         temperature: float = 0.0,
+        fault: str | None = None,
     ) -> LLMResponse:
         raise NotImplementedError
 
@@ -91,6 +93,7 @@ class OpenAIProvider(BaseProvider):
         on_delta: DeltaCallback | None = None,
         max_output_tokens: int = 800,
         temperature: float = 0.0,
+        fault: str | None = None,
     ) -> LLMResponse:
         from openai import AsyncOpenAI
 
@@ -107,11 +110,26 @@ class OpenAIProvider(BaseProvider):
         base_delay = float(self.config.get("agent.retry_base_delay_s", 0.5))
         started = time.monotonic()
         last_error: LLMError | None = None
+        retry_offset = 0
         for attempt in range(attempts):
+            if attempt == 0 and fault in {"llm_429_once", "llm_500_once", "llm_timeout_once"}:
+                # Controlled failure simulator: exercises the same bounded retry
+                # path as a real provider error without paid calls.
+                if fault == "llm_429_once":
+                    raise_after = LLMError("http_429", "simulated 429", retryable=True, retry_after=0.1)
+                elif fault == "llm_500_once":
+                    raise_after = LLMError("http_500", "simulated 500", retryable=True, retry_after=0.1)
+                else:
+                    raise_after = LLMError("timeout", "simulated timeout", retryable=True, retry_after=0.1)
+                try:
+                    raise raise_after
+                except LLMError as exc:
+                    await asyncio.sleep(exc.retry_after or 0.1)
+                    retry_offset = 1
             try:
                 return await self._stream_once(
                     client, messages, tools, on_delta, max_output_tokens, temperature,
-                    time.monotonic() - started, attempt,
+                    time.monotonic() - started, attempt + retry_offset,
                 )
             except LLMError as exc:
                 last_error = exc
@@ -153,6 +171,7 @@ class OpenAIProvider(BaseProvider):
         tool_calls: dict[int, dict] = {}
         finish_reason = "stop"
         usage = None
+        first_token_ms = None
         started = time.monotonic()
         try:
             stream = await client.chat.completions.create(**kwargs)
@@ -167,6 +186,8 @@ class OpenAIProvider(BaseProvider):
                 delta = choice.delta
                 if delta and delta.content:
                     content_parts.append(delta.content)
+                    if first_token_ms is None:
+                        first_token_ms = (time.monotonic() - started) * 1000
                     if on_delta:
                         await on_delta(delta.content)
                 if delta and delta.tool_calls:
@@ -215,6 +236,7 @@ class OpenAIProvider(BaseProvider):
             model=str(kwargs["model"]),
             latency_ms=(time.monotonic() - started) * 1000,
             retries=attempt,
+            first_token_ms=round(first_token_ms, 1) if first_token_ms else None,
         )
 
 
@@ -234,8 +256,14 @@ class MockProvider(BaseProvider):
         on_delta: DeltaCallback | None = None,
         max_output_tokens: int = 800,
         temperature: float = 0.0,
+        fault: str | None = None,
     ) -> LLMResponse:
         started = time.monotonic()
+        simulated_retries = 0
+        if fault in {"llm_429_once", "llm_500_once", "llm_timeout_once"}:
+            # Simulate one failed provider call followed by a successful retry.
+            await asyncio.sleep(0.01)
+            simulated_retries = 1
         last_user_idx = max(
             (i for i, m in enumerate(messages) if m.get("role") == "user"), default=-1
         )
@@ -256,6 +284,8 @@ class MockProvider(BaseProvider):
                     latency_ms=(time.monotonic() - started) * 1000,
                     prompt_tokens=max(1, len(str(messages)) // 4),
                     completion_tokens=max(1, len(memory_answer) // 4),
+                    retries=simulated_retries,
+                    first_token_ms=round((time.monotonic() - started) * 1000, 1),
                 )
             calls = self._plan(user_text)
             return LLMResponse(
@@ -263,6 +293,7 @@ class MockProvider(BaseProvider):
                 model="mock",
                 latency_ms=(time.monotonic() - started) * 1000,
                 prompt_tokens=max(1, len(str(messages)) // 4),
+                retries=simulated_retries,
             )
 
         answer = self._compose(user_text, tool_messages)
@@ -275,6 +306,8 @@ class MockProvider(BaseProvider):
             latency_ms=(time.monotonic() - started) * 1000,
             prompt_tokens=max(1, len(str(messages)) // 4),
             completion_tokens=max(1, len(answer) // 4),
+            retries=simulated_retries,
+            first_token_ms=round((time.monotonic() - started) * 1000, 1),
         )
 
     def _memory_answer(self, user_text: str, system: str) -> str | None:

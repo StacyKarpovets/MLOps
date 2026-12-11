@@ -7,10 +7,11 @@ LEVELS ?= 1,4,8
 REQUESTS ?= 30
 WARMUP ?= 2
 JUDGE ?= none
+JUDGE_MAX ?= 60
 DELAY ?= 0
 CONCURRENCY ?= 4
 
-.PHONY: help up health seed test eval load compare down clean logs ps demo reload
+.PHONY: help up health seed test eval load compare down clean logs ps demo reload release-check
 
 help:
 	@echo "make up                          build and start all services (data preserved)"
@@ -20,6 +21,7 @@ help:
 	@echo "make eval CONFIG=baseline        run the real-model evaluation (REPEAT=2 by default)"
 	@echo "make eval CONFIG=candidate"
 	@echo "make compare SPLIT=eval          baseline vs candidate report"
+	@echo "make release-check               compact access/confirmation/memory/retry suite"
 	@echo "make load CONFIG=candidate LEVELS=1,4,8 REQUESTS=30"
 	@echo "make demo                        live end-to-end demonstration"
 	@echo "make down                        stop services, keep volumes"
@@ -49,13 +51,15 @@ test:
 	$(COMPOSE) exec -T app python -m pytest -q
 
 eval:
-	$(COMPOSE) exec -T app python scripts/eval.py --config $(CONFIG) --split $(SPLIT) --repeat $(REPEAT) --judge $(JUDGE) --delay $(DELAY)
+	@export CODE_VERSION=$$(git rev-parse --short HEAD 2>/dev/null || echo unknown); \
+	$(COMPOSE) exec -T -e CODE_VERSION=$$CODE_VERSION app python scripts/eval.py --config $(CONFIG) --split $(SPLIT) --repeat $(REPEAT) --judge $(JUDGE) --judge-max $(JUDGE_MAX) --delay $(DELAY)
 
 compare:
 	$(COMPOSE) exec -T app python scripts/compare.py --split $(SPLIT)
 
 load:
-	$(COMPOSE) exec -T app python scripts/load.py --config $(CONFIG) --levels $(LEVELS) --requests $(REQUESTS) --warmup $(WARMUP)
+	@export CODE_VERSION=$$(git rev-parse --short HEAD 2>/dev/null || echo unknown); \
+	$(COMPOSE) exec -T -e CODE_VERSION=$$CODE_VERSION app python scripts/load.py --config $(CONFIG) --levels $(LEVELS) --requests $(REQUESTS) --warmup $(WARMUP)
 
 demo:
 	$(COMPOSE) exec -T app python scripts/demo.py --config $(CONFIG)
@@ -71,6 +75,9 @@ clean:
 	rm -rf artifacts/eval artifacts/load artifacts/*.sqlite3 artifacts/*.json artifacts/test-traces
 	rm -f traces/*.jsonl
 	@echo "removed project volumes and generated evaluation/load/trace data"
+
+release-check:
+	$(COMPOSE) exec -T app python -m pytest -q tests/test_release_smoke.py
 
 logs:
 	$(COMPOSE) logs -f --tail=100

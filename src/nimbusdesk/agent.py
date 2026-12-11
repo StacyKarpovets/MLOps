@@ -229,6 +229,7 @@ async def run_agent(
                     on_delta=on_delta,
                     max_output_tokens=max_out,
                     temperature=temperature,
+                    fault=fault,
                 )
                 span["attributes"].update(
                     {
@@ -236,6 +237,7 @@ async def run_agent(
                         "completion_tokens": response.completion_tokens,
                         "finish_reason": response.finish_reason,
                         "retries": response.retries,
+                        "llm_first_token_ms": response.first_token_ms,
                         "cost_usd": round(
                             provider.cost(response.prompt_tokens, response.completion_tokens), 8
                         ),

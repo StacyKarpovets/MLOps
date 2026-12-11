@@ -257,7 +257,13 @@ async def execute_tool(name: str, raw_args: dict, ctx: ToolContext) -> dict:
     started = time.monotonic()
     try:
         if name == "search_knowledge":
+            if ctx.fault == "vector_down":
+                raise ToolError("vector_unavailable", "vector store is unavailable")
             data = _search(args, ctx)
+        elif ctx.fault in {"domain_error", "domain_500"} and name in {
+            "get_account", "get_service_status", "get_ticket"
+        }:
+            raise ToolError("domain_unavailable", "domain HTTP service is unavailable", 503)
         elif name == "get_account":
             data = await domain_client.get_account(
                 ctx.identity, ctx.namespace, float(ctx.config.get("agent.tool_timeout_s", 10))

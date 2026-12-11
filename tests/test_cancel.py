@@ -12,7 +12,7 @@ from nimbusdesk.tracing import Tracer
 class SlowProvider(BaseProvider):
     name = "slow-test"
 
-    async def complete(self, messages, tools, on_delta=None, max_output_tokens=800, temperature=0.0):
+    async def complete(self, messages, tools, on_delta=None, max_output_tokens=800, temperature=0.0, fault=None):
         await asyncio.sleep(0.2)
         return LLMResponse(content="ответ", model="slow", prompt_tokens=1, completion_tokens=1)
 

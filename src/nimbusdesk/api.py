@@ -19,7 +19,7 @@ from .agent import RunCancelled, run_agent
 from .config import Config, load_config
 from .db import init_db, session_scope
 from .llm import LLMError, build_provider
-from .memory import MemoryError, delete_fact, get_fact, list_facts, save_fact, search_memory
+from .memory import MemoryError, delete_fact, get_fact, list_facts, rebuild_index, save_fact, search_memory
 from .orm import (
     Conversation,
     IdempotencyRecord,
@@ -678,6 +678,17 @@ async def trace_detail(trace_id: str):
 
 
 # --------------------------------------------------------------------------- admin
+
+
+@app.post("/admin/memory/rebuild")
+async def admin_memory_rebuild(
+    x_service_token: str | None = Header(default=None, alias="X-Service-Token"),
+    x_config: str | None = Header(default=None, alias="X-Config"),
+):
+    if x_service_token != get_settings().service_token:
+        raise HTTPException(status_code=403, detail="service token required")
+    count = rebuild_index(_request_config(x_config))
+    return {"status": "rebuilt", "facts": count}
 
 
 @app.post("/admin/reload")

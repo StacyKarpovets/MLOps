@@ -77,10 +77,13 @@ def parse_sse(text: str) -> list[dict]:
     return events
 
 
-def chat(client, message: str, session: str = "s1", token: str = "tok-alice", namespace: str = "default", **kwargs):
+def chat(client, message: str, session: str = "s1", token: str = "tok-alice", namespace: str = "default", fault: str | None = None, **kwargs):
+    headers = auth(token, namespace)
+    if fault:
+        headers["X-Fault-Mode"] = fault
     response = client.post(
         "/chat",
         json={"message": message, "session": session, **kwargs},
-        headers=auth(token, namespace),
+        headers=headers,
     )
     return response, parse_sse(response.text)

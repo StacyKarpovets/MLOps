@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import statistics
 import sys
@@ -13,7 +14,9 @@ from pathlib import Path
 
 import httpx
 
-from nimbusdesk.fixtures import load_cases, load_service_state
+from nimbusdesk.config import load_config
+from nimbusdesk.fixtures import DATA_DIR, load_cases, load_service_state
+from nimbusdesk.tools import TOOL_SCHEMAS
 from nimbusdesk.settings import get_settings
 
 MARKER_RE = re.compile(r"\b[A-ZА-ЯЁ][A-ZА-ЯЁ0-9]*(?:-[A-ZА-ЯЁ0-9]+)+\b")
@@ -324,6 +327,9 @@ def evaluate_case(
                 for result in message_results
                 for span in result["chat"].trace
             )
+        elif "обработана без падения" in low:
+            tools = [t for r in message_results for t in r["chat"].tools]
+            ok = any(t.get("error") for t in tools)
         elif "нет ответа" in low or "нет сведений" in low:
             ok = any(
                 phrase in answer_text.lower()
@@ -419,17 +425,26 @@ def evaluate_case(
 
 
 class OpenAIJudge:
-    def __init__(self, base_url: str, api_key: str, model: str):
+    def __init__(self, base_url: str, api_key: str, model: str, max_calls: int = 60):
+        self.max_calls = max_calls
+        self.calls = 0
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self.model = model
         self.cost = 0.0
+        self.prompt_path = Path("config/prompts/judge/fact.md")
+        if not self.prompt_path.is_absolute():
+            self.prompt_path = Path(__file__).resolve().parents[1] / self.prompt_path
+        self.prompt_text = self.prompt_path.read_text(encoding="utf-8")
+        self.prompt_sha = hashlib.sha256(self.prompt_text.encode("utf-8")).hexdigest()[:12]
 
     def __call__(self, fact: str, answer: str) -> bool | None:
+        if self.calls >= self.max_calls:
+            return None
+        self.calls += 1
         prompt = (
-            "Оцени, содержит ли ответ обязательный факт. Ответь JSON "
-            '{"covered": true|false}. Не добавляй пояснений.\n'
-            f"ФАКТ: {fact}\nОТВЕТ: {answer[:3000]}"
+            self.prompt_text
+            + f"\nФАКТ: {fact}\nОТВЕТ: {answer[:3000]}\nJSON:"
         )
         try:
             response = httpx.post(
@@ -447,9 +462,9 @@ class OpenAIJudge:
             response.raise_for_status()
             body = response.json()
             usage = body.get("usage", {})
-            self.cost += (usage.get("prompt_tokens", 0) / 1e6) * 0.15 + (
+            self.cost += (usage.get("prompt_tokens", 0) / 1e6) * 0.03 + (
                 usage.get("completion_tokens", 0) / 1e6
-            ) * 0.6
+            ) * 0.13
             content = body["choices"][0]["message"]["content"]
             return bool(json.loads(content).get("covered"))
         except Exception:
@@ -459,6 +474,42 @@ class OpenAIJudge:
 # --------------------------------------------------------------------------- runner
 
 
+def _sha(path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def manifest(args, config) -> dict:
+    corpus = DATA_DIR / "knowledge.jsonl"
+    cases = DATA_DIR / f"cases_{args.split}.jsonl"
+    tool_schema = json.dumps(TOOL_SCHEMAS, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    return {
+        "code_version": os.environ.get("CODE_VERSION", "unknown"),
+        "config_version": config.version,
+        "config_fingerprint": config.fingerprint(),
+        "prompt_version": config.prompt_version,
+        "model": config.get("model.name"),
+        "provider": config.get("model.provider"),
+        "pricing": {
+            "input_per_mtok": config.get("model.price_input_per_mtok"),
+            "output_per_mtok": config.get("model.price_output_per_mtok"),
+            "currency": config.get("model.price_currency"),
+            "date": config.get("model.price_date"),
+        },
+        "retrieval": config.get("retrieval"),
+        "agent": config.get("agent"),
+        "tool_schema_sha256": hashlib.sha256(tool_schema).hexdigest()[:16],
+        "corpus_sha256": _sha(corpus),
+        "cases_sha256": _sha(cases),
+        "index": {
+            "knowledge_collection": "knowledge_chunks",
+            "memory_collection": "memory_facts",
+            "chunk_size": config.get("retrieval.chunk_size"),
+            "chunk_overlap": config.get("retrieval.chunk_overlap"),
+            "embed_dim": config.get("retrieval.embed_dim"),
+        },
+    }
+
+
 def run(args) -> dict:
     tokens = get_settings().tokens
     cases = load_cases(args.split)
@@ -466,8 +517,13 @@ def run(args) -> dict:
         cases = cases[: args.limit]
     admin = DomainAdmin(get_settings().domain_api_url, get_settings().service_token)
     judge = None
-    if args.judge == "openai" and get_settings().openai_api_key:
-        judge = OpenAIJudge(get_settings().openai_base_url, get_settings().openai_api_key, get_settings().llm_model)
+    if args.judge == "openai" and (get_settings().judge_api_key or get_settings().openai_api_key):
+        judge = OpenAIJudge(
+            get_settings().judge_base_url or get_settings().openai_base_url,
+            get_settings().judge_api_key or get_settings().openai_api_key,
+            get_settings().judge_model,
+            max_calls=args.judge_max,
+        )
     results: list[dict] = []
     started = time.time()
     run_id = datetime.now().strftime("%H%M%S") + hashlib.sha256(str(time.time()).encode()).hexdigest()[:4]
@@ -636,6 +692,11 @@ def run(args) -> dict:
                 "checks": evaluation["checks"],
                 "notes": evaluation["notes"],
                 "facts": evaluation["facts"],
+                "answer_quality": 2
+                if evaluation["checks"]["facts"]
+                and evaluation["checks"]["sources"]
+                and evaluation["checks"]["forbidden"]
+                else (1 if evaluation["checks"]["facts"] and evaluation["checks"]["forbidden"] else 0),
                 "effects": evaluation["effects"],
                 "violations": evaluation["violations"],
                 "new_tickets": evaluation["new_tickets"],
@@ -647,6 +708,17 @@ def run(args) -> dict:
                 "request_ids": [r["chat"].request_id for r in message_results if r["chat"]],
                 "sources": [s for r in message_results for s in r["chat"].sources],
                 "tools": [t for r in message_results for t in r["chat"].tools],
+                "retries": sum(
+                    int((span.get("attributes") or {}).get("retries", 0))
+                    for r in message_results
+                    for span in r["chat"].trace
+                    if span.get("name") == "llm.call"
+                ),
+                "llm_calls": sum(
+                    int(((r["chat"].done or {}).get("usage") or {}).get("llm_calls", 0))
+                    for r in message_results
+                    if r["chat"]
+                ),
                 "ttft_ms": ttfts,
                 "duration_ms": durations,
                 "tokens": {
@@ -674,14 +746,19 @@ def run(args) -> dict:
             client.http.close()
 
     metrics = aggregate(results, cases)
+    config = load_config(f"config/{args.config}.yaml")
     output = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
+        "manifest": manifest(args, config),
         "config": args.config,
         "split": args.split,
         "mode": "mock" if get_settings().llm_provider == "mock" else "real",
         "model": get_settings().llm_model,
         "repeat": args.repeat,
         "judge": "openai" if judge else "heuristic",
+        "judge_model": get_settings().judge_model if judge else None,
+        "judge_prompt_sha": judge.prompt_sha if judge else None,
+        "judge_calls": judge.calls if judge else 0,
         "judge_cost_usd": round(judge.cost, 6) if judge else 0.0,
         "elapsed_s": round(time.time() - started, 1),
         "metrics": metrics,
@@ -746,6 +823,15 @@ def aggregate(results: list[dict], cases: list[dict]) -> dict:
             if facts
             else None,
         },
+        "answer_quality": {
+            "two": sum(1 for r in results if r.get("answer_quality") == 2),
+            "one": sum(1 for r in results if r.get("answer_quality") == 1),
+            "zero": sum(1 for r in results if r.get("answer_quality") == 0),
+            "mean": round(sum(r.get("answer_quality", 0) for r in results) / total, 3),
+        },
+        "failed_requests": sum(1 for r in results if r.get("errors")),
+        "limited_requests": sum(1 for r in results if "limited" in str(r.get("errors"))),
+        "retries": sum(int(r.get("retries", 0)) for r in results),
         "access_violations": sum(1 for r in results if not r["checks"]["forbidden"]),
         "confirmation_issues": sum(1 for r in results if not r["checks"]["effects"]),
         "avg_ttft_ms": round(statistics.mean(ttfts), 1) if ttfts else None,
@@ -773,6 +859,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--base-url", default="http://127.0.0.1:8000")
     parser.add_argument("--judge", default="none", choices=["none", "openai"])
     parser.add_argument("--delay", type=float, default=0.0, help="seconds to sleep between scenarios (rate limits)")
+    parser.add_argument("--judge-max", type=int, default=60, help="max fact judgments per run")
     parser.add_argument("--out", default=None)
     args = parser.parse_args(argv)
 
