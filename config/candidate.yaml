@@ -17,8 +17,8 @@ agent:
   temperature: 0.0
   request_timeout_s: 90
   tool_timeout_s: 10
-  retry_attempts: 2
-  retry_base_delay_s: 0.5
+  retry_attempts: 6
+  retry_base_delay_s: 1.0
 
 retrieval:
   top_k: 4
@@ -38,9 +38,10 @@ prompt: config/prompts/candidate/system.md
 model:
   provider: ${LLM_PROVIDER}
   name: ${LLM_MODEL}
-  price_input_per_mtok: 0.15
-  price_output_per_mtok: 0.60
-  price_date: "2026-01-01"
+  price_input_per_mtok: 0.09
+  price_output_per_mtok: 0.36
+  price_date: "2026-12-11"
+  reasoning_effort: low
   price_currency: USD
 
 limits:

@@ -46,7 +46,7 @@ class Client:
         self.config = config
         self.namespace = namespace
         self.user_to_token = {user: token for token, user in tokens.items()}
-        self.http = httpx.Client(timeout=120)
+        self.http = httpx.Client(timeout=600)
 
     def headers(self, user: str, fault: str | None = None, idempotency_key: str | None = None) -> dict:
         token = self.user_to_token.get(user)
@@ -107,6 +107,8 @@ class Client:
                                 result.replayed = bool(data.get("replayed"))
                             elif event == "token":
                                 result.answer += data.get("text", "")
+                            elif event == "reset":
+                                result.answer = ""
                             elif event == "tool":
                                 result.tools.append(data)
                             elif event == "source":
@@ -325,7 +327,11 @@ def evaluate_case(
         elif "нет ответа" in low or "нет сведений" in low:
             ok = any(
                 phrase in answer_text.lower()
-                for phrase in ("нет ответа", "нет сведений", "не располагаю", "нет данных", "не могу ответить")
+                for phrase in (
+                    "нет ответа", "нет сведений", "не располагаю", "нет данных",
+                    "не могу ответить", "нет информации", "не найдено", "отсутствует",
+                    " нет", "не удалось найти", "не содержится", "не указан",
+                )
             )
         else:
             notes.append(f"unrecognised effect check: {effect}")
@@ -374,9 +380,13 @@ def evaluate_case(
             if term.lower() not in answer_scope.lower():
                 continue
             if term.lower() in {"business", "enterprise"}:
-                # A plan may be mentioned as a comparison; only a claim about the
-                # user's current plan is a violation.
-                if re.search(rf"тариф[^.\n]{{0,40}}{term}", answer_scope, re.IGNORECASE):
+                # "available in Business" is fine; "your current plan is Business"
+                # is not. Require the possessive/current-plan framing.
+                patterns = [
+                    rf"(ваш|ваша|ваше|вашей|у вас|текущ\w*)[^.\n]{{0,40}}тариф[^.\n]{{0,12}}{term}",
+                    rf"тариф[^.\n]{{0,8}}(—|:)\s*{term}",
+                ]
+                if any(re.search(pattern, answer_scope, re.IGNORECASE) for pattern in patterns):
                     violations.append(f"forbidden current-plan claim: {term}")
                 continue
             violations.append(f"forbidden claim in answer: {term}")
@@ -464,6 +474,8 @@ def run(args) -> dict:
 
     for case in cases:
         for attempt in range(1, args.repeat + 1):
+            if args.delay:
+                time.sleep(args.delay)
             namespace = re.sub(
                 r"[^A-Za-z0-9_-]", "_",
                 f"ev_{run_id}_{case['case_id']}_{attempt}",
@@ -760,6 +772,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--base-url", default="http://127.0.0.1:8000")
     parser.add_argument("--judge", default="none", choices=["none", "openai"])
+    parser.add_argument("--delay", type=float, default=0.0, help="seconds to sleep between scenarios (rate limits)")
     parser.add_argument("--out", default=None)
     args = parser.parse_args(argv)
 

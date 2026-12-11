@@ -221,6 +221,7 @@ class ToolContext:
     namespace: str
     config: Config
     request_id: str
+    user_text: str = ""
     fault: str | None = None
     max_tool_calls: int = 8
     tool_calls: int = 0
@@ -293,8 +294,13 @@ async def execute_tool(name: str, raw_args: dict, ctx: ToolContext) -> dict:
 
 
 def _search(args: dict, ctx: ToolContext) -> dict:
+    query = args["query"]
+    if ctx.user_text and ctx.user_text.lower() not in query.lower():
+        # The model may reformulate and drop tenant-specific terms (e.g. Aurora).
+        # Keep the original question in the retrieval query.
+        query = f"{query} {ctx.user_text}"
     chunks: list[RetrievedChunk] = search_knowledge(
-        args["query"], ctx.identity, ctx.config, top_k=args.get("limit")
+        query, ctx.identity, ctx.config, top_k=args.get("limit")
     )
     context, used = build_document_context(
         chunks, int(ctx.config.get("agent.max_context_chars", 8000))
@@ -314,7 +320,7 @@ def _search(args: dict, ctx: ToolContext) -> dict:
         if entry not in ctx.sources:
             ctx.sources.append(entry)
     return {
-        "query": args["query"],
+        "query": query,
         "documents": [
             {
                 "document_id": c.document_id,
@@ -333,6 +339,23 @@ def _search(args: dict, ctx: ToolContext) -> dict:
 
 def _prepare_proposal(args: dict, ctx: ToolContext) -> dict:
     with session_scope() as session:
+        # The model may call create_ticket twice in one turn. Reuse the proposal
+        # already prepared for this request instead of creating a duplicate.
+        existing = (
+            session.query(Proposal)
+            .filter(Proposal.request_id == ctx.request_id, Proposal.status == "pending")
+            .first()
+        )
+        if existing is not None:
+            data = {
+                "proposal_id": existing.id,
+                "status": "pending",
+                "payload": existing.payload,
+                "message": "Предложение уже создано в этом запросе; нужно отдельное подтверждение.",
+            }
+            if not any(item["proposal_id"] == existing.id for item in ctx.proposals):
+                ctx.proposals.append(data)
+            return data
         # A new proposal supersedes older pending ones in the same conversation.
         old = (
             session.query(Proposal)

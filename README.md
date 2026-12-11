@@ -4,12 +4,15 @@
 инструментами, долговременной памятью, потоковым ответом, идемпотентностью,
 трассировкой, оценкой качества и воспроизводимым развёртыванием.
 
-> **Статус измерений.** В репозитории есть полный прогон на детерминированном
-> имитаторе (`LLM_PROVIDER=mock`): он проверяет контракты, доступ, подтверждения,
-> память, идемпотентность и сбор метрик. Это **не** оценка качества реальной LLM.
-> Для зачётного эксперимента задайте `LLM_PROVIDER=openai`, `OPENAI_API_KEY`,
-> `LLM_MODEL` и повторите `make eval` / `make load`; отчёт обновляется по
-> сохранённым артефактам. См. `reports/REPORT.md`, раздел 3.
+> **Статус измерений.** Финальные реальные прогоны выполнены на OpenRouter,
+> модель `openai/gpt-oss-120b`: baseline 46/48 (95.8%) и candidate 47/48
+> (97.9%) полных сценариев, top-k 100%, нарушений доступа/подтверждения 0;
+> собственные 13 сценариев — 26/26 у обеих версий. Нагрузка candidate:
+> 1/4/8, по 30 запросов, 30/30 успехов, p95 TTFT 3.0/4.4/5.3 с. Детали —
+> `reports/REPORT.md`, `artifacts/eval/`, `artifacts/load/`. Имитатор
+> (`LLM_PROVIDER=mock`) остаётся только для `make test` и проверки контрактов.
+> Для другого провайдера задайте `LLM_PROVIDER=openai`, `OPENAI_API_KEY`,
+> `OPENAI_BASE_URL`, `LLM_MODEL` и повторите `make eval`/`make load`.
 
 ## Архитектура
 
@@ -70,11 +73,20 @@ make demo                     # живая демонстрация сквозн
 Поддерживается любой OpenAI-совместимый chat-completions API:
 
 ```dotenv
+# Пример для OpenRouter (использован в отчёте)
 LLM_PROVIDER=openai
-OPENAI_API_KEY=...
-OPENAI_BASE_URL=https://api.openai.com/v1
-LLM_MODEL=gpt-4o-mini
+OPENAI_API_KEY=sk-or-v1-...
+OPENAI_BASE_URL=https://openrouter.ai/api/v1
+LLM_MODEL=openai/gpt-oss-120b
 ```
+
+Для Groq: `OPENAI_BASE_URL=https://api.groq.com/openai/v1`, ключ `gsk_...`,
+модель та же; учитывайте суточный лимит 200k токенов на бесплатном тарифе.
+
+Для OpenAI: `OPENAI_BASE_URL=https://api.openai.com/v1`,
+`LLM_MODEL=gpt-4o-mini`. Для Ollama:
+`OPENAI_BASE_URL=http://host.docker.internal:11434/v1`, `LLM_MODEL=qwen2.5:7b`,
+`OPENAI_API_KEY=ollama`.
 
 Требуемые возможности: потоковая выдача (`stream`), вызов инструментов
 (`tools`/`tool_calls`), желательно `stream_options.include_usage` для токенов.
@@ -141,6 +153,13 @@ python -m nimbusdesk.cli chat --session s1
 | `create_ticket` | service_id, subject 1..200, description 1..4000, priority P1..P3 | создаёт **предложение**, не обращение |
 | `save_memory` | key `[a-zA-Z0-9_.-]{1,64}`, value 1..2000 | владелец из токена |
 
+Дополнительно работает детерминированная политика инструментов: вопросы о
+правилах/лимитах обязательно приводятся к `search_knowledge`; вопросы о тарифе —
+к `get_account`; запрос «подготовь/измени обращение» — к `create_ticket`
+(предложение, не создание). Это страховка от пропуска обязательного вызова
+моделью, а не замена её выбора: модель по-прежнему может вызывать инструменты
+сама, а трасса помечает вызов `forced: true`.
+
 Неизвестный инструмент, неверная схема, дубликат вызова, превышение бюджета и
 ошибка зависимости возвращают контролируемый JSON `{"ok": false, "error": ...}`.
 Произвольные SQL/URL/команды не исполняются: схемы разрешают только поля выше.
@@ -181,6 +200,7 @@ python -m nimbusdesk.cli chat --session s1
 event: request   {"request_id","conversation_id","state":"running","config_version",...}
 event: status    {"stage":"memory|llm|tool", ...}      # не считается началом ответа
 event: token     {"text":"..."}                        # первый непустой = TTFT
+event: reset     {"reason":"intermediate_tool_turn"}   # отбросить текст до вызова инструмента
 event: tool      {"name","ok","error"}
 event: source    {"document_id","version","score"}
 event: proposal  {"proposal_id","payload"}

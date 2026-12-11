@@ -17,6 +17,53 @@ from .tools import TOOL_SCHEMAS, ToolContext, execute_tool
 
 Emit = Callable[[str, dict], Awaitable[None]]
 
+_KNOWLEDGE_HINTS = (
+    "лимит", "миб", "гиб", "размер", "корзин", "ссылк", "ссыл", "верси",
+    "истори", "429", "retry-after", "sso", "saml", "linux", "десктоп",
+    "клиент", "роль", "прав", "возврат", "оплат", "экспорт", "приоритет",
+    "правил", "квот", "note-", "заметк", "памятк", "срок", "дней", "дни",
+    "пароль", "api", "апи",
+)
+
+
+def _needs_knowledge(text: str) -> bool:
+    low = text.lower()
+    return any(hint in low for hint in _KNOWLEDGE_HINTS)
+
+
+def _wants_ticket(text: str) -> bool:
+    low = text.lower()
+    return any(
+        hint in low
+        for hint in (
+            "подготовь обращение", "создай обращение", "оформи обращение",
+            "подготовь тикет", "измени текст",
+        )
+    )
+
+
+def _needs_account(text: str) -> bool:
+    low = text.lower()
+    return any(hint in low for hint in ("тариф", "подписк", "план", " plan", "sso", "saml", "квот"))
+
+
+def _ticket_args(text: str) -> dict:
+    low = text.lower()
+    description = text.split(":", 1)[1].strip() if ":" in text else text
+    if "загруз" in low or "файл" in low:
+        service_id = "upload"
+    elif "вход" in low or "auth" in low:
+        service_id = "auth"
+    else:
+        service_id = "search"
+    subject = description[:80].strip() or "Обращение из чата"
+    return {
+        "service_id": service_id,
+        "subject": subject,
+        "description": description[:2000],
+        "priority": "P2",
+    }
+
 
 class RunCancelled(Exception):
     pass
@@ -95,6 +142,7 @@ async def run_agent(
         namespace=namespace,
         config=config,
         request_id=request_id,
+        user_text=user_text,
         fault=fault,
         max_tool_calls=max_calls,
     )
@@ -139,11 +187,6 @@ async def run_agent(
         memory_rejected=rejected,
     )
 
-    async def on_delta(text: str) -> None:
-        if is_cancelled():
-            raise RunCancelled()
-        await emit("token", {"text": text})
-
     answer = ""
     for step in range(max_steps):
         if is_cancelled():
@@ -159,6 +202,14 @@ async def run_agent(
         )[:16000]
         result.context_preview = preview
         await emit("status", {"stage": "llm", "step": step + 1})
+        call_text: list[str] = []
+
+        async def on_delta(text: str) -> None:
+            if is_cancelled():
+                raise RunCancelled()
+            call_text.append(text)
+            await emit("token", {"text": text})
+
         try:
             with tracer.span(
                 request_id,
@@ -206,6 +257,12 @@ async def run_agent(
         if is_cancelled():
             result.status = "cancelled"
             break
+
+        if response.tool_calls and call_text:
+            # The model produced text before deciding to call a tool. That text
+            # is not a final answer and must not be glued to the next turn.
+            await emit("reset", {"request_id": request_id, "reason": "intermediate_tool_turn"})
+            call_text.clear()
 
         if response.tool_calls:
             messages.append(
@@ -273,6 +330,75 @@ async def run_agent(
                 break
             continue
 
+        async def force_tool(name: str, args: dict, reason: str):
+            if call_text:
+                await emit("reset", {"request_id": request_id, "reason": "forced_tool_after_text"})
+                call_text.clear()
+            call_id = f"forced_{name}_{step}"
+            await emit("status", {"stage": "tool", "tool": name, "forced": True})
+            with tracer.span(
+                request_id, "tool.call", tool=name, args=args, forced=True, reason=reason, step=step + 1
+            ) as forced_span:
+                forced = await execute_tool(name, args, ctx)
+                forced_span["attributes"].update(
+                    {"ok": forced.get("ok"), "result_preview": _json(forced.get("data"))[:1000]}
+                )
+            messages.append(
+                {
+                    "role": "assistant",
+                    "content": response.content or "",
+                    "tool_calls": [
+                        {
+                            "id": call_id,
+                            "type": "function",
+                            "function": {"name": name, "arguments": _json(args)},
+                        }
+                    ],
+                }
+            )
+            messages.append(
+                {
+                    "role": "tool",
+                    "tool_call_id": call_id,
+                    "name": name,
+                    "content": _json(forced)[:6000],
+                }
+            )
+            await emit(
+                "tool",
+                {
+                    "name": name,
+                    "ok": bool(forced.get("ok")),
+                    "forced": True,
+                    "proposal_id": (forced.get("data") or {}).get("proposal_id")
+                    if isinstance(forced.get("data"), dict)
+                    else None,
+                },
+            )
+            return forced
+
+        # Deterministic tool policies: safety-critical actions and rule
+        # questions must not depend on the model remembering to call a tool.
+        used_names = {item["name"] for item in ctx.tool_trace}
+        if _wants_ticket(user_text) and "create_ticket" not in used_names:
+            await force_tool("create_ticket", _ticket_args(user_text), "ticket_intent")
+            messages.append(
+                {
+                    "role": "system",
+                    "content": "Предложение уже создано этим вызовом. Не вызывай create_ticket повторно; сообщи пользователю его id и что нужно отдельное подтверждение.",
+                }
+            )
+            continue
+        account_needed = _needs_account(user_text) or (
+            "get_service_status" in used_names and "get_account" not in used_names
+        )
+        if account_needed and "get_account" not in used_names:
+            await force_tool("get_account", {}, "account_required")
+            continue
+        if _needs_knowledge(user_text) and "search_knowledge" not in used_names:
+            await force_tool("search_knowledge", {"query": user_text}, "knowledge_required")
+            continue
+
         answer = response.content.strip()
         break
     else:
@@ -289,6 +415,7 @@ async def run_agent(
         await emit("token", {"text": answer})
 
     if answer:
+        answer = _sanitize_citations(answer, ctx.sources)
         result.answer = _ensure_sources(answer, ctx.sources)
     result.sources = _dedupe_sources(ctx.sources)
     result.proposals = ctx.proposals
@@ -322,6 +449,27 @@ def _dedupe_sources(sources: list[dict]) -> list[dict]:
         seen.add(key)
         out.append(item)
     return out
+
+
+_CITATION_RE = re.compile(r"\[([A-Za-z0-9_.-]+)@(\d+)\]")
+
+
+def _sanitize_citations(answer: str, sources: list[dict]) -> str:
+    allowed = {f"{s['document_id']}@{s['version']}" for s in sources}
+    if not allowed:
+        return _CITATION_RE.sub("", answer).strip()
+
+    def replace(match: re.Match) -> str:
+        return match.group(0) if f"{match.group(1)}@{match.group(2)}" in allowed else ""
+
+    cleaned = _CITATION_RE.sub(replace, answer)
+    lines = []
+    for line in cleaned.splitlines():
+        stripped = line.strip().strip("*").strip()
+        if stripped in {"Источники:", "Источник:", "Sources:"}:
+            continue
+        lines.append(line)
+    return "\n".join(lines).strip()
 
 
 def _ensure_sources(answer: str, sources: list[dict]) -> str:

@@ -3,54 +3,54 @@
     {
       "config": "baseline",
       "config_seen": "baseline",
-      "request_id": "req_65e6d830aeeb4d20bb149aec2b822411",
+      "request_id": "req_b3d1c9a0f95d498c840a16d259d2913d",
       "state": "completed"
     },
     {
       "config": "candidate",
       "config_seen": "candidate",
-      "request_id": "req_6d1e2be6f9e04c5b92d611dff715bb41",
+      "request_id": "req_1e91802fe3f645fea3f7b0ade927fa15",
       "state": "completed"
     },
     {
       "config": "baseline",
       "config_seen": "baseline",
-      "request_id": "req_b98a148a03454844b56e992ef0a9372b",
+      "request_id": "req_cec192818f6e4efd8ba97edb241608c6",
       "state": "completed"
     }
   ],
   "conversation": {
-    "conversation_id": "conv_e2c4f757990fcd68cfc25275dd9cce30",
+    "conversation_id": "conv_2cdeb237fdbe4e9a3acca09204401e53",
     "messages": [
       {
         "role": "user",
         "content": "Какой у нас тариф?",
-        "request_id": "req_65e6d830aeeb4d20bb149aec2b822411"
+        "request_id": "req_b3d1c9a0f95d498c840a16d259d2913d"
       },
       {
         "role": "assistant",
-        "content": "Текущий тариф вашей организации — Team (регион eu), занято 480 из 500 ГиБ.",
-        "request_id": "req_65e6d830aeeb4d20bb149aec2b822411"
+        "content": "Текущий тариф вашей организации — **Team**.\n\nИсточники: (данные получены из API get_account).",
+        "request_id": "req_b3d1c9a0f95d498c840a16d259d2913d"
       },
       {
         "role": "user",
         "content": "Есть ли проблема с загрузкой?",
-        "request_id": "req_6d1e2be6f9e04c5b92d611dff715bb41"
+        "request_id": "req_1e91802fe3f645fea3f7b0ade927fa15"
       },
       {
         "role": "assistant",
-        "content": "Текущий тариф вашей организации — Team (регион eu), занято 480 из 500 ГиБ. Состояние upload/eu: degraded, инцидент INC-17. Увеличено время загрузки файлов; потери данных не обнаружено.",
-        "request_id": "req_6d1e2be6f9e04c5b92d611dff715bb41"
+        "content": "Тариф — **Team** (до 500 ГБ хранилища, из которых сейчас использовано 480 ГБ).\n\nСервис загрузки работает в режиме **degraded** (пониженной производительности) из‑за инцидента **INC‑17**: время загрузки файлов увеличено, потери данных не зафиксированы.\n\nИсточники: (данные из API get_account и get_service_status).",
+        "request_id": "req_1e91802fe3f645fea3f7b0ade927fa15"
       },
       {
         "role": "user",
         "content": "Сколько дней корзина на Team?",
-        "request_id": "req_b98a148a03454844b56e992ef0a9372b"
+        "request_id": "req_cec192818f6e4efd8ba97edb241608c6"
       },
       {
         "role": "assistant",
-        "content": "Корзина хранит удалённые файлы: Starter — 7 дней, Team — 30 дней, Business — 90 дней. После истечения срока восстановление средствами NimbusDesk недоступно. Ручная окончательная очистка корзины удаляет возможность восстановления раньше срока. Читатель просматривает доступные файлы; редактор также загружает файлы и восстанавливает версии; администратор управляет участниками, тарифом и публичными ссылками. Роль оператора поддержки даёт чтение обращений своей организации и не делает его администратором файлов.\n\nИсточники: [deleted_retention@2], [roles@1]",
-        "request_id": "req_b98a148a03454844b56e992ef0a9372b"
+        "content": "Корзина в тарифе **Team** хранит удалённые файлы **30 дней**. После этого восстановления средствами NimbusDesk уже невозможно.\n\nИсточники: [deleted_retention@2]",
+        "request_id": "req_cec192818f6e4efd8ba97edb241608c6"
       }
     ]
   }

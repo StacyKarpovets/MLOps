@@ -23,6 +23,8 @@ def _print_sse(response: httpx.Response) -> None:
             if event == "token":
                 sys.stdout.write(data.get("text", ""))
                 sys.stdout.flush()
+            elif event == "reset":
+                print("\n[промежуточный текст отброшен]\n")
             elif event == "proposal":
                 print(f"\n[proposal {data['proposal_id']}] {data.get('message', '')}")
             elif event == "source":

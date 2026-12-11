@@ -16,6 +16,7 @@ os.environ["LLM_PROVIDER"] = "mock"
 os.environ["CONFIG_PATH"] = "config/baseline.yaml"
 os.environ["TRACES_DIR"] = "artifacts/test-traces"
 os.environ["DOMAIN_STATE_PATH"] = "artifacts/test-domain.json"
+os.environ["OTEL_EXPORTER_OTLP_ENDPOINT"] = ""
 sys.path.insert(0, str(ROOT / "src"))
 
 from nimbusdesk import api, db  # noqa: E402

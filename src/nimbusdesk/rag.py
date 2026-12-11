@@ -27,8 +27,8 @@ _QUERY_SYNONYMS = {
     "тариф": "plan Team Business Starter подписка",
     "файл": "upload загрузка размер лимит МиБ",
     "загруз": "upload файл лимит размер",
-    "ссылк": "public links публичная ссылка пароль срок",
-    "ссыл": "public links публичная ссылка пароль срок",
+    "ссылк": "public links публичная ссылка пароль срок правило организации",
+    "ссыл": "public links публичная ссылка пароль срок правило организации",
     "корзин": "deleted retention удалённые файлы восстановление",
     "удал": "deleted retention корзина восстановление",
     "верси": "version history версии файла",
@@ -269,17 +269,38 @@ def search_knowledge(
     if config.get("retrieval.query_expansion", False):
         effective_query = expand_query(query)
     top_k = int(top_k or config.get("retrieval.top_k", 4))
-    candidate_k = int(candidate_k or config.get("retrieval.candidate_k", 20))
+    # The corpus is small; take a wide vector candidate set and rerank it
+    # lexically. This compensates for weak offline hash embeddings and lets
+    # exact terms such as "Aurora" or "version_history" reach the reranker.
+    candidate_k = max(int(candidate_k or config.get("retrieval.candidate_k", 20)), 64)
     hits = get_vector_store().search(
         KNOWLEDGE_COLLECTION, embedder.embed(effective_query), candidate_k, flt
     )
     q_tokens = _tokens(effective_query)
-    results: list[RetrievedChunk] = []
+    # BM25-like lexical reranking over the wide candidate set. IDF prevents
+    # frequent words ("тариф") from drowning rare ones ("Aurora", "Borealis").
+    tokenized: list[set[str]] = []
     for hit in hits:
         payload = hit.payload
-        p_tokens = _tokens(payload.get("text", ""))
-        lexical = len(q_tokens & p_tokens) / (len(q_tokens) or 1)
-        combined = 0.7 * max(hit.score, 0.0) + 0.3 * lexical
+        tokenized.append(_tokens(payload.get("text", "") + " " + payload.get("title", "")))
+    total_docs = max(1, len(tokenized))
+    df = {token: sum(1 for doc_tokens in tokenized if token in doc_tokens) for token in q_tokens}
+    import math as _math
+
+    bm25_scores: list[float] = []
+    for doc_tokens in tokenized:
+        score = 0.0
+        for token in q_tokens:
+            if token in doc_tokens and df.get(token, 0) > 0:
+                idf = _math.log(1.0 + total_docs / (df[token] + 0.5))
+                score += idf
+        bm25_scores.append(score)
+    max_bm25 = max(bm25_scores) if bm25_scores else 0.0
+    results: list[RetrievedChunk] = []
+    for hit, lexical_raw in zip(hits, bm25_scores):
+        payload = hit.payload
+        lexical = (lexical_raw / max_bm25) if max_bm25 > 0 else 0.0
+        combined = 0.45 * max(hit.score, 0.0) + 0.55 * lexical
         results.append(
             RetrievedChunk(
                 chunk_id=payload["chunk_id"],

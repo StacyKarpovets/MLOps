@@ -56,6 +56,8 @@ def main(argv: list[str] | None = None) -> int:
             for event in events:
                 if event["event"] == "token":
                     print(event["data"]["text"], end="")
+                elif event["event"] == "reset":
+                    print("\n  [промежуточный текст отброшен]\n")
                 elif event["event"] == "source":
                     print(f"\n  [source {event['data']['document_id']}@{event['data']['version']}]")
                 elif event["event"] == "proposal":
@@ -81,13 +83,13 @@ def main(argv: list[str] | None = None) -> int:
         if proposal:
             first = client.post(
                 f"{base}/proposals/{proposal}/confirm",
-                json={"idempotency_key": "demo-create-1"},
+                json={"idempotency_key": f"demo-create-{proposal[:8]}"},
                 headers=headers,
             )
             print("  confirm:", first.status_code, first.json())
             repeat = client.post(
                 f"{base}/proposals/{proposal}/confirm",
-                json={"idempotency_key": "demo-create-1"},
+                json={"idempotency_key": f"demo-create-{proposal[:8]}"},
                 headers=headers,
             )
             print("  repeat :", repeat.status_code, repeat.json())

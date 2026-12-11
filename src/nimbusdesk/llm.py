@@ -14,11 +14,12 @@ DeltaCallback = Callable[[str], Awaitable[None]]
 
 
 class LLMError(Exception):
-    def __init__(self, kind: str, message: str, retryable: bool = False):
+    def __init__(self, kind: str, message: str, retryable: bool = False, retry_after: float | None = None):
         super().__init__(message)
         self.kind = kind
         self.message = message
         self.retryable = retryable
+        self.retry_after = retry_after
 
 
 @dataclass
@@ -40,6 +41,22 @@ class LLMResponse:
     retries: int = 0
     error: str | None = None
     estimated_tokens: bool = False
+
+
+def _parse_duration(raw: str | None) -> float | None:
+    if not raw:
+        return None
+    raw = str(raw).strip().lower()
+    try:
+        if raw.endswith("ms"):
+            return float(raw[:-2]) / 1000
+        if raw.endswith("s"):
+            return float(raw[:-1])
+        if raw.endswith("m"):
+            return float(raw[:-1]) * 60
+        return float(raw)
+    except ValueError:
+        return None
 
 
 class BaseProvider:
@@ -100,7 +117,8 @@ class OpenAIProvider(BaseProvider):
                 last_error = exc
                 if not exc.retryable or attempt + 1 >= attempts:
                     raise
-                await asyncio.sleep(base_delay * (2**attempt))
+                delay = max(base_delay * (2**attempt), exc.retry_after or 0.0)
+                await asyncio.sleep(delay + 0.25)
         raise last_error or LLMError("unknown", "LLM call failed")
 
     async def _stream_once(
@@ -127,6 +145,9 @@ class OpenAIProvider(BaseProvider):
         if tools:
             kwargs["tools"] = tools
             kwargs["tool_choice"] = "auto"
+        effort = self.config.get("model.reasoning_effort")
+        if effort:
+            kwargs["reasoning_effort"] = str(effort)
 
         content_parts: list[str] = []
         tool_calls: dict[int, dict] = {}
@@ -167,7 +188,15 @@ class OpenAIProvider(BaseProvider):
         except APIStatusError as exc:
             status = getattr(exc, "status_code", 0)
             retryable = status == 429 or 500 <= status < 600
-            raise LLMError("http_" + str(status), f"model HTTP {status}: {exc}", retryable=retryable)
+            retry_after = None
+            response = getattr(exc, "response", None)
+            if response is not None:
+                raw = response.headers.get("retry-after") or response.headers.get("x-ratelimit-reset-tokens")
+                retry_after = _parse_duration(raw)
+            raise LLMError(
+                "http_" + str(status), f"model HTTP {status}: {exc}",
+                retryable=retryable, retry_after=retry_after,
+            )
         except Exception as exc:
             raise LLMError("provider_error", f"{type(exc).__name__}: {exc}", retryable=False)
 

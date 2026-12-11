@@ -7,6 +7,7 @@ LEVELS ?= 1,4,8
 REQUESTS ?= 30
 WARMUP ?= 2
 JUDGE ?= none
+DELAY ?= 0
 CONCURRENCY ?= 4
 
 .PHONY: help up health seed test eval load compare down clean logs ps demo reload
@@ -48,7 +49,7 @@ test:
 	$(COMPOSE) exec -T app python -m pytest -q
 
 eval:
-	$(COMPOSE) exec -T app python scripts/eval.py --config $(CONFIG) --split $(SPLIT) --repeat $(REPEAT) --judge $(JUDGE)
+	$(COMPOSE) exec -T app python scripts/eval.py --config $(CONFIG) --split $(SPLIT) --repeat $(REPEAT) --judge $(JUDGE) --delay $(DELAY)
 
 compare:
 	$(COMPOSE) exec -T app python scripts/compare.py --split $(SPLIT)
