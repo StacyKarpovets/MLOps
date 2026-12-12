@@ -1,34 +1,20 @@
-# Как выложить решение на GitHub
+# Репозиторий решения
 
-Сейчас `origin` указывает на шаблон `KissOfTheVoid/mlops-hw-3-base`, туда пушить
-нельзя. SSH-ключ на этой машине авторизуется как **StacyKarpovets**, но репозитория
-`StacyKarpovets/mlops-hw-3` пока нет.
+Решение опубликовано:
 
-## Вариант 1 — создать пустой репозиторий (рекомендуется)
+**https://github.com/StacyKarpovets/MLOps**
 
-1. Откройте <https://github.com/new>.
-2. Имя: `mlops-hw-3`, владелец `StacyKarpovets`.
-3. **Не** добавляйте README, .gitignore и license (репозиторий должен быть пустым).
-4. Выполните:
+Remote `submit` уже настроен:
 
 ```bash
-cd "/Users/anastasiakarpovets/Documents/Проект по умолчанию/mlops-hw-3"
-git remote add submit git@github.com:StacyKarpovets/mlops-hw-3.git
-git push -u submit main
+git remote -v          # submit -> git@github.com:StacyKarpovets/MLOps.git
+git push submit main   # отправить новые изменения
 ```
 
-Проверка:
-
-```bash
-git ls-remote submit main
-git log --oneline -1
-```
-
-После push отправьте преподавателю ссылку:
-
-```text
-https://github.com/StacyKarpovets/mlops-hw-3
-```
+История конвертирована из SHA-256 в SHA-1, потому что GitHub не принимает
+SHA-256-репозитории; commit-хэши после конвертации новые, содержимое и история
+сохранены. Резервная копия старого `.git` лежит в `.git-sha256-backup/`
+(в git не входит).
 
 ## Вариант 2 — без GitHub
 
