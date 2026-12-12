@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-12-12T15:46:13.279638+00:00",
   "manifest": {
-    "code_version": "c47e9e9",
+    "code_version": "95797ea",
     "config_version": "candidate",
     "config_fingerprint": "637bc6bb56b2e556",
     "prompt_version": "876628f57eb7",
@@ -45,7 +45,8 @@
       "chunk_size": 600,
       "chunk_overlap": 80,
       "embed_dim": 256
-    }
+    },
+    "history_note": "author metadata/history rewritten; commit updated to rewritten history"
   },
   "config": "candidate",
   "split": "custom",
@@ -3463,5 +3464,6 @@
   },
   "judge_cost_rub": 4.5738,
   "judge_cost_currency": "RUB",
-  "cost_currency": "RUB"
+  "cost_currency": "RUB",
+  "postprocess": {}
 }

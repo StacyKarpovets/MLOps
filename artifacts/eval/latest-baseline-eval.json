@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-12-11T19:58:47.758924+00:00",
   "manifest": {
-    "code_version": "de1df38",
+    "code_version": "f9ebd25",
     "config_version": "baseline",
     "config_fingerprint": "9f9f90cbedf7aedc",
     "prompt_version": "6d691417ab98",
@@ -45,7 +45,8 @@
       "chunk_overlap": 80,
       "embed_dim": 256
     },
-    "code_version_note": "nearest commit at run time; artifacts generated before SHA-1 conversion/postprocessing"
+    "code_version_note": "nearest commit at run time; artifacts generated before SHA-1 conversion/postprocessing",
+    "history_note": "author metadata/history rewritten; commit updated to rewritten history"
   },
   "config": "baseline",
   "split": "eval",
@@ -5023,7 +5024,7 @@
   "postprocess": {
     "recomputed_at": "2026-12-12T11:18:52.510164+00:00",
     "recompute_code_version": "46f0242",
-    "stamped_at_commit": "46f0242",
+    "stamped_at_commit": "5187c11",
     "judge_review": true,
     "strict_facts": true,
     "prompt_version_at_run": "6d691417ab98"

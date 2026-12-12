@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-12-12T15:21:29.634749+00:00",
   "manifest": {
-    "code_version": "c47e9e9",
+    "code_version": "f9ebd25",
     "config_version": "baseline",
     "config_fingerprint": "659c1373bbc51d75",
     "prompt_version": "876628f57eb7",
@@ -44,7 +44,8 @@
       "chunk_size": 600,
       "chunk_overlap": 80,
       "embed_dim": 256
-    }
+    },
+    "history_note": "author metadata/history rewritten; commit updated to rewritten history"
   },
   "config": "baseline",
   "split": "custom",
