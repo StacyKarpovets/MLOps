@@ -33,6 +33,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("files", nargs="+")
     parser.add_argument("--model", default=None)
+    parser.add_argument("--price-in-per-mtok", type=float, default=0.0)
+    parser.add_argument("--price-out-per-mtok", type=float, default=0.0)
+    parser.add_argument("--currency", default="")
     args = parser.parse_args(argv)
     settings = get_settings()
     args.model = args.model or settings.judge_model
@@ -47,6 +50,7 @@ def main(argv: list[str] | None = None) -> int:
         path = Path(filename)
         data = json.loads(path.read_text(encoding="utf-8"))
         calls = errors = 0
+        tokens_in = tokens_out = 0
         for result in data.get("results", []):
             answer = "\n".join(result.get("answers") or [])
             for fact in result.get("facts", []):
@@ -73,7 +77,11 @@ def main(argv: list[str] | None = None) -> int:
                             last_error = f"http_{response.status_code}: {response.text[:200]}"
                             time.sleep(2 + attempt * 3)
                             continue
-                        content = response.json()["choices"][0]["message"].get("content") or ""
+                        body_json = response.json()
+                        usage = body_json.get("usage") or {}
+                        tokens_in += int(usage.get("prompt_tokens", 0) or 0)
+                        tokens_out += int(usage.get("completion_tokens", 0) or 0)
+                        content = body_json["choices"][0]["message"].get("content") or ""
                         verdict = parse_bool(content)
                         if verdict is not None:
                             break
@@ -108,6 +116,11 @@ def main(argv: list[str] | None = None) -> int:
         data["judge_model"] = args.model
         data["judge_prompt_sha"] = sha
         data["judge_calls"] = calls
+        data["judge_tokens"] = {"prompt": tokens_in, "completion": tokens_out}
+        data["judge_cost_rub"] = round(
+            tokens_in / 1e6 * args.price_in_per_mtok + tokens_out / 1e6 * args.price_out_per_mtok, 4
+        )
+        data["judge_cost_currency"] = args.currency or ("RUB" if args.price_in_per_mtok else "USD")
         path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"{path}: calls={calls} evaluated={len(evaluated)}/{len(facts)} errors={errors} model={args.model}")
     return 0

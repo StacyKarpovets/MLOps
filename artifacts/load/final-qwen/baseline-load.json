@@ -27,7 +27,6 @@
       "p95_total_ms": 6496.3,
       "prompt_tokens": 160543,
       "completion_tokens": 13693,
-      "cost_usd": 0.019378,
       "results": [
         {
           "index": 0,
@@ -449,7 +448,9 @@
           "completion_tokens": 548,
           "cost_usd": 0.00058887
         }
-      ]
+      ],
+      "cost_rub": 39.77,
+      "cost_currency": "RUB"
     },
     {
       "concurrency": 4,
@@ -465,7 +466,6 @@
       "p95_total_ms": 8519.5,
       "prompt_tokens": 160675,
       "completion_tokens": 14709,
-      "cost_usd": 0.019756,
       "results": [
         {
           "index": 0,
@@ -887,7 +887,9 @@
           "completion_tokens": 565,
           "cost_usd": 0.0005949
         }
-      ]
+      ],
+      "cost_rub": 40.13,
+      "cost_currency": "RUB"
     },
     {
       "concurrency": 8,
@@ -903,7 +905,6 @@
       "p95_total_ms": 8574.2,
       "prompt_tokens": 161533,
       "completion_tokens": 15078,
-      "cost_usd": 0.019966,
       "results": [
         {
           "index": 0,
@@ -1325,7 +1326,18 @@
           "completion_tokens": 886,
           "cost_usd": 0.00071055
         }
-      ]
+      ],
+      "cost_rub": 40.44,
+      "cost_currency": "RUB"
     }
-  ]
+  ],
+  "pricing": {
+    "input_per_mtok": 219.6,
+    "output_per_mtok": 329.4,
+    "currency": "RUB",
+    "date": "2026-12-12",
+    "source": "Cloud.ru Foundation Models"
+  },
+  "cost_currency": "RUB",
+  "cost_rub_total": 120.34
 }

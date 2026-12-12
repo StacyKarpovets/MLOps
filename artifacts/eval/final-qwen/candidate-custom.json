@@ -8,10 +8,11 @@
     "model": "Qwen/Qwen3.6-35B-A3B",
     "provider": "openai",
     "pricing": {
-      "input_per_mtok": 0.09,
-      "output_per_mtok": 0.36,
-      "currency": "USD",
-      "date": "2026-12-11"
+      "input_per_mtok": 219.6,
+      "output_per_mtok": 329.4,
+      "currency": "RUB",
+      "date": "2026-12-12",
+      "source": "Cloud.ru Foundation Models"
     },
     "retrieval": {
       "top_k": 4,
@@ -57,7 +58,6 @@
   "judge_prompt_sha": "610a4bebfeb3",
   "judge_calls": 22,
   "judge_errors": 0,
-  "judge_cost_usd": 0.0,
   "elapsed_s": 426.1,
   "metrics": {
     "attempts": 36,
@@ -112,18 +112,19 @@
     "p95_duration_ms": 8254.0,
     "prompt_tokens": 178850,
     "completion_tokens": 21575,
-    "cost_usd": 0.023863,
-    "cost_per_attempt_usd": 0.000663,
-    "cost_per_successful_case_usd": 0.00077,
     "judge_evaluated": {
       "num": 22,
       "den": 22
     },
     "judge_errors": 0,
     "judge_not_requested": 0,
-    "judge_cost_usd": 0.0,
     "judge_calls": 22,
-    "judge_disagree_heuristic": 0
+    "judge_disagree_heuristic": 0,
+    "cost_currency": "RUB",
+    "cost_rub": 46.38,
+    "cost_per_attempt_rub": 1.2884,
+    "cost_per_successful_case_rub": 1.4962,
+    "judge_cost_rub": 5.0337
   },
   "results": [
     {
@@ -187,7 +188,7 @@
       "tokens": {
         "prompt": 4295,
         "completion": 544,
-        "cost_usd": 0.00058239
+        "cost_rub": 1.1224
       },
       "elapsed_s": 4.58
     },
@@ -252,7 +253,7 @@
       "tokens": {
         "prompt": 4295,
         "completion": 522,
-        "cost_usd": 0.00057447
+        "cost_rub": 1.1151
       },
       "elapsed_s": 4.01
     },
@@ -385,7 +386,7 @@
       "tokens": {
         "prompt": 11095,
         "completion": 1124,
-        "cost_usd": 0.00140319
+        "cost_rub": 2.8067
       },
       "elapsed_s": 8.46
     },
@@ -512,7 +513,7 @@
       "tokens": {
         "prompt": 10039,
         "completion": 983,
-        "cost_usd": 0.0012573900000000002
+        "cost_rub": 2.5284
       },
       "elapsed_s": 7.06
     },
@@ -580,7 +581,7 @@
       "tokens": {
         "prompt": 2140,
         "completion": 656,
-        "cost_usd": 0.00042876
+        "cost_rub": 0.686
       },
       "elapsed_s": 12.2
     },
@@ -650,7 +651,7 @@
       "tokens": {
         "prompt": 2140,
         "completion": 800,
-        "cost_usd": 0.0004806
+        "cost_rub": 0.7335
       },
       "elapsed_s": 13.01
     },
@@ -713,7 +714,7 @@
       "tokens": {
         "prompt": 2141,
         "completion": 337,
-        "cost_usd": 0.00031401
+        "cost_rub": 0.5812
       },
       "elapsed_s": 9.97
     },
@@ -776,7 +777,7 @@
       "tokens": {
         "prompt": 2141,
         "completion": 621,
-        "cost_usd": 0.00041625
+        "cost_rub": 0.6747
       },
       "elapsed_s": 18.91
     },
@@ -859,7 +860,7 @@
       "tokens": {
         "prompt": 0,
         "completion": 0,
-        "cost_usd": 0.0
+        "cost_rub": 0.0
       },
       "elapsed_s": 5.54
     },
@@ -942,7 +943,7 @@
       "tokens": {
         "prompt": 0,
         "completion": 0,
-        "cost_usd": 0.0
+        "cost_rub": 0.0
       },
       "elapsed_s": 5.43
     },
@@ -1025,7 +1026,7 @@
       "tokens": {
         "prompt": 4309,
         "completion": 311,
-        "cost_usd": 0.00049977
+        "cost_rub": 1.0487
       },
       "elapsed_s": 10.19
     },
@@ -1108,7 +1109,7 @@
       "tokens": {
         "prompt": 4309,
         "completion": 278,
-        "cost_usd": 0.00048789
+        "cost_rub": 1.0378
       },
       "elapsed_s": 10.02
     },
@@ -1218,7 +1219,7 @@
       "tokens": {
         "prompt": 5905,
         "completion": 1190,
-        "cost_usd": 0.00095985
+        "cost_rub": 1.6887
       },
       "elapsed_s": 8.37
     },
@@ -1319,7 +1320,7 @@
       "tokens": {
         "prompt": 5589,
         "completion": 672,
-        "cost_usd": 0.00074493
+        "cost_rub": 1.4487
       },
       "elapsed_s": 5.57
     },
@@ -1391,7 +1392,7 @@
       "tokens": {
         "prompt": 4691,
         "completion": 1178,
-        "cost_usd": 0.00084627
+        "cost_rub": 1.4182
       },
       "elapsed_s": 8.76
     },
@@ -1499,7 +1500,7 @@
       "tokens": {
         "prompt": 5911,
         "completion": 1160,
-        "cost_usd": 0.00094959
+        "cost_rub": 1.6802
       },
       "elapsed_s": 9.37
     },
@@ -1615,7 +1616,7 @@
       "tokens": {
         "prompt": 5522,
         "completion": 222,
-        "cost_usd": 0.0005769
+        "cost_rub": 1.2858
       },
       "elapsed_s": 17.48
     },
@@ -1743,7 +1744,7 @@
       "tokens": {
         "prompt": 5789,
         "completion": 620,
-        "cost_usd": 0.00074421
+        "cost_rub": 1.4755
       },
       "elapsed_s": 20.05
     },
@@ -1861,7 +1862,7 @@
       "tokens": {
         "prompt": 5654,
         "completion": 615,
-        "cost_usd": 0.00073026
+        "cost_rub": 1.4442
       },
       "elapsed_s": 11.99
     },
@@ -1979,7 +1980,7 @@
       "tokens": {
         "prompt": 5655,
         "completion": 627,
-        "cost_usd": 0.00073467
+        "cost_rub": 1.4484
       },
       "elapsed_s": 12.08
     },
@@ -2055,7 +2056,7 @@
       "tokens": {
         "prompt": 4427,
         "completion": 1122,
-        "cost_usd": 0.00080235
+        "cost_rub": 1.3418
       },
       "elapsed_s": 15.24
     },
@@ -2131,7 +2132,7 @@
       "tokens": {
         "prompt": 4427,
         "completion": 1185,
-        "cost_usd": 0.00082503
+        "cost_rub": 1.3625
       },
       "elapsed_s": 15.22
     },
@@ -2235,7 +2236,7 @@
       "tokens": {
         "prompt": 5561,
         "completion": 347,
-        "cost_usd": 0.00062541
+        "cost_rub": 1.3355
       },
       "elapsed_s": 2.84
     },
@@ -2339,7 +2340,7 @@
       "tokens": {
         "prompt": 5557,
         "completion": 353,
-        "cost_usd": 0.00062721
+        "cost_rub": 1.3366
       },
       "elapsed_s": 2.97
     },
@@ -2456,7 +2457,7 @@
       "tokens": {
         "prompt": 8117,
         "completion": 944,
-        "cost_usd": 0.00107037
+        "cost_rub": 2.0934
       },
       "elapsed_s": 14.56
     },
@@ -2571,7 +2572,7 @@
       "tokens": {
         "prompt": 8096,
         "completion": 1046,
-        "cost_usd": 0.0011052
+        "cost_rub": 2.1224
       },
       "elapsed_s": 14.63
     },
@@ -2641,7 +2642,7 @@
       "tokens": {
         "prompt": 4309,
         "completion": 233,
-        "cost_usd": 0.00047169
+        "cost_rub": 1.023
       },
       "elapsed_s": 10.04
     },
@@ -2711,7 +2712,7 @@
       "tokens": {
         "prompt": 4309,
         "completion": 250,
-        "cost_usd": 0.00047781
+        "cost_rub": 1.0286
       },
       "elapsed_s": 11.24
     },
@@ -2829,7 +2830,7 @@
       "tokens": {
         "prompt": 5819,
         "completion": 226,
-        "cost_usd": 0.00060507
+        "cost_rub": 1.3523
       },
       "elapsed_s": 10.53
     },
@@ -2947,7 +2948,7 @@
       "tokens": {
         "prompt": 5819,
         "completion": 226,
-        "cost_usd": 0.00060507
+        "cost_rub": 1.3523
       },
       "elapsed_s": 10.27
     },
@@ -3023,7 +3024,7 @@
       "tokens": {
         "prompt": 6730,
         "completion": 420,
-        "cost_usd": 0.0007569
+        "cost_rub": 1.6163
       },
       "elapsed_s": 11.63
     },
@@ -3099,7 +3100,7 @@
       "tokens": {
         "prompt": 6719,
         "completion": 894,
-        "cost_usd": 0.00092655
+        "cost_rub": 1.77
       },
       "elapsed_s": 14.55
     },
@@ -3169,7 +3170,7 @@
       "tokens": {
         "prompt": 4266,
         "completion": 263,
-        "cost_usd": 0.00047862
+        "cost_rub": 1.0234
       },
       "elapsed_s": 2.4
     },
@@ -3239,7 +3240,7 @@
       "tokens": {
         "prompt": 4266,
         "completion": 245,
-        "cost_usd": 0.00047214
+        "cost_rub": 1.0175
       },
       "elapsed_s": 2.27
     },
@@ -3319,7 +3320,7 @@
       "tokens": {
         "prompt": 4410,
         "completion": 760,
-        "cost_usd": 0.0006705
+        "cost_rub": 1.2188
       },
       "elapsed_s": 4.96
     },
@@ -3399,7 +3400,7 @@
       "tokens": {
         "prompt": 4398,
         "completion": 601,
-        "cost_usd": 0.00061218
+        "cost_rub": 1.1638
       },
       "elapsed_s": 4.36
     }
@@ -3410,6 +3411,13 @@
     "strict_facts": true,
     "prompt_version_at_run": "876628f57eb7",
     "recompute_code_version": "04da4d9",
-    "final_stamp": "e5c3079"
-  }
+    "final_stamp": "cb465f2"
+  },
+  "judge_tokens": {
+    "prompt": 3848,
+    "completion": 12716
+  },
+  "judge_cost_rub": 5.0337,
+  "judge_cost_currency": "RUB",
+  "cost_currency": "RUB"
 }
