@@ -7,6 +7,7 @@ LEVELS ?= 1,4,8
 REQUESTS ?= 30
 WARMUP ?= 2
 JUDGE ?= openai
+FILES ?= artifacts/eval/latest-baseline-eval.json artifacts/eval/latest-candidate-eval.json
 JUDGE_MAX ?= 30
 JUDGE_MODEL ?= openai/gpt-oss-20b
 DELAY ?= 0

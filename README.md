@@ -48,7 +48,7 @@
 Нужны Docker Engine/Desktop и `make`. Секреты в образ не входят.
 
 ```bash
-git clone <repo> && cd mlops-hw-3
+git clone <repo> && cd MLOps
 cp .env.example .env          # заполните OPENAI_API_KEY и LLM_PROVIDER=openai
 make up                       # сборка и запуск; существующие volume сохраняются
 make seed                     # индексация корпуса; повторный запуск идемпотентен

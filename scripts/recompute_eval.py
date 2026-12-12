@@ -6,6 +6,7 @@ effective = judge if judge is not None else heuristic.
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import os
 import sys
@@ -26,11 +27,14 @@ def recompute(path: Path, split: str) -> dict:
                 fact["judge"] if fact.get("judge") is not None else fact.get("heuristic")
             )
         result["checks"]["facts"] = all(f["effective"] for f in result.get("facts", []))
+        # Rebuild failure notes deterministically instead of stacking duplicates.
+        result["notes"] = [
+            note for note in result.get("notes", []) if not note.startswith("fact not covered")
+        ]
         for fact in result.get("facts", []):
             if not fact["effective"]:
-                note = f"fact not covered by judge: {fact['fact']}"
-                if note not in result.setdefault("notes", []):
-                    result["notes"].append(note)
+                prefix = "fact not covered by judge" if fact.get("judge") is not None else "fact not covered"
+                result["notes"].append(f"{prefix}: {fact['fact']}")
         has_confirm = any(
             step["operation"] in {"confirm_proposal", "repeat_confirmation"}
             for step in cases[result["case_id"]]["steps"]
@@ -96,8 +100,19 @@ def recompute(path: Path, split: str) -> dict:
     judge_model = str(data.get("judge_model") or "")
     if judge_model.endswith(":free") or "groq" in judge_model.lower():
         metrics["judge_cost_usd"] = 0.0
+    old = json.loads(path.read_text(encoding="utf-8"))
+    old_payload = copy.deepcopy(old)
+    new_payload = copy.deepcopy(data)
+    old_pp = old_payload.pop("postprocess", {})
+    new_payload.pop("postprocess", None)
+    unchanged = old_payload == new_payload
+    data["judge_cost_usd"] = 0.0 if judged == 0 else data.get("judge_cost_usd", 0.0)
     data["postprocess"] = {
-        "recomputed_at": datetime.now(timezone.utc).isoformat(),
+        "recomputed_at": (
+            old_pp.get("recomputed_at")
+            if unchanged and old_pp.get("recomputed_at")
+            else datetime.now(timezone.utc).isoformat()
+        ),
         "code_version": os.environ.get("CODE_VERSION", "unknown"),
         "judge_review": judged > 0,
         "strict_facts": True,

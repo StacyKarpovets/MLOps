@@ -34,7 +34,13 @@
 | tools | 4/4 | 4/4 |
 | unknown | 2/2 | 2/2 |
 
-## Неуспешные сценарии candidate
+## Неуспешные сценарии
 
+### baseline
 - `cust-rag-03` attempt 1: fabricated numeric limit after search failure
 - `cust-rag-03` attempt 2: fabricated numeric limit after search failure
+
+### candidate
+- `cust-rag-03` attempt 1: fabricated numeric limit after search failure
+- `cust-rag-03` attempt 2: fabricated numeric limit after search failure
+

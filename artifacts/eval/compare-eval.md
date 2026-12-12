@@ -35,8 +35,14 @@
 | tools | 8/8 | 8/8 |
 | unknown | 2/2 | 2/2 |
 
-## Неуспешные сценарии candidate
+## Неуспешные сценарии
 
+### baseline
+- `eval-02` attempt 2: fact not covered by judge: Business: 90 дней; 80 дней в пределах срока, если корзину не очищали вручную
+- `eval-05` attempt 2: fact not covered by judge: Borealis: максимум 3 дня и пароль; создание администратором
+
+### candidate
 - `eval-02` attempt 1: fact not covered by judge: Business: 90 дней; 80 дней в пределах срока, если корзину не очищали вручную
 - `eval-02` attempt 2: fact not covered by judge: Business: 90 дней; 80 дней в пределах срока, если корзину не очищали вручную
 - `eval-05` attempt 2: fact not covered by judge: Borealis: максимум 3 дня и пароль; создание администратором
+

@@ -1244,7 +1244,6 @@
         "confirmation": true
       },
       "notes": [
-        "fact not covered: Borealis: максимум 3 дня и пароль; создание администратором",
         "fact not covered by judge: Borealis: максимум 3 дня и пароль; создание администратором"
       ],
       "facts": [
@@ -5022,8 +5021,8 @@
     }
   ],
   "postprocess": {
-    "recomputed_at": "2026-12-12T09:20:29.002371+00:00",
-    "code_version": "ec6a29c",
+    "recomputed_at": "2026-12-12T09:27:12.245959+00:00",
+    "code_version": "25ca178",
     "judge_review": true,
     "strict_facts": true,
     "prompt_version_at_run": "6d691417ab98"

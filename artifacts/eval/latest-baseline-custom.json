@@ -3529,7 +3529,7 @@
   ],
   "postprocess": {
     "recomputed_at": "2026-12-12T09:20:29.008399+00:00",
-    "code_version": "ec6a29c",
+    "code_version": "25ca178",
     "judge_review": false,
     "strict_facts": true,
     "prompt_version_at_run": "6d691417ab98"

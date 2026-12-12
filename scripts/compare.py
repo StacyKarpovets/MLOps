@@ -90,16 +90,19 @@ def main(argv: list[str] | None = None) -> int:
             f"| {category} | {sum(left)}/{len(left)} | {sum(right)}/{len(right)} |"
         )
 
-    candidate_failures = [r for r in candidate["results"] if not r["success"]]
-    lines += ["", "## Неуспешные сценарии candidate", ""]
-    if candidate_failures:
-        for record in candidate_failures:
-            lines.append(
-                f"- `{record['case_id']}` attempt {record['attempt']}: "
-                + "; ".join(record["notes"][:3])
-            )
-    else:
-        lines.append("- нет")
+    lines += ["", "## Неуспешные сценарии", ""]
+    for label, data in (("baseline", baseline), ("candidate", candidate)):
+        failures = [r for r in data["results"] if not r["success"]]
+        lines.append(f"### {label}")
+        if failures:
+            for record in failures:
+                lines.append(
+                    f"- `{record['case_id']}` attempt {record['attempt']}: "
+                    + "; ".join(record["notes"][:3])
+                )
+        else:
+            lines.append("- нет")
+        lines.append("")
 
     text = "\n".join(lines) + "\n"
     out_path = Path(args.out) if args.out else root / f"compare-{args.split}.md"
