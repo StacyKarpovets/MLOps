@@ -57,7 +57,7 @@ def main(argv: list[str] | None = None) -> int:
                         {"role": "user", "content": prompt + f"\nФАКТ: {fact['fact']}\nОТВЕТ: {answer[:3000]}\nJSON:"}
                     ],
                     "temperature": 0,
-                    "max_tokens": 500,
+                    "max_tokens": 2000,
                 }
                 verdict = None
                 last_error = None

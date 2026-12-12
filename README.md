@@ -10,7 +10,9 @@
 > собственные 18 сценариев — 34/36 (94.4%) у обеих версий; LLM-судья 30/30
 > фактов у обеих версий и 13 ручных проверок (12/13). Candidate не улучшил качество, поэтому
 > выпущен baseline; `cust-rag-03` — известный провал. Пост-фикс spot-check на новых промптах: baseline 4/5, candidate 5/5. Нагрузка candidate:
-> 1/4/8, по 30 запросов, 30/30 успехов, p95 TTFT 3.0/4.4/5.3 с. Детали —
+> 1/4/8, по 30 запросов, 30/30 успехов, p95 TTFT 3.0/4.4/5.3 с. Дополнительно
+> финальный prompt прогнан на Cloud.ru/Qwen: baseline 43/48, candidate 40/48,
+> custom 31/36, нагрузка 30/30; детали — `artifacts/eval/final-qwen/`. Итог —
 > `reports/REPORT.md`, `artifacts/eval/`, `artifacts/load/`. Имитатор
 > (`LLM_PROVIDER=mock`) остаётся только для `make test` и проверки контрактов.
 > Для другого провайдера задайте `LLM_PROVIDER=openai`, `OPENAI_API_KEY`,

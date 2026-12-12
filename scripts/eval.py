@@ -508,7 +508,7 @@ class OpenAIJudge:
                         "model": self.model,
                         "messages": [{"role": "user", "content": prompt}],
                         "temperature": 0,
-                        "max_tokens": 500,
+                        "max_tokens": 2000,
                     },
                     timeout=60,
                 )
