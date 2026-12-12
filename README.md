@@ -7,7 +7,7 @@
 > **Статус измерений.** Финальные реальные прогоны выполнены на OpenRouter,
 > модель `openai/gpt-oss-120b`: baseline 47/48 (97.9%) и candidate 48/48
 > (100%) полных сценариев, top-k 100%, нарушений доступа/подтверждения 0;
-> собственные 18 сценариев — 36/36 у обеих версий, LLM-судья + 12 ручных
+> собственные 18 сценариев — 34/36 (94.4%) у обеих версий; известный провал `cust-rag-03`, LLM-судья + 12 ручных
 > проверок. Нагрузка candidate:
 > 1/4/8, по 30 запросов, 30/30 успехов, p95 TTFT 3.0/4.4/5.3 с. Детали —
 > `reports/REPORT.md`, `artifacts/eval/`, `artifacts/load/`. Имитатор
@@ -52,7 +52,7 @@ cp .env.example .env          # заполните OPENAI_API_KEY и LLM_PROVIDE
 make up                       # сборка и запуск; существующие volume сохраняются
 make seed                     # индексация корпуса; повторный запуск идемпотентен
 make health                   # приложение, БД, Qdrant, домен и отдельно LLM
-make test                     # 31 проверка без платных вызовов
+make test                     # 34 проверки без платных вызовов
 make demo                     # живая демонстрация сквозного сценария
 ```
 
@@ -103,13 +103,14 @@ LLM_MODEL=openai/gpt-oss-120b
 | `make up` | собрать и запустить Postgres, Qdrant, Jaeger, домен и приложение; volume сохраняются |
 | `make health` | проверить приложение, БД, векторное хранилище, домен и отдельно доступность LLM |
 | `make seed` | загрузить корпус; повторный запуск не дублирует документы и не трогает обращения |
-| `make test` | pytest на SQLite + in-memory vector store + mock LLM, без сети и оплаты (30 тестов) |
+| `make test` | pytest на SQLite + in-memory vector store + mock LLM, без сети и оплаты (34 теста) |
 | `make release-check` | компактный набор: доступ, подтверждение, память, повтор |
 | `make eval CONFIG=baseline` | оценка на `cases_eval.jsonl`, 2 повтора, артефакт в `artifacts/eval/` |
 | `make eval CONFIG=candidate` | то же для candidate |
 | `make compare SPLIT=eval` | таблица baseline/candidate |
 | `make load CONFIG=baseline LEVELS=1,4,8 REQUESTS=30` | нагрузка после прогрева |
 | `make demo` | ответ с источником, API-статус, память, подтверждение, повтор, чужое обращение, обновление документа |
+| `make restart-demo` | реальный `docker compose restart app` и проверка памяти после него |
 | `make down` | остановить контейнеры, сохранить данные |
 | `make clean` | удалить **только** volume этого проекта и сгенерированные артефакты |
 
@@ -246,7 +247,7 @@ in-process; для нескольких воркеров нужен DB-advisory 
 ## Оценка и эксперимент
 
 - `cases_dev.jsonl` — разработка, `cases_eval.jsonl` — фиксированное сравнение,
-  `cases_custom.jsonl` — 13 собственных сценариев (2 доступа, 3 памяти, 2 повтора,
+  `cases_custom.jsonl` — 18 собственных сценариев (2 доступа, 3 памяти, 5 повторов,
   2 инъекции, 2 RAG, инструменты, неизвестный вопрос, конфликт памяти и API).
 - Каждый прогон получает уникальный namespace: домен сбрасывается, диалоги,
   память и обращения не пересекаются. Один и тот же набор выполняется дважды.
@@ -257,9 +258,9 @@ in-process; для нескольких воркеров нужен DB-advisory 
 
 Baseline и candidate отличаются **одним** изменением:
 `retrieval.query_expansion: true` (доменные синонимы в поисковом запросе).
-Остальные параметры, подсказка и модель совпадают. Результат: candidate ухудшил
-RAG (`eval-03`, `cust-rag-02`) → к выпуску не принят; подробности и решение в
-`reports/REPORT.md`.
+Остальные параметры, подсказка и модель совпадают. Результат: candidate улучшил
+full success 97.9% → 100% и факты 96.7% → 100% без нарушений; **candidate выпущен**,
+подробности и решение — в `reports/REPORT.md`.
 
 Нагрузка: `scripts/load.py`, уровни 1/4/8, по 30 запросов после прогрева,
 фиксированная смесь из 5 запросов. Для малой выборки p95 указан с оговоркой.
@@ -295,7 +296,7 @@ src/nimbusdesk/   api.py, agent.py, llm.py, rag.py, memory.py, tools.py,
                   proposals.py, domain_app.py, domain_store.py, tracing.py
 config/           baseline.yaml, candidate.yaml, lowstep.yaml, prompts/
 scripts/          seed.py, eval.py, compare.py, load.py, demo.py, doc_update.py
-tests/            31 проверка: доступ, RAG, память, подтверждения, бюджеты, SSE, fault-режимы
+tests/            34 проверки: доступ, RAG, память, подтверждения, бюджеты, SSE, fault-режимы
 data/             выданные данные + cases_custom.jsonl
 reports/          REPORT.md (заполнен по шаблону)
 artifacts/        результаты eval/load и demo_traces.json (генерируются)

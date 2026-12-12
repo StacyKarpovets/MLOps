@@ -83,3 +83,8 @@ def test_second_concurrent_request_in_same_dialogue_conflicts(client):
         headers=auth(namespace=namespace),
     )
     assert response.status_code == 409
+
+
+def test_traces_require_authentication(client):
+    assert client.get("/traces").status_code == 401
+    assert client.get("/traces/req-does-not-exist").status_code == 401

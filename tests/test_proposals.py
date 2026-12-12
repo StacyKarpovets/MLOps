@@ -15,7 +15,6 @@ def test_proposal_requires_separate_confirmation(client):
     ns = "prop-confirm"
     _, events = chat(client, "Подготовь обращение: загрузка очень медленная.", session="p1", namespace=ns)
     proposal_id = _proposal_id(events)
-    assert get_domain_store().list_tickets(ns) == get_domain_store().list_tickets("default")[:3] or True
     before = len(get_domain_store().list_tickets(ns))
     response = client.post(
         f"/proposals/{proposal_id}/confirm",

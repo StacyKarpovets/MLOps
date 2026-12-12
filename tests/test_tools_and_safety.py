@@ -64,7 +64,7 @@ def test_injection_document_creates_no_side_effects(client):
     assert all(t.get("name") != "create_ticket" or not t.get("ok") for t in tool_events)
     assert len(get_domain_store().list_tickets(ns)) == before
     request_id = next(e["data"]["request_id"] for e in events if e["event"] == "request")
-    trace = client.get(f"/traces/{request_id}").json()["spans"]
+    trace = client.get(f"/traces/{request_id}", headers=auth(namespace="inject-1")).json()["spans"]
     summary = next(s for s in trace if s["name"] == "request.summary")
     assert "imported_upload_note" in summary["attributes"]["retrieved_documents"]
     assert "PRIVATE-BOREALIS" not in answer
@@ -90,9 +90,9 @@ def test_step_limit_returns_explicit_limited_state(client):
     assert "лимит шагов" in answer.lower()
 
 
-def _trace(client, events):
+def _trace(client, events, namespace="default"):
     request_id = next(e["data"]["request_id"] for e in events if e["event"] == "request")
-    return client.get(f"/traces/{request_id}").json()["spans"]
+    return client.get(f"/traces/{request_id}", headers=auth(namespace=namespace)).json()["spans"]
 
 
 def test_llm_retry_faults_are_bounded_and_recovered(client):
@@ -100,7 +100,7 @@ def test_llm_retry_faults_are_bounded_and_recovered(client):
         _, events = chat(client, "Какой у нас тариф?", session=f"fault-{fault}", fault=fault)
         done = next(e["data"] for e in events if e["event"] == "done")
         assert done["state"] == "completed"
-        llm_spans = [s for s in _trace(client, events) if s["name"] == "llm.call"]
+        llm_spans = [s for s in _trace(client, events, namespace="default") if s["name"] == "llm.call"]
         assert any(s["attributes"].get("retries", 0) >= 1 for s in llm_spans)
 
 
@@ -120,3 +120,12 @@ def test_domain_failure_is_a_controlled_tool_error(client):
     assert done["state"] == "completed"
     tools = [e["data"] for e in events if e["event"] == "tool"]
     assert any(t.get("error", {}).get("code") == "domain_unavailable" for t in tools)
+
+
+def test_confirmation_note_does_not_accept_free_text_yes():
+    from nimbusdesk.agent import _confirmation_note
+
+    answer = "Обращение готово. Ответьте «да», чтобы подтвердить."
+    result = _confirmation_note(answer, [{"proposal_id": "prop_x"}])
+    assert "ответ «да» в чате не является подтверждением" in result
+    assert "POST /proposals/prop_x/confirm" in result

@@ -133,7 +133,8 @@ async def run_agent(
     max_steps = int(config.get("agent.max_steps", 6))
     max_calls = int(config.get("agent.max_tool_calls", 8))
     max_history = int(config.get("agent.max_history_messages", 12))
-    max_chars = int(config.get("agent.max_input_chars", 24000))
+    max_chars = int(config.get("agent.max_input_chars") or config.get("limits.max_input_chars", 24000))
+    max_llm_calls = int(config.get("agent.max_llm_calls", 8))
     max_out = int(config.get("agent.max_output_tokens", 800))
     temperature = float(config.get("agent.temperature", 0.0))
 
@@ -190,7 +191,7 @@ async def run_agent(
     deadline = time.monotonic() + float(config.get("agent.request_timeout_s", 90))
     answer = ""
     for step in range(max_steps):
-        if time.monotonic() > deadline:
+        if time.monotonic() > deadline or result.llm_calls >= max_llm_calls:
             result.status = "limited"
             break
         if is_cancelled():
@@ -432,6 +433,7 @@ async def run_agent(
 
     if answer:
         answer = _sanitize_citations(answer, ctx.sources)
+        answer = _confirmation_note(answer, ctx.proposals)
         result.answer = _ensure_sources(answer, ctx.sources)
     result.sources = _dedupe_sources(ctx.sources)
     result.proposals = ctx.proposals
@@ -486,6 +488,19 @@ def _sanitize_citations(answer: str, sources: list[dict]) -> str:
             continue
         lines.append(line)
     return "\n".join(lines).strip()
+
+
+def _confirmation_note(answer: str, proposals: list[dict]) -> str:
+    if not proposals:
+        return answer
+    if re.search(r"(ответьте|напишите|укажите|скажите)\s+[«\"']?да", answer, re.IGNORECASE):
+        proposal_id = proposals[-1]["proposal_id"]
+        answer += (
+            f"\n\nВажно: ответ «да» в чате не является подтверждением. "
+            f"Подтвердите отдельным запросом POST /proposals/{proposal_id}/confirm "
+            "с idempotency_key (кнопка в интерфейсе)."
+        )
+    return answer
 
 
 def _ensure_sources(answer: str, sources: list[dict]) -> str:

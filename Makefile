@@ -6,12 +6,13 @@ REPEAT ?= 2
 LEVELS ?= 1,4,8
 REQUESTS ?= 30
 WARMUP ?= 2
-JUDGE ?= none
-JUDGE_MAX ?= 60
+JUDGE ?= openai
+JUDGE_MAX ?= 30
 DELAY ?= 0
-CONCURRENCY ?= 4
+CONCURRENCY ?=
+LEVELS_TO_RUN = $(if $(CONCURRENCY),$(CONCURRENCY),$(LEVELS))
 
-.PHONY: help up health seed test eval load compare down clean logs ps demo reload release-check
+.PHONY: help up health seed test eval load compare down clean logs ps demo reload release-check restart-demo
 
 help:
 	@echo "make up                          build and start all services (data preserved)"
@@ -22,6 +23,7 @@ help:
 	@echo "make eval CONFIG=candidate"
 	@echo "make compare SPLIT=eval          baseline vs candidate report"
 	@echo "make release-check               compact access/confirmation/memory/retry suite"
+	@echo "make restart-demo                real docker compose restart + memory check"
 	@echo "make load CONFIG=candidate LEVELS=1,4,8 REQUESTS=30"
 	@echo "make demo                        live end-to-end demonstration"
 	@echo "make down                        stop services, keep volumes"
@@ -59,7 +61,7 @@ compare:
 
 load:
 	@export CODE_VERSION=$$(git rev-parse --short HEAD 2>/dev/null || echo unknown); \
-	$(COMPOSE) exec -T -e CODE_VERSION=$$CODE_VERSION app python scripts/load.py --config $(CONFIG) --levels $(LEVELS) --requests $(REQUESTS) --warmup $(WARMUP)
+	$(COMPOSE) exec -T -e CODE_VERSION=$$CODE_VERSION app python scripts/load.py --config $(CONFIG) --levels $(LEVELS_TO_RUN) --requests $(REQUESTS) --warmup $(WARMUP)
 
 demo:
 	$(COMPOSE) exec -T app python scripts/demo.py --config $(CONFIG)
@@ -75,6 +77,9 @@ clean:
 	rm -rf artifacts/eval artifacts/load artifacts/*.sqlite3 artifacts/*.json artifacts/test-traces
 	rm -f traces/*.jsonl
 	@echo "removed project volumes and generated evaluation/load/trace data"
+
+restart-demo:
+	.venv/bin/python scripts/restart_demo.py
 
 release-check:
 	$(COMPOSE) exec -T app python -m pytest -q tests/test_release_smoke.py

@@ -227,9 +227,11 @@ class QdrantVectorStore:
                 points_selector=models.PointIdsList(points=ids),
                 wait=True,
             )
-        except Exception:
-            # A fresh deployment has no collection yet; deletion is a no-op.
-            return
+        except Exception as exc:
+            # Only a missing collection is a no-op; other failures must surface.
+            if "not found" in str(exc).lower() or "404" in str(exc):
+                return
+            raise
 
     def delete_by_filter(self, collection: str, flt: dict) -> None:
         from qdrant_client import models
@@ -239,9 +241,10 @@ class QdrantVectorStore:
                 points_selector=models.FilterSelector(filter=self._filter(flt)),
                 wait=True,
             )
-        except Exception:
-            # Missing collection on a fresh deployment is not an error.
-            return
+        except Exception as exc:
+            if "not found" in str(exc).lower() or "404" in str(exc):
+                return
+            raise
 
     def search(
         self, collection: str, vector: list[float], limit: int, flt: dict | None = None
@@ -254,8 +257,10 @@ class QdrantVectorStore:
                 query_filter=self._filter(flt),
                 with_payload=True,
             )
-        except Exception:
-            return []
+        except Exception as exc:
+            if "not found" in str(exc).lower() or "404" in str(exc):
+                return []
+            raise
         return [SearchHit(str(h.id), float(h.score), dict(h.payload or {})) for h in hits]
 
     def count(self, collection: str, flt: dict | None = None) -> int:

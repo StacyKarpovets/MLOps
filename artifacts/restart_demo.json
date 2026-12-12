@@ -1,0 +1,50 @@
+{
+  "before": {
+    "facts": [
+      {
+        "fact_id": "mem_e83f9562f7cb4abc903e807a6b3fe5ed",
+        "key": "restart_check",
+        "value": "survives-real-restart",
+        "version": 2,
+        "score": 0.8607
+      }
+    ],
+    "rejected": []
+  },
+  "restart": 0,
+  "after": {
+    "facts": [
+      {
+        "fact_id": "mem_e83f9562f7cb4abc903e807a6b3fe5ed",
+        "key": "restart_check",
+        "value": "survives-real-restart",
+        "version": 2,
+        "score": 0.8607
+      }
+    ],
+    "rejected": []
+  },
+  "health": {
+    "status": "ok",
+    "checks": {
+      "database": {
+        "status": "ok"
+      },
+      "vector_store": {
+        "status": "ok",
+        "backend": "qdrant"
+      },
+      "domain_api": {
+        "status": "ok",
+        "code": 200
+      },
+      "llm": {
+        "status": "available",
+        "provider": "openai-compatible",
+        "model": "openai/gpt-oss-120b",
+        "http_code": 200
+      }
+    }
+  },
+  "ok": true
+}

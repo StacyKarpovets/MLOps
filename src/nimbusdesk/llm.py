@@ -219,6 +219,8 @@ class OpenAIProvider(BaseProvider):
                 retryable=retryable, retry_after=retry_after,
             )
         except Exception as exc:
+            if type(exc).__name__ == "RunCancelled":
+                raise
             raise LLMError("provider_error", f"{type(exc).__name__}: {exc}", retryable=False)
 
         calls = [

@@ -305,9 +305,12 @@ def _search(args: dict, ctx: ToolContext) -> dict:
         # The model may reformulate and drop tenant-specific terms (e.g. Aurora).
         # Keep the original question in the retrieval query.
         query = f"{query} {ctx.user_text}"
-    chunks: list[RetrievedChunk] = search_knowledge(
-        query, ctx.identity, ctx.config, top_k=args.get("limit")
-    )
+    try:
+        chunks: list[RetrievedChunk] = search_knowledge(
+            query, ctx.identity, ctx.config, top_k=args.get("limit")
+        )
+    except Exception as exc:
+        raise ToolError("vector_unavailable", f"vector search failed: {exc}") from exc
     context, used = build_document_context(
         chunks, int(ctx.config.get("agent.max_context_chars", 8000))
     )

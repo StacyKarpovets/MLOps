@@ -168,14 +168,30 @@ async def health():
     if provider == "mock":
         checks["llm"] = {"status": "simulator", "provider": "mock"}
     elif provider == "openai":
-        checks["llm"] = {
-            "status": "configured" if get_settings().openai_api_key else "not_configured",
-            "provider": "openai-compatible",
-            "model": get_settings().llm_model,
-        }
+        if not get_settings().openai_api_key:
+            checks["llm"] = {"status": "not_configured", "provider": "openai-compatible"}
+        else:
+            try:
+                async with httpx.AsyncClient(timeout=5.0) as client:
+                    response = await client.get(
+                        f"{get_settings().openai_base_url.rstrip('/')}/models",
+                        headers={"Authorization": f"Bearer {get_settings().openai_api_key}"},
+                    )
+                checks["llm"] = {
+                    "status": "available" if response.status_code == 200 else "unavailable",
+                    "provider": "openai-compatible",
+                    "model": get_settings().llm_model,
+                    "http_code": response.status_code,
+                }
+            except Exception as exc:
+                checks["llm"] = {
+                    "status": "unavailable",
+                    "provider": "openai-compatible",
+                    "error": str(exc),
+                }
     else:
         checks["llm"] = {"status": "unknown_provider", "provider": provider}
-    ok = all(v.get("status") in {"ok", "simulator", "configured"} for v in checks.values())
+    ok = all(v.get("status") in {"ok", "simulator", "available", "configured"} for v in checks.values())
     return {"status": "ok" if ok else "degraded", "checks": checks}
 
 
@@ -296,7 +312,7 @@ async def chat(
             nonlocal cancelled
             try:
                 provider = build_provider(config)
-                result = await run_agent(
+                result = await asyncio.wait_for(run_agent(
                     request_id=request_id,
                     identity=identity,
                     namespace=namespace,
@@ -308,7 +324,7 @@ async def chat(
                     emit=emit,
                     is_cancelled=is_cancelled,
                     fault=x_fault_mode,
-                )
+                ), timeout=float(config.get("agent.request_timeout_s", 90)))
                 for source in result.sources:
                     await emit("source", source)
                 for proposal in result.proposals:
@@ -373,6 +389,10 @@ async def chat(
             except RunCancelled:
                 cancelled = True
                 await queue.put(("__cancelled__", {}))
+            except asyncio.TimeoutError:
+                await emit("error", {"request_id": request_id, "code": "request_timeout", "message": "overall request deadline exceeded"})
+                await emit("done", {"request_id": request_id, "state": "failed", "error": "request_timeout"})
+                await queue.put(("__failed__", {"code": "request_timeout", "message": "overall request deadline exceeded"}))
             except LLMError as exc:
                 await emit(
                     "error",
@@ -664,13 +684,44 @@ async def proposal_confirm(
 # --------------------------------------------------------------------------- traces
 
 
+def _trace_owner(trace_id: str, identity: Identity, namespace: str) -> bool:
+    with session_scope() as session:
+        row = session.get(RequestRow, trace_id)
+        return bool(row and row.user_id == identity.user_id and row.namespace == namespace)
+
+
 @app.get("/traces")
-async def traces(limit: int = 100):
-    return {"traces": get_tracer().traces(limit=limit)}
+async def traces(
+    limit: int = 100,
+    identity: Identity = Depends(auth_dependency),
+    namespace: str = Depends(namespace_dependency),
+    x_service_token: str | None = Header(default=None, alias="X-Service-Token"),
+):
+    items = get_tracer().traces(limit=limit * 5 if x_service_token != get_settings().service_token else limit)
+    if x_service_token != get_settings().service_token:
+        with session_scope() as session:
+            owned = {
+                row.id
+                for row in session.scalars(
+                    select(RequestRow).where(
+                        RequestRow.user_id == identity.user_id,
+                        RequestRow.namespace == namespace,
+                    )
+                ).all()
+            }
+        items = [item for item in items if item.get("trace_id") in owned][:limit]
+    return {"traces": items}
 
 
 @app.get("/traces/{trace_id}")
-async def trace_detail(trace_id: str):
+async def trace_detail(
+    trace_id: str,
+    identity: Identity = Depends(auth_dependency),
+    namespace: str = Depends(namespace_dependency),
+    x_service_token: str | None = Header(default=None, alias="X-Service-Token"),
+):
+    if x_service_token != get_settings().service_token and not _trace_owner(trace_id, identity, namespace):
+        raise HTTPException(status_code=404, detail="trace not found")
     spans = get_tracer().spans(trace_id)
     if not spans:
         raise HTTPException(status_code=404, detail="trace not found")

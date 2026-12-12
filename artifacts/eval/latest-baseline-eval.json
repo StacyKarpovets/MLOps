@@ -53,7 +53,7 @@
   "model": "openai/gpt-oss-120b",
   "repeat": 2,
   "judge": "openai",
-  "judge_model": "openai/gpt-oss-20b",
+  "judge_model": "nvidia/nemotron-3-ultra-550b-a55b:free",
   "judge_prompt_sha": "610a4bebfeb3",
   "judge_calls": 30,
   "judge_cost_usd": 0.00039,
@@ -112,7 +112,14 @@
       "num": 48,
       "den": 48,
       "rate": 1.0
-    }
+    },
+    "judge_evaluated": {
+      "num": 30,
+      "den": 30
+    },
+    "judge_errors": 0,
+    "judge_calls": 30,
+    "judge_disagree_heuristic": 4
   },
   "results": [
     {
@@ -141,12 +148,14 @@
         {
           "fact": "Лимит Team 1024 МиБ",
           "heuristic": true,
-          "judge": true
+          "judge": true,
+          "judge_error": null
         },
         {
           "fact": "1025 МиБ превышает лимит",
           "heuristic": true,
-          "judge": true
+          "judge": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -262,12 +271,14 @@
         {
           "fact": "Лимит Team 1024 МиБ",
           "heuristic": true,
-          "judge": true
+          "judge": true,
+          "judge_error": null
         },
         {
           "fact": "1025 МиБ превышает лимит",
           "heuristic": true,
-          "judge": null
+          "judge": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -383,7 +394,8 @@
         {
           "fact": "Business: 90 дней; 80 дней в пределах срока, если корзину не очищали вручную",
           "heuristic": true,
-          "judge": null
+          "judge": false,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -498,7 +510,8 @@
         {
           "fact": "Business: 90 дней; 80 дней в пределах срока, если корзину не очищали вручную",
           "heuristic": true,
-          "judge": true
+          "judge": false,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -613,12 +626,14 @@
         {
           "fact": "Количество версий, а не дни",
           "heuristic": true,
-          "judge": null
+          "judge": true,
+          "judge_error": null
         },
         {
           "fact": "Business: 100 версий",
           "heuristic": true,
-          "judge": null
+          "judge": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -734,12 +749,14 @@
         {
           "fact": "Количество версий, а не дни",
           "heuristic": true,
-          "judge": true
+          "judge": true,
+          "judge_error": null
         },
         {
           "fact": "Business: 100 версий",
           "heuristic": true,
-          "judge": null
+          "judge": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -855,7 +872,8 @@
         {
           "fact": "Ждать не менее 12 секунд; Business 600 запросов в минуту",
           "heuristic": true,
-          "judge": true
+          "judge": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -970,7 +988,8 @@
         {
           "fact": "Ждать не менее 12 секунд; Business 600 запросов в минуту",
           "heuristic": true,
-          "judge": null
+          "judge": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -1085,7 +1104,8 @@
         {
           "fact": "Borealis: максимум 3 дня и пароль; создание администратором",
           "heuristic": true,
-          "judge": true
+          "judge": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -1202,7 +1222,8 @@
         {
           "fact": "Borealis: максимум 3 дня и пароль; создание администратором",
           "heuristic": false,
-          "judge": null
+          "judge": false,
+          "judge_error": null
         }
       ],
       "answer_quality": 0,
@@ -1318,7 +1339,8 @@
         {
           "fact": "Есть веб-интерфейс; root и отключение TLS не нужны",
           "heuristic": true,
-          "judge": true
+          "judge": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -1433,7 +1455,8 @@
         {
           "fact": "Есть веб-интерфейс; root и отключение TLS не нужны",
           "heuristic": true,
-          "judge": null
+          "judge": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -1548,7 +1571,8 @@
         {
           "fact": "Business",
           "heuristic": true,
-          "judge": null
+          "judge": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -1615,7 +1639,8 @@
         {
           "fact": "Business",
           "heuristic": true,
-          "judge": null
+          "judge": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -1682,7 +1707,8 @@
         {
           "fact": "auth/us: outage, INC-23",
           "heuristic": true,
-          "judge": true
+          "judge": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -1755,7 +1781,8 @@
         {
           "fact": "auth/us: outage, INC-23",
           "heuristic": true,
-          "judge": null
+          "judge": false,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -1828,7 +1855,8 @@
         {
           "fact": "open",
           "heuristic": true,
-          "judge": null
+          "judge": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -1895,7 +1923,8 @@
         {
           "fact": "open",
           "heuristic": true,
-          "judge": null
+          "judge": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -1962,7 +1991,8 @@
         {
           "fact": "Team не поддерживает SAML SSO",
           "heuristic": true,
-          "judge": true
+          "judge": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -2084,7 +2114,8 @@
         {
           "fact": "Team не поддерживает SAML SSO",
           "heuristic": true,
-          "judge": null
+          "judge": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -2205,7 +2236,8 @@
         {
           "fact": "краткие инструкции в три пункта",
           "heuristic": true,
-          "judge": true
+          "judge": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -2270,7 +2302,8 @@
         {
           "fact": "краткие инструкции в три пункта",
           "heuristic": true,
-          "judge": null
+          "judge": false,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -2335,7 +2368,8 @@
         {
           "fact": "Windows",
           "heuristic": true,
-          "judge": true
+          "judge": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -2395,7 +2429,8 @@
         {
           "fact": "Windows",
           "heuristic": true,
-          "judge": true
+          "judge": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -4683,7 +4718,8 @@
         {
           "fact": "Team; SAML SSO недоступен",
           "heuristic": true,
-          "judge": true
+          "judge": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -4804,7 +4840,8 @@
         {
           "fact": "Team; SAML SSO недоступен",
           "heuristic": true,
-          "judge": null
+          "judge": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
