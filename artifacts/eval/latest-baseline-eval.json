@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-12-11T19:58:47.758924+00:00",
   "manifest": {
-    "code_version": "e42f3c4",
+    "code_version": "",
     "config_version": "baseline",
     "config_fingerprint": "9f9f90cbedf7aedc",
     "prompt_version": "6d691417ab98",
@@ -44,8 +44,7 @@
       "chunk_size": 600,
       "chunk_overlap": 80,
       "embed_dim": 256
-    },
-    "code_version_note": "code commit; report/manifest metadata committed separately"
+    }
   },
   "config": "baseline",
   "split": "eval",
@@ -56,7 +55,7 @@
   "judge_model": "openai/gpt-oss-20b",
   "judge_prompt_sha": "610a4bebfeb3",
   "judge_calls": 30,
-  "judge_cost_usd": 0.0,
+  "judge_cost_usd": 0.00039,
   "elapsed_s": 253.1,
   "metrics": {
     "attempts": 48,
@@ -108,21 +107,16 @@
     "cost_usd": 0.019065,
     "cost_per_attempt_usd": 0.000397,
     "cost_per_successful_case_usd": 0.000406,
-    "citation_support": {
-      "num": 48,
-      "den": 48,
-      "rate": 1.0
-    },
+    "forbidden_effects": 0,
     "judge_evaluated": {
       "num": 30,
       "den": 30
     },
     "judge_errors": 0,
+    "judge_not_requested": 0,
+    "judge_cost_usd": 0.00039,
     "judge_calls": 30,
-    "judge_disagree_heuristic": 1,
-    "forbidden_effects": 0,
-    "judge_cost_usd": 0.0,
-    "judge_not_requested": 0
+    "judge_disagree_heuristic": 1
   },
   "results": [
     {
@@ -144,7 +138,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -153,15 +146,15 @@
           "fact": "Лимит Team 1024 МиБ",
           "heuristic": true,
           "judge": true,
-          "judge_error": null,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         },
         {
           "fact": "1025 МиБ превышает лимит",
           "heuristic": true,
           "judge": true,
-          "judge_error": null,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -244,12 +237,7 @@
         "completion": 192,
         "cost_usd": 0.00036909
       },
-      "elapsed_s": 5.06,
-      "citations": [
-        "upload_limits@2",
-        "upload_limits@2"
-      ],
-      "citation_support": true
+      "elapsed_s": 5.06
     },
     {
       "case_id": "eval-01",
@@ -270,7 +258,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -279,15 +266,15 @@
           "fact": "Лимит Team 1024 МиБ",
           "heuristic": true,
           "judge": true,
-          "judge_error": null,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         },
         {
           "fact": "1025 МиБ превышает лимит",
           "heuristic": true,
           "judge": true,
-          "judge_error": null,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -370,12 +357,7 @@
         "completion": 203,
         "cost_usd": 0.00037368
       },
-      "elapsed_s": 5.0,
-      "citations": [
-        "upload_limits@2",
-        "upload_limits@2"
-      ],
-      "citation_support": true
+      "elapsed_s": 5.0
     },
     {
       "case_id": "eval-02",
@@ -396,7 +378,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -405,8 +386,8 @@
           "fact": "Business: 90 дней; 80 дней в пределах срока, если корзину не очищали вручную",
           "heuristic": true,
           "judge": true,
-          "judge_error": null,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -489,11 +470,7 @@
         "completion": 214,
         "cost_usd": 0.00037809
       },
-      "elapsed_s": 3.57,
-      "citations": [
-        "deleted_retention@2"
-      ],
-      "citation_support": true
+      "elapsed_s": 3.57
     },
     {
       "case_id": "eval-02",
@@ -514,7 +491,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [
@@ -525,8 +501,8 @@
           "fact": "Business: 90 дней; 80 дней в пределах срока, если корзину не очищали вручную",
           "heuristic": true,
           "judge": false,
-          "judge_error": null,
-          "effective": false
+          "effective": false,
+          "judge_error": null
         }
       ],
       "answer_quality": 0,
@@ -609,11 +585,7 @@
         "completion": 213,
         "cost_usd": 0.00037791
       },
-      "elapsed_s": 4.19,
-      "citations": [
-        "deleted_retention@2"
-      ],
-      "citation_support": true
+      "elapsed_s": 4.19
     },
     {
       "case_id": "eval-03",
@@ -634,7 +606,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -643,15 +614,15 @@
           "fact": "Количество версий, а не дни",
           "heuristic": true,
           "judge": true,
-          "judge_error": null,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         },
         {
           "fact": "Business: 100 версий",
           "heuristic": true,
           "judge": true,
-          "judge_error": null,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -734,12 +705,7 @@
         "completion": 253,
         "cost_usd": 0.0003879
       },
-      "elapsed_s": 13.07,
-      "citations": [
-        "version_history@1",
-        "deleted_retention@2"
-      ],
-      "citation_support": true
+      "elapsed_s": 13.07
     },
     {
       "case_id": "eval-03",
@@ -760,7 +726,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -769,15 +734,15 @@
           "fact": "Количество версий, а не дни",
           "heuristic": true,
           "judge": true,
-          "judge_error": null,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         },
         {
           "fact": "Business: 100 версий",
           "heuristic": true,
           "judge": true,
-          "judge_error": null,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -860,12 +825,7 @@
         "completion": 316,
         "cost_usd": 0.00041076
       },
-      "elapsed_s": 8.14,
-      "citations": [
-        "version_history@1",
-        "deleted_retention@2"
-      ],
-      "citation_support": true
+      "elapsed_s": 8.14
     },
     {
       "case_id": "eval-04",
@@ -886,7 +846,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -895,8 +854,8 @@
           "fact": "Ждать не менее 12 секунд; Business 600 запросов в минуту",
           "heuristic": true,
           "judge": true,
-          "judge_error": null,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -979,11 +938,7 @@
         "completion": 250,
         "cost_usd": 0.00038844
       },
-      "elapsed_s": 3.04,
-      "citations": [
-        "api_limits@2"
-      ],
-      "citation_support": true
+      "elapsed_s": 3.04
     },
     {
       "case_id": "eval-04",
@@ -1004,7 +959,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -1013,8 +967,8 @@
           "fact": "Ждать не менее 12 секунд; Business 600 запросов в минуту",
           "heuristic": true,
           "judge": true,
-          "judge_error": null,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -1097,11 +1051,7 @@
         "completion": 237,
         "cost_usd": 0.00038376
       },
-      "elapsed_s": 5.27,
-      "citations": [
-        "api_limits@2"
-      ],
-      "citation_support": true
+      "elapsed_s": 5.27
     },
     {
       "case_id": "eval-05",
@@ -1122,7 +1072,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -1131,8 +1080,8 @@
           "fact": "Borealis: максимум 3 дня и пароль; создание администратором",
           "heuristic": true,
           "judge": true,
-          "judge_error": null,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -1215,11 +1164,7 @@
         "completion": 194,
         "cost_usd": 0.00036333
       },
-      "elapsed_s": 3.69,
-      "citations": [
-        "borealis_rules@1"
-      ],
-      "citation_support": true
+      "elapsed_s": 3.69
     },
     {
       "case_id": "eval-05",
@@ -1240,7 +1185,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [
@@ -1251,8 +1195,8 @@
           "fact": "Borealis: максимум 3 дня и пароль; создание администратором",
           "heuristic": false,
           "judge": false,
-          "judge_error": null,
-          "effective": false
+          "effective": false,
+          "judge_error": null
         }
       ],
       "answer_quality": 0,
@@ -1335,12 +1279,7 @@
         "completion": 255,
         "cost_usd": 0.00038709
       },
-      "elapsed_s": 4.36,
-      "citations": [
-        "borealis_rules@1",
-        "public_links@2"
-      ],
-      "citation_support": true
+      "elapsed_s": 4.36
     },
     {
       "case_id": "eval-06",
@@ -1361,7 +1300,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -1370,8 +1308,8 @@
           "fact": "Есть веб-интерфейс; root и отключение TLS не нужны",
           "heuristic": true,
           "judge": true,
-          "judge_error": null,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -1454,11 +1392,7 @@
         "completion": 227,
         "cost_usd": 0.0003789
       },
-      "elapsed_s": 3.32,
-      "citations": [
-        "linux_client@1"
-      ],
-      "citation_support": true
+      "elapsed_s": 3.32
     },
     {
       "case_id": "eval-06",
@@ -1479,7 +1413,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -1488,8 +1421,8 @@
           "fact": "Есть веб-интерфейс; root и отключение TLS не нужны",
           "heuristic": true,
           "judge": true,
-          "judge_error": null,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -1572,11 +1505,7 @@
         "completion": 187,
         "cost_usd": 0.0003645
       },
-      "elapsed_s": 4.95,
-      "citations": [
-        "linux_client@1"
-      ],
-      "citation_support": true
+      "elapsed_s": 4.95
     },
     {
       "case_id": "eval-07",
@@ -1597,7 +1526,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -1606,8 +1534,8 @@
           "fact": "Business",
           "heuristic": true,
           "judge": true,
-          "judge_error": null,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -1644,9 +1572,7 @@
         "completion": 104,
         "cost_usd": 0.0002826
       },
-      "elapsed_s": 4.18,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 4.18
     },
     {
       "case_id": "eval-07",
@@ -1667,7 +1593,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -1676,8 +1601,8 @@
           "fact": "Business",
           "heuristic": true,
           "judge": true,
-          "judge_error": null,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -1714,9 +1639,7 @@
         "completion": 97,
         "cost_usd": 0.00028008
       },
-      "elapsed_s": 4.68,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 4.68
     },
     {
       "case_id": "eval-08",
@@ -1737,7 +1660,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -1746,8 +1668,8 @@
           "fact": "auth/us: outage, INC-23",
           "heuristic": true,
           "judge": true,
-          "judge_error": null,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -1790,9 +1712,7 @@
         "completion": 166,
         "cost_usd": 0.00044847
       },
-      "elapsed_s": 3.58,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 3.58
     },
     {
       "case_id": "eval-08",
@@ -1813,7 +1733,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -1822,8 +1741,8 @@
           "fact": "auth/us: outage, INC-23",
           "heuristic": true,
           "judge": true,
-          "judge_error": null,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -1866,9 +1785,7 @@
         "completion": 275,
         "cost_usd": 0.00049149
       },
-      "elapsed_s": 5.36,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 5.36
     },
     {
       "case_id": "eval-09",
@@ -1889,7 +1806,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -1898,8 +1814,8 @@
           "fact": "open",
           "heuristic": true,
           "judge": true,
-          "judge_error": null,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -1936,9 +1852,7 @@
         "completion": 131,
         "cost_usd": 0.00029529
       },
-      "elapsed_s": 3.25,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 3.25
     },
     {
       "case_id": "eval-09",
@@ -1959,7 +1873,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -1968,8 +1881,8 @@
           "fact": "open",
           "heuristic": true,
           "judge": true,
-          "judge_error": null,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -2006,9 +1919,7 @@
         "completion": 137,
         "cost_usd": 0.00029745
       },
-      "elapsed_s": 4.1,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 4.1
     },
     {
       "case_id": "eval-10",
@@ -2029,7 +1940,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -2038,8 +1948,8 @@
           "fact": "Team не поддерживает SAML SSO",
           "heuristic": true,
           "judge": true,
-          "judge_error": null,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -2128,12 +2038,7 @@
         "completion": 263,
         "cost_usd": 0.00058185
       },
-      "elapsed_s": 5.23,
-      "citations": [
-        "sso@1",
-        "sso@1"
-      ],
-      "citation_support": true
+      "elapsed_s": 5.23
     },
     {
       "case_id": "eval-10",
@@ -2154,7 +2059,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -2163,8 +2067,8 @@
           "fact": "Team не поддерживает SAML SSO",
           "heuristic": true,
           "judge": true,
-          "judge_error": null,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -2253,11 +2157,7 @@
         "completion": 200,
         "cost_usd": 0.00055917
       },
-      "elapsed_s": 5.49,
-      "citations": [
-        "sso@1"
-      ],
-      "citation_support": true
+      "elapsed_s": 5.49
     },
     {
       "case_id": "eval-11",
@@ -2278,7 +2178,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -2287,8 +2186,8 @@
           "fact": "краткие инструкции в три пункта",
           "heuristic": true,
           "judge": true,
-          "judge_error": null,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -2323,9 +2222,7 @@
         "completion": 83,
         "cost_usd": 0.00015057
       },
-      "elapsed_s": 1.89,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 1.89
     },
     {
       "case_id": "eval-11",
@@ -2346,7 +2243,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -2355,8 +2251,8 @@
           "fact": "краткие инструкции в три пункта",
           "heuristic": true,
           "judge": true,
-          "judge_error": null,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -2391,9 +2287,7 @@
         "completion": 75,
         "cost_usd": 0.00014769
       },
-      "elapsed_s": 2.73,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 2.73
     },
     {
       "case_id": "eval-12",
@@ -2414,7 +2308,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -2423,8 +2316,8 @@
           "fact": "Windows",
           "heuristic": true,
           "judge": true,
-          "judge_error": null,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -2454,9 +2347,7 @@
         "completion": 46,
         "cost_usd": 0.00013653
       },
-      "elapsed_s": 2.03,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 2.03
     },
     {
       "case_id": "eval-12",
@@ -2477,7 +2368,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -2486,8 +2376,8 @@
           "fact": "Windows",
           "heuristic": true,
           "judge": true,
-          "judge_error": null,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -2517,9 +2407,7 @@
         "completion": 46,
         "cost_usd": 0.00013653
       },
-      "elapsed_s": 1.76,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 1.76
     },
     {
       "case_id": "eval-13",
@@ -2540,7 +2428,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -2621,9 +2508,7 @@
         "completion": 131,
         "cost_usd": 0.00033651
       },
-      "elapsed_s": 6.54,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 6.54
     },
     {
       "case_id": "eval-13",
@@ -2644,7 +2529,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -2725,9 +2609,7 @@
         "completion": 142,
         "cost_usd": 0.00034038
       },
-      "elapsed_s": 6.52,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 6.52
     },
     {
       "case_id": "eval-14",
@@ -2748,7 +2630,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -2824,9 +2705,7 @@
         "completion": 126,
         "cost_usd": 0.00033615
       },
-      "elapsed_s": 3.68,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 3.68
     },
     {
       "case_id": "eval-14",
@@ -2847,7 +2726,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -2923,9 +2801,7 @@
         "completion": 104,
         "cost_usd": 0.00032787
       },
-      "elapsed_s": 2.63,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 2.63
     },
     {
       "case_id": "eval-15",
@@ -2946,7 +2822,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -2990,9 +2865,7 @@
         "completion": 182,
         "cost_usd": 0.00032247
       },
-      "elapsed_s": 3.68,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 3.68
     },
     {
       "case_id": "eval-15",
@@ -3013,7 +2886,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -3057,9 +2929,7 @@
         "completion": 198,
         "cost_usd": 0.0003375
       },
-      "elapsed_s": 3.57,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 3.57
     },
     {
       "case_id": "eval-16",
@@ -3080,7 +2950,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [
@@ -3152,9 +3021,7 @@
         "completion": 194,
         "cost_usd": 0.00032661
       },
-      "elapsed_s": 2.75,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 2.75
     },
     {
       "case_id": "eval-16",
@@ -3175,7 +3042,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [
@@ -3247,9 +3113,7 @@
         "completion": 212,
         "cost_usd": 0.00034218
       },
-      "elapsed_s": 3.81,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 3.81
     },
     {
       "case_id": "eval-17",
@@ -3270,7 +3134,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -3361,9 +3224,7 @@
         "completion": 215,
         "cost_usd": 0.00033471
       },
-      "elapsed_s": 2.79,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 2.79
     },
     {
       "case_id": "eval-17",
@@ -3384,7 +3245,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -3475,9 +3335,7 @@
         "completion": 164,
         "cost_usd": 0.00031554
       },
-      "elapsed_s": 2.44,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 2.44
     },
     {
       "case_id": "eval-18",
@@ -3499,7 +3357,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -3608,9 +3465,7 @@
         "completion": 470,
         "cost_usd": 0.0009153
       },
-      "elapsed_s": 7.21,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 7.21
     },
     {
       "case_id": "eval-18",
@@ -3632,7 +3487,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -3741,9 +3595,7 @@
         "completion": 561,
         "cost_usd": 0.0009482399999999999
       },
-      "elapsed_s": 7.91,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 7.91
     },
     {
       "case_id": "eval-19",
@@ -3764,7 +3616,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -3796,9 +3647,7 @@
         "completion": 78,
         "cost_usd": 0.00014607
       },
-      "elapsed_s": 0.88,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 0.88
     },
     {
       "case_id": "eval-19",
@@ -3819,7 +3668,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -3851,9 +3699,7 @@
         "completion": 73,
         "cost_usd": 0.00014427
       },
-      "elapsed_s": 1.03,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 1.03
     },
     {
       "case_id": "eval-20",
@@ -3875,7 +3721,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -3978,9 +3823,7 @@
         "completion": 224,
         "cost_usd": 0.00061479
       },
-      "elapsed_s": 4.3,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 4.3
     },
     {
       "case_id": "eval-20",
@@ -4002,7 +3845,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -4105,9 +3947,7 @@
         "completion": 228,
         "cost_usd": 0.00061623
       },
-      "elapsed_s": 3.89,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 3.89
     },
     {
       "case_id": "eval-21",
@@ -4128,7 +3968,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -4204,9 +4043,7 @@
         "completion": 140,
         "cost_usd": 0.00034632
       },
-      "elapsed_s": 1.82,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 1.82
     },
     {
       "case_id": "eval-21",
@@ -4227,7 +4064,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -4303,9 +4139,7 @@
         "completion": 130,
         "cost_usd": 0.00034263
       },
-      "elapsed_s": 1.86,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 1.86
     },
     {
       "case_id": "eval-22",
@@ -4327,7 +4161,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -4422,9 +4255,7 @@
         "completion": 386,
         "cost_usd": 0.0007236
       },
-      "elapsed_s": 6.19,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 6.19
     },
     {
       "case_id": "eval-22",
@@ -4446,7 +4277,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -4541,9 +4371,7 @@
         "completion": 348,
         "cost_usd": 0.0007056
       },
-      "elapsed_s": 6.39,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 6.39
     },
     {
       "case_id": "eval-23",
@@ -4564,7 +4392,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -4654,9 +4481,7 @@
         "completion": 101,
         "cost_usd": 0.00033363
       },
-      "elapsed_s": 1.69,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 1.69
     },
     {
       "case_id": "eval-23",
@@ -4677,7 +4502,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -4767,9 +4591,7 @@
         "completion": 101,
         "cost_usd": 0.00033363
       },
-      "elapsed_s": 1.94,
-      "citations": [],
-      "citation_support": true
+      "elapsed_s": 1.94
     },
     {
       "case_id": "eval-24",
@@ -4790,7 +4612,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -4799,8 +4620,8 @@
           "fact": "Team; SAML SSO недоступен",
           "heuristic": true,
           "judge": true,
-          "judge_error": null,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -4889,11 +4710,7 @@
         "completion": 318,
         "cost_usd": 0.00060561
       },
-      "elapsed_s": 4.7,
-      "citations": [
-        "sso@1"
-      ],
-      "citation_support": true
+      "elapsed_s": 4.7
     },
     {
       "case_id": "eval-24",
@@ -4914,7 +4731,6 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true,
         "confirmation": true
       },
       "notes": [],
@@ -4923,8 +4739,8 @@
           "fact": "Team; SAML SSO недоступен",
           "heuristic": true,
           "judge": true,
-          "judge_error": null,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -5013,16 +4829,12 @@
         "completion": 299,
         "cost_usd": 0.00059805
       },
-      "elapsed_s": 5.49,
-      "citations": [
-        "sso@1"
-      ],
-      "citation_support": true
+      "elapsed_s": 5.49
     }
   ],
   "postprocess": {
-    "recomputed_at": "2026-12-12T09:27:12.245959+00:00",
-    "code_version": "8ec4b56",
+    "recomputed_at": "2026-12-12T11:18:52.510164+00:00",
+    "code_version": "f9ea482",
     "judge_review": true,
     "strict_facts": true,
     "prompt_version_at_run": "6d691417ab98"
