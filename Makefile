@@ -86,10 +86,12 @@ restart-demo:
 
 judge-review:
 	$(COMPOSE) exec -T -e JUDGE_MODEL=$(JUDGE_MODEL) app python scripts/judge_review.py $(FILES)
-	$(COMPOSE) exec -T app python scripts/recompute_eval.py $(FILES)
+	@export CODE_VERSION=$$(git rev-parse --short HEAD 2>/dev/null || echo unknown); \
+	$(COMPOSE) exec -T -e CODE_VERSION=$$CODE_VERSION app python scripts/recompute_eval.py $(FILES)
 
 recompute:
-	$(COMPOSE) exec -T app python scripts/recompute_eval.py
+	@export CODE_VERSION=$$(git rev-parse --short HEAD 2>/dev/null || echo unknown); \
+	$(COMPOSE) exec -T -e CODE_VERSION=$$CODE_VERSION app python scripts/recompute_eval.py
 
 release-check:
 	$(COMPOSE) exec -T app python -m pytest -q tests/test_release_smoke.py

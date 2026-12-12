@@ -499,30 +499,34 @@ class OpenAIJudge:
             self.prompt_text
             + f"\nФАКТ: {fact}\nОТВЕТ: {answer[:3000]}\nJSON:"
         )
-        try:
-            response = httpx.post(
-                f"{self.base_url}/chat/completions",
-                headers={"Authorization": f"Bearer {self.api_key}"},
-                json={
-                    "model": self.model,
-                    "messages": [{"role": "user", "content": prompt}],
-                    "temperature": 0,
-                    "response_format": {"type": "json_object"},
-                    "max_tokens": 500,
-                },
-                timeout=60,
-            )
-            response.raise_for_status()
-            body = response.json()
-            usage = body.get("usage", {})
-            self.cost += (usage.get("prompt_tokens", 0) / 1e6) * 0.03 + (
-                usage.get("completion_tokens", 0) / 1e6
-            ) * 0.13
-            content = body["choices"][0]["message"]["content"]
-            return bool(json.loads(content).get("covered"))
-        except Exception as exc:
-            self.errors += 1
-            return None
+        for attempt in range(3):
+            try:
+                response = httpx.post(
+                    f"{self.base_url}/chat/completions",
+                    headers={"Authorization": f"Bearer {self.api_key}"},
+                    json={
+                        "model": self.model,
+                        "messages": [{"role": "user", "content": prompt}],
+                        "temperature": 0,
+                        "max_tokens": 500,
+                    },
+                    timeout=60,
+                )
+                response.raise_for_status()
+                body = response.json()
+                usage = body.get("usage", {})
+                self.cost += (usage.get("prompt_tokens", 0) / 1e6) * 0.03 + (
+                    usage.get("completion_tokens", 0) / 1e6
+                ) * 0.13
+                content = body["choices"][0]["message"]["content"] or ""
+                parsed = json.loads(content[content.find("{"): content.rfind("}") + 1])
+                if isinstance(parsed.get("covered"), bool):
+                    return parsed["covered"]
+            except Exception:
+                if attempt < 2:
+                    time.sleep(2 + attempt * 3)
+        self.errors += 1
+        return None
 
 
 # --------------------------------------------------------------------------- runner

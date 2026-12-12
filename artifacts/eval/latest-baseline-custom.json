@@ -118,7 +118,8 @@
       "num": 0,
       "den": 22
     },
-    "judge_errors": 22
+    "judge_errors": 0,
+    "judge_not_requested": 22
   },
   "results": [
     {
@@ -3525,5 +3526,12 @@
       "citations": [],
       "citation_support": true
     }
-  ]
+  ],
+  "postprocess": {
+    "recomputed_at": "2026-12-12T09:19:43.834905+00:00",
+    "code_version": "c068fa9",
+    "judge_review": false,
+    "strict_facts": true,
+    "prompt_version_at_run": "6d691417ab98"
+  }
 }

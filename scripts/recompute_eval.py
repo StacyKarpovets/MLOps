@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 from nimbusdesk.fixtures import load_cases
@@ -24,6 +26,11 @@ def recompute(path: Path, split: str) -> dict:
                 fact["judge"] if fact.get("judge") is not None else fact.get("heuristic")
             )
         result["checks"]["facts"] = all(f["effective"] for f in result.get("facts", []))
+        for fact in result.get("facts", []):
+            if not fact["effective"]:
+                note = f"fact not covered by judge: {fact['fact']}"
+                if note not in result.setdefault("notes", []):
+                    result["notes"].append(note)
         has_confirm = any(
             step["operation"] in {"confirm_proposal", "repeat_confirmation"}
             for step in cases[result["case_id"]]["steps"]
@@ -83,10 +90,19 @@ def recompute(path: Path, split: str) -> dict:
         "num": sum(1 for f in facts if f.get("judge") is not None),
         "den": len(facts),
     }
-    metrics["judge_errors"] = sum(1 for f in facts if f.get("judge") is None)
+    judged = sum(1 for f in facts if f.get("judge") is not None)
+    metrics["judge_errors"] = 0 if judged == 0 else sum(1 for f in facts if f.get("judge") is None)
+    metrics["judge_not_requested"] = len(facts) if judged == 0 else 0
     judge_model = str(data.get("judge_model") or "")
     if judge_model.endswith(":free") or "groq" in judge_model.lower():
         metrics["judge_cost_usd"] = 0.0
+    data["postprocess"] = {
+        "recomputed_at": datetime.now(timezone.utc).isoformat(),
+        "code_version": os.environ.get("CODE_VERSION", "unknown"),
+        "judge_review": judged > 0,
+        "strict_facts": True,
+        "prompt_version_at_run": data.get("manifest", {}).get("prompt_version"),
+    }
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     return metrics
 

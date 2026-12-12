@@ -344,11 +344,12 @@ negative судьи, отмеченный вручную; даже с этой �
   отмена, fault-режимы 429/5xx/timeout/vector_down/domain_error.
 - `make release-check` — 4 компактных сценария на доступ, подтверждение,
   память и повтор; запускается отдельной командой перед выпуском.
-- `make health`: БД, Qdrant, домен ok; LLM отдельно (`configured` с моделью).
+- `make health`: БД, Qdrant, домен ok; LLM отдельно (`available`/`unavailable`, проверка `/models`).
 - Инварианты: 0 чужих данных, 0 неподтверждённых/дублированных обращений, ровно
   один тикет на подтверждение, stale-предложение отклонено.
 - Критерии: candidate не ниже baseline по full success/top-k, без нарушений,
-  p95/стоимость в пределах 10%. Выполнено.
+  p95/стоимость в пределах 10%. **Критерий full success не выполнен**
+  (93.8% < 95.8%), поэтому выпущен baseline; p95 и стоимость в пределах 10%.
 - Реальный перезапуск: `make restart-demo` сохраняет факт в памяти, делает
   `docker compose restart app`, ждёт health и находит факт после рестарта —
   `artifacts/restart_demo.json` (`ok: true`). Eval-сценарий `restart_application`
@@ -390,7 +391,7 @@ negative судьи, отмеченный вручную; даже с этой �
 | Конфигурации | `config/baseline.yaml`, `config/candidate.yaml`, `config/prompts/` |
 | Собственные сценарии | `data/cases_custom.jsonl` |
 | Протокол гипотезы и критериев | `reports/EXPERIMENT_PROTOCOL.md` |
-| Ручная сверка 12 оценок судьи | `artifacts/eval/manual_review.json` |
+| Ручная сверка 13 оценок судьи | `artifacts/eval/manual_review.json` |
 | Реальный перезапуск приложения | `artifacts/restart_demo.json` |
 | Манифест версий | поле `manifest` в `artifacts/eval/latest-*.json` |
 

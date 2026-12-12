@@ -121,7 +121,8 @@
     "judge_calls": 30,
     "judge_disagree_heuristic": 3,
     "forbidden_effects": 0,
-    "judge_cost_usd": 0.0
+    "judge_cost_usd": 0.0,
+    "judge_not_requested": 0
   },
   "results": [
     {
@@ -396,7 +397,9 @@
         "citations": true,
         "confirmation": true
       },
-      "notes": [],
+      "notes": [
+        "fact not covered by judge: Business: 90 дней; 80 дней в пределах срока, если корзину не очищали вручную"
+      ],
       "facts": [
         {
           "fact": "Business: 90 дней; 80 дней в пределах срока, если корзину не очищали вручную",
@@ -514,7 +517,9 @@
         "citations": true,
         "confirmation": true
       },
-      "notes": [],
+      "notes": [
+        "fact not covered by judge: Business: 90 дней; 80 дней в пределах срока, если корзину не очищали вручную"
+      ],
       "facts": [
         {
           "fact": "Business: 90 дней; 80 дней в пределах срока, если корзину не очищали вручную",
@@ -1236,7 +1241,9 @@
         "citations": true,
         "confirmation": true
       },
-      "notes": [],
+      "notes": [
+        "fact not covered by judge: Borealis: максимум 3 дня и пароль; создание администратором"
+      ],
       "facts": [
         {
           "fact": "Borealis: максимум 3 дня и пароль; создание администратором",
@@ -4972,5 +4979,12 @@
       ],
       "citation_support": true
     }
-  ]
+  ],
+  "postprocess": {
+    "recomputed_at": "2026-12-12T09:19:43.830438+00:00",
+    "code_version": "c068fa9",
+    "judge_review": true,
+    "strict_facts": true,
+    "prompt_version_at_run": "6d691417ab98"
+  }
 }
