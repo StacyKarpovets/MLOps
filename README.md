@@ -55,7 +55,7 @@ cp .env.example .env          # заполните OPENAI_API_KEY и LLM_PROVIDE
 make up                       # сборка и запуск; существующие volume сохраняются
 make seed                     # индексация корпуса; повторный запуск идемпотентен
 make health                   # приложение, БД, Qdrant, домен и отдельно LLM
-make test                     # 34 проверки без платных вызовов
+make test                     # 35 проверок без платных вызовов
 make demo                     # живая демонстрация сквозного сценария
 ```
 
@@ -107,7 +107,7 @@ LLM_MODEL=openai/gpt-oss-120b
 | `make up` | собрать и запустить Postgres, Qdrant, Jaeger, домен и приложение; volume сохраняются |
 | `make health` | проверить приложение, БД, векторное хранилище, домен и отдельно доступность LLM |
 | `make seed` | загрузить корпус; повторный запуск не дублирует документы и не трогает обращения |
-| `make test` | pytest на SQLite + in-memory vector store + mock LLM, без сети и оплаты (34 теста) |
+| `make test` | pytest на SQLite + in-memory vector store + mock LLM, без сети и оплаты (35 тестов) |
 | `make release-check` | компактный набор: доступ, подтверждение, память, повтор |
 | `make eval CONFIG=baseline` | оценка на `cases_eval.jsonl`, 2 повтора, артефакт в `artifacts/eval/` |
 | `make eval CONFIG=candidate` | то же для candidate |
@@ -310,7 +310,7 @@ src/nimbusdesk/   api.py, agent.py, llm.py, rag.py, memory.py, tools.py,
                   proposals.py, domain_app.py, domain_store.py, tracing.py
 config/           baseline.yaml, candidate.yaml, lowstep.yaml, prompts/
 scripts/          seed.py, eval.py, compare.py, load.py, demo.py, doc_update.py
-tests/            34 проверки: доступ, RAG, память, подтверждения, бюджеты, SSE, fault-режимы
+tests/            35 проверок: доступ, RAG, память, подтверждения, бюджеты, SSE, fault-режимы
 data/             выданные данные + cases_custom.jsonl
 reports/          REPORT.md (заполнен по шаблону)
 artifacts/        результаты eval/load и demo_traces.json (генерируются)

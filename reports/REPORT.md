@@ -379,7 +379,7 @@ gpt-oss-120b (старый prompt) сохранена в `artifacts/load/candida
 ## 8. Проверки перед выпуском и откат
 
 - `python3 tools/validate_data.py` — OK: 27 документов, 22 current, 48 сценариев.
-- `make test` — **34 passed** (SQLite + in-memory vectors + mock LLM, без оплаты);
+- `make test` — **35 passed** (SQLite + in-memory vectors + mock LLM, без оплаты);
   это контрактные тесты, не интеграция с Postgres/Qdrant. Интеграция проверяется
   через `make up`, `make health`, `make restart-demo` и реальные eval/load:
   auth, SSE, доступ/роли, RAG-версии и scope, память
