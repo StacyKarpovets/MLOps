@@ -9,7 +9,7 @@
 > (95.8%) полных сценариев, top-k 100%, нарушений доступа/подтверждения 0;
 > собственные 18 сценариев — 34/36 (94.4%) у обеих версий; LLM-судья 30/30
 > фактов у обеих версий и 13 ручных проверок (12/13). Candidate не улучшил качество, поэтому
-> выпущен baseline; `cust-rag-03` — известный провал. Пост-фикс spot-check на новых промптах: baseline 4/5, candidate 5/5. Нагрузка candidate:
+> выпущен baseline; `cust-rag-03` — известный риск. Релизная проверка на финальном prompt (Qwen): baseline 43/48 vs candidate 40/48, нагрузка baseline 30/30 на 1/4/8; gpt-oss-прогон — исторический. Пост-фикс spot-check на новых промптах: baseline 4/5, candidate 5/5. Нагрузка candidate:
 > 1/4/8, по 30 запросов, 30/30 успехов, p95 TTFT 3.0/4.4/5.3 с. Дополнительно
 > финальный prompt прогнан на Cloud.ru/Qwen: baseline 43/48, candidate 40/48,
 > custom 31/36, нагрузка 30/30; детали — `artifacts/eval/final-qwen/`. Итог —
@@ -113,7 +113,7 @@ LLM_MODEL=openai/gpt-oss-120b
 | `make eval CONFIG=candidate` | то же для candidate |
 | `make compare SPLIT=eval` | таблица baseline/candidate |
 | `make load CONFIG=baseline LEVELS=1,4,8 REQUESTS=30` | нагрузка после прогрева |
-| `make demo` | ответ с источником, API-статус, память, подтверждение, повтор, чужое обращение, обновление документа |
+| `make demo` | ответ с источником, API-статус, память, подтверждение, повтор, чужое обращение, обновление документа; сценарий — [`reports/DEMO.md`](reports/DEMO.md) |
 | `make restart-demo` | реальный `docker compose restart app` и проверка памяти после него |
 | `make judge-review FILES=...` | повторно прогнать судью по сохранённым ответам |
 | `make recompute` | пересчитать метрики из сохранённых ответов текущей strict-логикой |

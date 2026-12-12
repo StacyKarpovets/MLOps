@@ -15,8 +15,9 @@
 
 ## Решение
 
-Baseline: 46/48 (95.8%), candidate: 46/48 (95.8%); candidate не улучшил качество,
-поэтому выпущен **baseline**. Candidate остаётся экспериментальной веткой.
+Release evidence (final prompt, Qwen): baseline 43/48, candidate 40/48; historical
+gpt-oss run: 46/48 vs 46/48. Candidate не улучшил качество, поэтому выпущен
+**baseline**; нагрузка baseline на Qwen — 30/30 на 1/4/8. Candidate остаётся экспериментальной веткой.
 
 ## Остаточное ограничение
 
