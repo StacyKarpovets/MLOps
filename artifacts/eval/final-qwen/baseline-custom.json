@@ -3475,7 +3475,7 @@
     "strict_facts": true,
     "prompt_version_at_run": "876628f57eb7",
     "recompute_code_version": "04da4d9",
-    "final_stamp": "cb465f2"
+    "stamped_at_commit": "87b93ec"
   },
   "judge_tokens": {
     "prompt": 3605,

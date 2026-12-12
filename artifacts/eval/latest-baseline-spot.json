@@ -646,6 +646,6 @@
     }
   ],
   "postprocess": {
-    "final_stamp": "cb465f2"
+    "stamped_at_commit": "87b93ec"
   }
 }

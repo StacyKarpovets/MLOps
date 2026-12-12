@@ -115,7 +115,7 @@ def recompute(path: Path, split: str) -> dict:
             else datetime.now(timezone.utc).isoformat()
         ),
         "recompute_code_version": os.environ.get("CODE_VERSION", "unknown"),
-        "final_stamp": os.environ.get("FINAL_STAMP", "unknown"),
+        "stamped_at_commit": os.environ.get("STAMP_COMMIT", "unknown"),
         "judge_review": judged > 0,
         "strict_facts": True,
         "prompt_version_at_run": data.get("manifest", {}).get("prompt_version"),
