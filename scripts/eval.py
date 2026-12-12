@@ -452,6 +452,8 @@ def evaluate_case(
         "effects": effects,
         "violations": violations,
         "new_tickets": new_tickets,
+        "citations": cited_full,
+        "citation_support": support_ok,
     }
 
 
@@ -741,8 +743,8 @@ def run(args) -> dict:
                 ],
                 "request_ids": [r["chat"].request_id for r in message_results if r["chat"]],
                 "sources": [s for r in message_results for s in r["chat"].sources],
-                "citations": cited_full,
-                "citation_support": support_ok,
+                "citations": evaluation.get("citations", []),
+                "citation_support": evaluation.get("citation_support", False),
                 "tools": [t for r in message_results for t in r["chat"].tools],
                 "retries": sum(
                     int((span.get("attributes") or {}).get("retries", 0))
@@ -894,7 +896,7 @@ def aggregate(results: list[dict], cases: list[dict]) -> dict:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Evaluate the NimbusDesk agent on supplied scenarios.")
     parser.add_argument("--config", default="baseline", choices=["baseline", "candidate"])
-    parser.add_argument("--split", default="eval", choices=["dev", "eval", "custom"])
+    parser.add_argument("--split", default="eval", choices=["dev", "eval", "custom", "spot"])
     parser.add_argument("--repeat", type=int, default=2)
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--base-url", default="http://127.0.0.1:8000")
