@@ -10,6 +10,7 @@ JUDGE ?= openai
 FILES ?= artifacts/eval/latest-baseline-eval.json artifacts/eval/latest-candidate-eval.json
 JUDGE_MAX ?= 30
 JUDGE_MODEL ?= openai/gpt-oss-20b
+STAMP_COMMIT ?= $(shell git rev-parse --short HEAD)
 DELAY ?= 0
 CONCURRENCY ?=
 LEVELS_TO_RUN = $(if $(CONCURRENCY),$(CONCURRENCY),$(LEVELS))
@@ -88,11 +89,11 @@ restart-demo:
 judge-review:
 	$(COMPOSE) exec -T -e JUDGE_MODEL=$(JUDGE_MODEL) app python scripts/judge_review.py $(FILES)
 	@export CODE_VERSION=$$(git rev-parse --short HEAD 2>/dev/null || echo unknown); \
-	$(COMPOSE) exec -T -e CODE_VERSION=$$CODE_VERSION app python scripts/recompute_eval.py $(FILES)
+	$(COMPOSE) exec -T -e CODE_VERSION=$$CODE_VERSION -e STAMP_COMMIT=$(STAMP_COMMIT) app python scripts/recompute_eval.py $(FILES)
 
 recompute:
 	@export CODE_VERSION=$$(git rev-parse --short HEAD 2>/dev/null || echo unknown); \
-	$(COMPOSE) exec -T -e CODE_VERSION=$$CODE_VERSION app python scripts/recompute_eval.py
+	$(COMPOSE) exec -T -e CODE_VERSION=$$CODE_VERSION -e STAMP_COMMIT=$(STAMP_COMMIT) app python scripts/recompute_eval.py
 
 verify:
 	python3 tools/validate_data.py

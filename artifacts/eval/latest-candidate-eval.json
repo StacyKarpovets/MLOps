@@ -4980,10 +4980,10 @@
   ],
   "postprocess": {
     "recomputed_at": "2026-12-12T11:18:52.515993+00:00",
+    "recompute_code_version": "46f0242",
+    "stamped_at_commit": "46f0242",
     "judge_review": true,
     "strict_facts": true,
-    "prompt_version_at_run": "6d691417ab98",
-    "recompute_code_version": "8ec4b56",
-    "stamped_at_commit": "87b93ec"
+    "prompt_version_at_run": "6d691417ab98"
   }
 }
