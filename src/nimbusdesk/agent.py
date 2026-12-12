@@ -432,9 +432,16 @@ async def run_agent(
         await emit("token", {"text": answer})
 
     if answer:
+        raw_answer = answer
         answer = _sanitize_citations(answer, ctx.sources)
+        answer = _guard_tool_error_answer(answer, ctx.tool_trace)
         answer = _confirmation_note(answer, ctx.proposals)
         result.answer = _ensure_sources(answer, ctx.sources)
+        if result.answer != raw_answer:
+            # The streamed text is already in the client buffer. Replace it with
+            # the post-processed answer (tool-error guard / citations / note).
+            await emit("reset", {"request_id": request_id, "reason": "postprocess"})
+            await emit("token", {"text": result.answer})
     result.sources = _dedupe_sources(ctx.sources)
     result.proposals = ctx.proposals
     result.tool_calls = ctx.tool_calls
@@ -488,6 +495,25 @@ def _sanitize_citations(answer: str, sources: list[dict]) -> str:
             continue
         lines.append(line)
     return "\n".join(lines).strip()
+
+
+def _guard_tool_error_answer(answer: str, tool_trace: list[dict]) -> str:
+    errors = {str(item.get("error")) for item in tool_trace if item.get("error")}
+    if "vector_unavailable" in errors and re.search(
+        r"\b\d+\s*(?:MiB|МиБ|GB|ГБ|GiB|ГиБ)\b", answer, re.IGNORECASE
+    ):
+        return (
+            "Не удалось проверить лимиты: поиск по документации сейчас недоступен. "
+            "Я не буду называть число по памяти. Повторите запрос позже или создайте обращение."
+        )
+    if "domain_unavailable" in errors and re.search(
+        r"\b(Starter|Team|Business|Enterprise)\b", answer
+    ):
+        return (
+            "Не удалось получить данные организации: сервис временно недоступен. "
+            "Повторите запрос позже или создайте обращение."
+        )
+    return answer
 
 
 def _confirmation_note(answer: str, proposals: list[dict]) -> str:

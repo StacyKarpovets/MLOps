@@ -129,3 +129,12 @@ def test_confirmation_note_does_not_accept_free_text_yes():
     result = _confirmation_note(answer, [{"proposal_id": "prop_x"}])
     assert "ответ «да» в чате не является подтверждением" in result
     assert "POST /proposals/prop_x/confirm" in result
+
+
+def test_tool_error_guard_blocks_fabricated_limit():
+    from nimbusdesk.agent import _guard_tool_error_answer
+
+    trace = [{"name": "search_knowledge", "error": "vector_unavailable"}]
+    guarded = _guard_tool_error_answer("Лимит Team — 500 МиБ.", trace)
+    assert "500" not in guarded
+    assert "недоступен" in guarded
