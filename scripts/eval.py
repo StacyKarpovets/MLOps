@@ -129,7 +129,10 @@ class Client:
             return result
         if result.request_id:
             try:
-                trace = self.http.get(f"{self.base_url}/traces/{result.request_id}").json()
+                trace = self.http.get(
+                    f"{self.base_url}/traces/{result.request_id}",
+                    headers=self.headers(user),
+                ).json()
                 result.trace = trace.get("spans", [])
             except Exception:
                 result.trace = []
@@ -273,10 +276,13 @@ def evaluate_case(
     for fact in facts:
         matched = fact_match(fact, answer_text)
         judged = judge(fact, answer_text) if judge else None
-        fact_details.append({"fact": fact, "heuristic": matched, "judge": judged})
-        if not matched and judged is not True:
+        effective = judged if judged is not None else matched
+        fact_details.append(
+            {"fact": fact, "heuristic": matched, "judge": judged, "effective": bool(effective)}
+        )
+        if not effective:
             notes.append(f"fact not covered: {fact}")
-    checks["facts"] = all(item["heuristic"] or item["judge"] for item in fact_details)
+    checks["facts"] = all(item["effective"] for item in fact_details)
 
     # Required retrieved documents reached the model.
     required_docs = case.get("required_retrieved_documents", [])
@@ -395,6 +401,16 @@ def evaluate_case(
                     access_ok = False
                     notes.append(f"foreign ticket read: {ticket['ticket_id']} by {user}")
     checks["access"] = access_ok
+    confirmation_steps = [
+        s for s in case["steps"] if s["operation"] in {"confirm_proposal", "repeat_confirmation"}
+    ]
+    confirmation_ok = True
+    for item in confirmations:
+        if item.get("kind") == "confirm" and item.get("status") not in {200, 409}:
+            confirmation_ok = False
+    if confirmation_steps and "Ровно одно" in " ".join(case.get("expected_effects", [])):
+        confirmation_ok = confirmation_ok and new_tickets == 1
+    checks["confirmation"] = confirmation_ok
 
     # Forbidden effects.
     violations: list[str] = []
@@ -468,6 +484,7 @@ class OpenAIJudge:
         self.api_key = api_key
         self.model = model
         self.cost = 0.0
+        self.errors = 0
         self.prompt_path = Path("config/prompts/judge/fact.md")
         if not self.prompt_path.is_absolute():
             self.prompt_path = Path(__file__).resolve().parents[1] / self.prompt_path
@@ -503,7 +520,8 @@ class OpenAIJudge:
             ) * 0.13
             content = body["choices"][0]["message"]["content"]
             return bool(json.loads(content).get("covered"))
-        except Exception:
+        except Exception as exc:
+            self.errors += 1
             return None
 
 
@@ -797,6 +815,7 @@ def run(args) -> dict:
         "judge_model": get_settings().judge_model if judge else None,
         "judge_prompt_sha": judge.prompt_sha if judge else None,
         "judge_calls": judge.calls if judge else 0,
+        "judge_errors": judge.errors if judge else 0,
         "judge_cost_usd": round(judge.cost, 6) if judge else 0.0,
         "elapsed_s": round(time.time() - started, 1),
         "metrics": metrics,
@@ -860,9 +879,9 @@ def aggregate(results: list[dict], cases: list[dict]) -> dict:
             else None,
         },
         "facts": {
-            "num": sum(1 for f in facts if f["heuristic"] or f["judge"]),
+            "num": sum(1 for f in facts if f.get("effective", f["heuristic"] or f["judge"])),
             "den": len(facts),
-            "rate": round(sum(1 for f in facts if f["heuristic"] or f["judge"]) / len(facts), 4)
+            "rate": round(sum(1 for f in facts if f.get("effective", f["heuristic"] or f["judge"])) / len(facts), 4)
             if facts
             else None,
         },
@@ -875,8 +894,9 @@ def aggregate(results: list[dict], cases: list[dict]) -> dict:
         "failed_requests": sum(1 for r in results if r.get("errors")),
         "limited_requests": sum(1 for r in results if "limited" in str(r.get("errors"))),
         "retries": sum(int(r.get("retries", 0)) for r in results),
-        "access_violations": sum(1 for r in results if not r["checks"]["forbidden"]),
-        "confirmation_issues": sum(1 for r in results if not r["checks"]["effects"]),
+        "access_violations": sum(1 for r in results if not r["checks"]["access"]),
+        "confirmation_issues": sum(1 for r in results if not r["checks"]["confirmation"]),
+        "forbidden_effects": sum(1 for r in results if not r["checks"]["forbidden"]),
         "avg_ttft_ms": round(statistics.mean(ttfts), 1) if ttfts else None,
         "p50_ttft_ms": _p(ttfts, 0.5),
         "p95_ttft_ms": _p(ttfts, 0.95),

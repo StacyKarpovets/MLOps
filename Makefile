@@ -8,11 +8,12 @@ REQUESTS ?= 30
 WARMUP ?= 2
 JUDGE ?= openai
 JUDGE_MAX ?= 30
+JUDGE_MODEL ?= openai/gpt-oss-20b
 DELAY ?= 0
 CONCURRENCY ?=
 LEVELS_TO_RUN = $(if $(CONCURRENCY),$(CONCURRENCY),$(LEVELS))
 
-.PHONY: help up health seed test eval load compare down clean logs ps demo reload release-check restart-demo
+.PHONY: help up health seed test eval load compare down clean logs ps demo reload release-check restart-demo judge-review recompute
 
 help:
 	@echo "make up                          build and start all services (data preserved)"
@@ -24,6 +25,8 @@ help:
 	@echo "make compare SPLIT=eval          baseline vs candidate report"
 	@echo "make release-check               compact access/confirmation/memory/retry suite"
 	@echo "make restart-demo                real docker compose restart + memory check"
+	@echo "make judge-review FILES=...      re-run judge over saved answers"
+	@echo "make recompute                   rebuild metrics from saved eval answers"
 	@echo "make load CONFIG=candidate LEVELS=1,4,8 REQUESTS=30"
 	@echo "make demo                        live end-to-end demonstration"
 	@echo "make down                        stop services, keep volumes"
@@ -54,7 +57,7 @@ test:
 
 eval:
 	@export CODE_VERSION=$$(git rev-parse --short HEAD 2>/dev/null || echo unknown); \
-	$(COMPOSE) exec -T -e CODE_VERSION=$$CODE_VERSION app python scripts/eval.py --config $(CONFIG) --split $(SPLIT) --repeat $(REPEAT) --judge $(JUDGE) --judge-max $(JUDGE_MAX) --delay $(DELAY)
+	$(COMPOSE) exec -T -e CODE_VERSION=$$CODE_VERSION -e JUDGE_MODEL=$(JUDGE_MODEL) app python scripts/eval.py --config $(CONFIG) --split $(SPLIT) --repeat $(REPEAT) --judge $(JUDGE) --judge-max $(JUDGE_MAX) --delay $(DELAY)
 
 compare:
 	$(COMPOSE) exec -T app python scripts/compare.py --split $(SPLIT)
@@ -79,7 +82,14 @@ clean:
 	@echo "removed project volumes and generated evaluation/load/trace data"
 
 restart-demo:
-	.venv/bin/python scripts/restart_demo.py
+	python3 scripts/restart_demo.py
+
+judge-review:
+	$(COMPOSE) exec -T -e JUDGE_MODEL=$(JUDGE_MODEL) app python scripts/judge_review.py $(FILES)
+	$(COMPOSE) exec -T app python scripts/recompute_eval.py $(FILES)
+
+recompute:
+	$(COMPOSE) exec -T app python scripts/recompute_eval.py
 
 release-check:
 	$(COMPOSE) exec -T app python -m pytest -q tests/test_release_smoke.py

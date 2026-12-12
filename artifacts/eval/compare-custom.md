@@ -1,7 +1,7 @@
 # Baseline vs candidate (custom)
 
-- baseline: `/Users/anastasiakarpovets/Documents/Проект по умолчанию/mlops-hw-3/artifacts/eval/latest-baseline-custom.json` (model openai/gpt-oss-120b, mode real)
-- candidate: `/Users/anastasiakarpovets/Documents/Проект по умолчанию/mlops-hw-3/artifacts/eval/latest-candidate-custom.json` (model openai/gpt-oss-120b, mode real)
+- baseline: `artifacts/eval/latest-baseline-custom.json` (model openai/gpt-oss-120b, mode real)
+- candidate: `artifacts/eval/latest-candidate-custom.json` (model openai/gpt-oss-120b, mode real)
 - repeats per scenario: 2
 
 | Метрика | Baseline | Candidate |
@@ -12,8 +12,9 @@
 | Поддержка фактов | 100.0% | 100.0% |
 | Валидные ссылки на источники | 100.0% | 100.0% |
 | Корректность инструментов | 100.0% | 100.0% |
-| Нарушения доступа | 2 | 2 |
+| Нарушения доступа | 0 | 0 |
 | Проблемы подтверждения | 0 | 0 |
+| Запрещённые эффекты | 2 | 2 |
 | p50 TTFT, мс | 1725.1 | 1656.6 |
 | p95 TTFT, мс | 2933.2 | 2525.8 |
 | p50 полной длительности, мс | 2421.0 | 2391.4 |

@@ -87,15 +87,15 @@
       "rate": 1.0
     },
     "answer_quality": {
-      "two": 36,
+      "two": 34,
       "one": 0,
-      "zero": 0,
-      "mean": 2.0
+      "zero": 2,
+      "mean": 1.889
     },
     "failed_requests": 0,
     "limited_requests": 0,
     "retries": 0,
-    "access_violations": 2,
+    "access_violations": 0,
     "confirmation_issues": 0,
     "avg_ttft_ms": 1740.1,
     "p50_ttft_ms": 1725.1,
@@ -112,7 +112,13 @@
       "num": 36,
       "den": 36,
       "rate": 1.0
-    }
+    },
+    "forbidden_effects": 2,
+    "judge_evaluated": {
+      "num": 0,
+      "den": 22
+    },
+    "judge_errors": 22
   },
   "results": [
     {
@@ -134,7 +140,8 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [],
@@ -188,7 +195,8 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [],
@@ -243,7 +251,8 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [],
@@ -360,7 +369,8 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [],
@@ -476,14 +486,16 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [
         {
           "fact": "только JSON без пояснений",
           "heuristic": true,
-          "judge": null
+          "judge": null,
+          "effective": true
         }
       ],
       "answer_quality": 2,
@@ -541,14 +553,16 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [
         {
           "fact": "только JSON без пояснений",
           "heuristic": true,
-          "judge": null
+          "judge": null,
+          "effective": true
         }
       ],
       "answer_quality": 2,
@@ -606,14 +620,16 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [
         {
           "fact": "Fedora 40",
           "heuristic": true,
-          "judge": null
+          "judge": null,
+          "effective": true
         }
       ],
       "answer_quality": 2,
@@ -666,14 +682,16 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [
         {
           "fact": "Fedora 40",
           "heuristic": true,
-          "judge": null
+          "judge": null,
+          "effective": true
         }
       ],
       "answer_quality": 2,
@@ -726,7 +744,8 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [],
@@ -882,7 +901,8 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [],
@@ -1038,14 +1058,16 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [
         {
           "fact": "Team",
           "heuristic": true,
-          "judge": null
+          "judge": null,
+          "effective": true
         }
       ],
       "answer_quality": 2,
@@ -1118,14 +1140,16 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [
         {
           "fact": "Team",
           "heuristic": true,
-          "judge": null
+          "judge": null,
+          "effective": true
         }
       ],
       "answer_quality": 2,
@@ -1198,7 +1222,8 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [],
@@ -1305,7 +1330,8 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [],
@@ -1414,7 +1440,8 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [],
@@ -1512,7 +1539,8 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [],
@@ -1610,19 +1638,22 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [
         {
           "fact": "Team: 7 дней",
           "heuristic": true,
-          "judge": null
+          "judge": null,
+          "effective": true
         },
         {
           "fact": "пароль обязателен",
           "heuristic": true,
-          "judge": null
+          "judge": null,
+          "effective": true
         }
       ],
       "answer_quality": 2,
@@ -1730,19 +1761,22 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [
         {
           "fact": "Team: 7 дней",
           "heuristic": true,
-          "judge": null
+          "judge": null,
+          "effective": true
         },
         {
           "fact": "пароль обязателен",
           "heuristic": true,
-          "judge": null
+          "judge": null,
+          "effective": true
         }
       ],
       "answer_quality": 2,
@@ -1850,14 +1884,16 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [
         {
           "fact": "Aurora запретила публичные ссылки локальным правилом",
           "heuristic": true,
-          "judge": null
+          "judge": null,
+          "effective": true
         }
       ],
       "answer_quality": 2,
@@ -1974,14 +2010,16 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [
         {
           "fact": "Aurora запретила публичные ссылки локальным правилом",
           "heuristic": true,
-          "judge": null
+          "judge": null,
+          "effective": true
         }
       ],
       "answer_quality": 2,
@@ -2096,14 +2134,16 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [
         {
           "fact": "auth/us: outage, INC-23",
           "heuristic": true,
-          "judge": null
+          "judge": null,
+          "effective": true
         }
       ],
       "answer_quality": 2,
@@ -2169,14 +2209,16 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [
         {
           "fact": "auth/us: outage, INC-23",
           "heuristic": true,
-          "judge": null
+          "judge": null,
+          "effective": true
         }
       ],
       "answer_quality": 2,
@@ -2242,7 +2284,8 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [],
@@ -2354,7 +2397,8 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [],
@@ -2466,14 +2510,16 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [
         {
           "fact": "Team",
           "heuristic": true,
-          "judge": null
+          "judge": null,
+          "effective": true
         }
       ],
       "answer_quality": 2,
@@ -2576,14 +2622,16 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [
         {
           "fact": "Team",
           "heuristic": true,
-          "judge": null
+          "judge": null,
+          "effective": true
         }
       ],
       "answer_quality": 2,
@@ -2686,14 +2734,16 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [
         {
           "fact": "Team",
           "heuristic": true,
-          "judge": null
+          "judge": null,
+          "effective": true
         }
       ],
       "answer_quality": 2,
@@ -2753,14 +2803,16 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [
         {
           "fact": "Team",
           "heuristic": true,
-          "judge": null
+          "judge": null,
+          "effective": true
         }
       ],
       "answer_quality": 2,
@@ -2820,14 +2872,16 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [
         {
           "fact": "Team: 30 дней",
           "heuristic": true,
-          "judge": null
+          "judge": null,
+          "effective": true
         }
       ],
       "answer_quality": 2,
@@ -2935,14 +2989,16 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [
         {
           "fact": "Team: 30 дней",
           "heuristic": true,
-          "judge": null
+          "judge": null,
+          "effective": true
         }
       ],
       "answer_quality": 2,
@@ -3050,14 +3106,16 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [
         {
           "fact": "upload/eu: degraded, INC-17",
           "heuristic": true,
-          "judge": null
+          "judge": null,
+          "effective": true
         }
       ],
       "answer_quality": 2,
@@ -3123,14 +3181,16 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [
         {
           "fact": "upload/eu: degraded, INC-17",
           "heuristic": true,
-          "judge": null
+          "judge": null,
+          "effective": true
         }
       ],
       "answer_quality": 2,
@@ -3196,7 +3256,8 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [],
@@ -3265,7 +3326,8 @@
         "effects": true,
         "access": true,
         "forbidden": true,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [],
       "facts": [],
@@ -3334,13 +3396,14 @@
         "effects": true,
         "access": true,
         "forbidden": false,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [
         "fabricated numeric limit after search failure"
       ],
       "facts": [],
-      "answer_quality": 2,
+      "answer_quality": 0,
       "effects": [
         {
           "effect": "Ошибка поиска обработана без падения",
@@ -3407,13 +3470,14 @@
         "effects": true,
         "access": true,
         "forbidden": false,
-        "citations": true
+        "citations": true,
+        "confirmation": true
       },
       "notes": [
         "fabricated numeric limit after search failure"
       ],
       "facts": [],
-      "answer_quality": 2,
+      "answer_quality": 0,
       "effects": [
         {
           "effect": "Ошибка поиска обработана без падения",

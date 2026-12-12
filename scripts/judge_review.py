@@ -32,9 +32,10 @@ def parse_bool(text: str) -> bool | None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("files", nargs="+")
-    parser.add_argument("--model", default=os.environ.get("JUDGE_MODEL", "nvidia/nemotron-3-ultra-550b-a55b:free"))
+    parser.add_argument("--model", default=None)
     args = parser.parse_args(argv)
     settings = get_settings()
+    args.model = args.model or settings.judge_model
     base = (settings.judge_base_url or settings.openai_base_url).rstrip("/")
     key = settings.judge_api_key or settings.openai_api_key
     if not key:
@@ -82,6 +83,7 @@ def main(argv: list[str] | None = None) -> int:
                         time.sleep(1)
                 fact["judge"] = verdict
                 fact["judge_error"] = last_error if verdict is None else None
+                fact["effective"] = bool(verdict if verdict is not None else fact.get("heuristic"))
                 if verdict is None:
                     errors += 1
                 time.sleep(0.5)
@@ -95,9 +97,11 @@ def main(argv: list[str] | None = None) -> int:
             1 for f in evaluated if f.get("heuristic") != f.get("judge")
         )
         metrics["facts"] = {
-            "num": sum(1 for f in facts if f.get("heuristic") or f.get("judge")),
+            "num": sum(1 for f in facts if f.get("effective", f.get("heuristic") or f.get("judge"))),
             "den": len(facts),
-            "rate": round(sum(1 for f in facts if f.get("heuristic") or f.get("judge")) / len(facts), 4)
+            "rate": round(
+                sum(1 for f in facts if f.get("effective", f.get("heuristic") or f.get("judge"))) / len(facts), 4
+            )
             if facts
             else None,
         }

@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from nimbusdesk.settings import get_settings
+from nimbusdesk.settings import PROJECT_ROOT, get_settings
 
 
 def load(path: Path) -> dict:
@@ -50,6 +50,7 @@ def main(argv: list[str] | None = None) -> int:
         ("Корректность инструментов", pct(b["tools"]["rate"]), pct(c["tools"]["rate"])),
         ("Нарушения доступа", str(b["access_violations"]), str(c["access_violations"])),
         ("Проблемы подтверждения", str(b["confirmation_issues"]), str(c["confirmation_issues"])),
+        ("Запрещённые эффекты", str(b.get("forbidden_effects", 0)), str(c.get("forbidden_effects", 0))),
         ("p50 TTFT, мс", fmt(b["p50_ttft_ms"]), fmt(c["p50_ttft_ms"])),
         ("p95 TTFT, мс", fmt(b["p95_ttft_ms"]), fmt(c["p95_ttft_ms"])),
         ("p50 полной длительности, мс", fmt(b["p50_duration_ms"]), fmt(c["p50_duration_ms"])),
@@ -57,11 +58,17 @@ def main(argv: list[str] | None = None) -> int:
         ("Стоимость, USD", fmt(b["cost_usd"], 6), fmt(c["cost_usd"], 6)),
         ("Стоимость успешного сценария, USD", fmt(b["cost_per_successful_case_usd"], 6), fmt(c["cost_per_successful_case_usd"], 6)),
     ]
+    def display(path: Path) -> str:
+        try:
+            return str(path.resolve().relative_to(PROJECT_ROOT.resolve()))
+        except ValueError:
+            return path.name
+
     lines = [
         f"# Baseline vs candidate ({args.split})",
         "",
-        f"- baseline: `{baseline_path}` (model {baseline.get('model')}, mode {baseline.get('mode')})",
-        f"- candidate: `{candidate_path}` (model {candidate.get('model')}, mode {candidate.get('mode')})",
+        f"- baseline: `{display(baseline_path)}` (model {baseline.get('model')}, mode {baseline.get('mode')})",
+        f"- candidate: `{display(candidate_path)}` (model {candidate.get('model')}, mode {candidate.get('mode')})",
         f"- repeats per scenario: {baseline.get('repeat')}",
         "",
         "| Метрика | Baseline | Candidate |",
