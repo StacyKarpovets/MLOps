@@ -114,7 +114,8 @@ def recompute(path: Path, split: str) -> dict:
             if unchanged and old_pp.get("recomputed_at")
             else datetime.now(timezone.utc).isoformat()
         ),
-        "code_version": os.environ.get("CODE_VERSION", "unknown"),
+        "recompute_code_version": os.environ.get("CODE_VERSION", "unknown"),
+        "final_stamp": os.environ.get("FINAL_STAMP", "unknown"),
         "judge_review": judged > 0,
         "strict_facts": True,
         "prompt_version_at_run": data.get("manifest", {}).get("prompt_version"),

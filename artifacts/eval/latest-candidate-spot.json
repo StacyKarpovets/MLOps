@@ -44,7 +44,8 @@
       "chunk_size": 600,
       "chunk_overlap": 80,
       "embed_dim": 256
-    }
+    },
+    "code_version_note": "nearest commit at run time; artifacts generated before SHA-1 conversion/postprocessing"
   },
   "config": "candidate",
   "split": "spot",
@@ -637,5 +638,8 @@
       },
       "elapsed_s": 13.51
     }
-  ]
+  ],
+  "postprocess": {
+    "final_stamp": "e5c3079"
+  }
 }
