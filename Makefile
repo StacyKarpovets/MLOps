@@ -14,7 +14,7 @@ DELAY ?= 0
 CONCURRENCY ?=
 LEVELS_TO_RUN = $(if $(CONCURRENCY),$(CONCURRENCY),$(LEVELS))
 
-.PHONY: help up health seed test eval load compare down clean logs ps demo reload release-check restart-demo judge-review recompute
+.PHONY: help up health seed test eval load compare down clean logs ps demo reload release-check restart-demo judge-review recompute verify
 
 help:
 	@echo "make up                          build and start all services (data preserved)"
@@ -93,6 +93,12 @@ judge-review:
 recompute:
 	@export CODE_VERSION=$$(git rev-parse --short HEAD 2>/dev/null || echo unknown); \
 	$(COMPOSE) exec -T -e CODE_VERSION=$$CODE_VERSION app python scripts/recompute_eval.py
+
+verify:
+	python3 tools/validate_data.py
+	docker compose config >/dev/null
+	$(COMPOSE) exec -T app python -m pytest -q
+	$(COMPOSE) exec -T app python -m pytest -q tests/test_release_smoke.py
 
 release-check:
 	$(COMPOSE) exec -T app python -m pytest -q tests/test_release_smoke.py

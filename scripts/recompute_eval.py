@@ -107,6 +107,7 @@ def recompute(path: Path, split: str) -> dict:
     new_payload.pop("postprocess", None)
     unchanged = old_payload == new_payload
     data["judge_cost_usd"] = 0.0 if judged == 0 else data.get("judge_cost_usd", 0.0)
+    metrics["judge_cost_usd"] = data["judge_cost_usd"]
     data["postprocess"] = {
         "recomputed_at": (
             old_pp.get("recomputed_at")
