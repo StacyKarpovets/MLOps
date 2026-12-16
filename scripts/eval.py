@@ -805,7 +805,8 @@ def run(args) -> dict:
             print(f"[{status}] {case['case_id']} attempt {attempt} ({record['elapsed_s']}s) {record['notes'][:2]}")
             client.http.close()
 
-    metrics = aggregate(results, cases)
+    currency = load_config(f"config/{args.config}.yaml").get("model.price_currency", "USD")
+    metrics = aggregate(results, cases, currency)
     config = load_config(f"config/{args.config}.yaml")
     output = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -836,7 +837,8 @@ def _p(values: list[float], q: float) -> float | None:
     return round(ordered[index], 1)
 
 
-def aggregate(results: list[dict], cases: list[dict]) -> dict:
+def aggregate(results: list[dict], cases: list[dict], currency: str = "USD") -> dict:
+    cur = currency.lower()
     total = len(results)
     if not total:
         return {}
@@ -909,18 +911,19 @@ def aggregate(results: list[dict], cases: list[dict]) -> dict:
         "p95_duration_ms": _p(durations, 0.95),
         "prompt_tokens": tokens_in,
         "completion_tokens": tokens_out,
-        "cost_usd": round(cost, 6),
-        "cost_per_attempt_usd": round(cost / total, 6),
-        "cost_per_successful_case_usd": round(
+        f"cost_{cur}": round(cost, 6),
+        f"cost_per_attempt_{cur}": round(cost / total, 6),
+        f"cost_per_successful_case_{cur}": round(
             cost / max(1, sum(1 for r in results if r["success"])), 6
         ),
+        "cost_currency": currency,
     }
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Evaluate the NimbusDesk agent on supplied scenarios.")
     parser.add_argument("--config", default="baseline", choices=["baseline", "candidate"])
-    parser.add_argument("--split", default="eval", choices=["dev", "eval", "custom", "spot"])
+    parser.add_argument("--split", default="eval", choices=["dev", "eval", "custom", "spot", "memory"])
     parser.add_argument("--repeat", type=int, default=2)
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--base-url", default="http://127.0.0.1:8000")

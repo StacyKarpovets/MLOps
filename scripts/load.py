@@ -12,6 +12,8 @@ from pathlib import Path
 
 import httpx
 
+from nimbusdesk.config import load_config
+
 from nimbusdesk.settings import get_settings
 
 MIX = [
@@ -144,7 +146,7 @@ async def level_run(
         "p95_total_ms": _p(totals, 0.95),
         "prompt_tokens": sum(r["prompt_tokens"] for r in results),
         "completion_tokens": sum(r["completion_tokens"] for r in results),
-        "cost_usd": round(sum(r["cost_usd"] for r in results), 6),
+        "cost": round(sum(r["cost_usd"] for r in results), 6),
         "results": results,
     }
 
@@ -191,6 +193,7 @@ async def main_async(args) -> dict:
         "warmup_requests": args.warmup,
         "mix": MIX,
         "levels": measurements,
+        "cost_currency": load_config(f"config/{args.config}.yaml").get("model.price_currency", "USD"),
     }
 
 

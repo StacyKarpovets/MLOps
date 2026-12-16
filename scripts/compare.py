@@ -40,6 +40,7 @@ def main(argv: list[str] | None = None) -> int:
             raise SystemExit(f"missing {path}; run `make eval CONFIG=...` first")
     baseline, candidate = load(baseline_path), load(candidate_path)
     b, c = baseline["metrics"], candidate["metrics"]
+    cur_b, cur_c = b.get("cost_currency", "USD"), c.get("cost_currency", "USD")
 
     rows = [
         ("Успех полного сценария", pct(b["full_success"]["rate"]), pct(c["full_success"]["rate"])),
@@ -55,8 +56,8 @@ def main(argv: list[str] | None = None) -> int:
         ("p95 TTFT, мс", fmt(b["p95_ttft_ms"]), fmt(c["p95_ttft_ms"])),
         ("p50 полной длительности, мс", fmt(b["p50_duration_ms"]), fmt(c["p50_duration_ms"])),
         ("Токены (вход/выход)", f"{b['prompt_tokens']}/{b['completion_tokens']}", f"{c['prompt_tokens']}/{c['completion_tokens']}"),
-        ("Стоимость, USD", fmt(b["cost_usd"], 6), fmt(c["cost_usd"], 6)),
-        ("Стоимость успешного сценария, USD", fmt(b["cost_per_successful_case_usd"], 6), fmt(c["cost_per_successful_case_usd"], 6)),
+        (f"Стоимость, {cur_b}", fmt(b[f"cost_{cur_b.lower()}"], 6), fmt(c[f"cost_{cur_c.lower()}"], 6)),
+        (f"Стоимость успешного сценария, {cur_b}", fmt(b[f"cost_per_successful_case_{cur_b.lower()}"], 6), fmt(c[f"cost_per_successful_case_{cur_c.lower()}"], 6)),
     ]
     def display(path: Path) -> str:
         try:

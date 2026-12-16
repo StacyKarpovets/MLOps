@@ -5,7 +5,7 @@
         "fact_id": "mem_e83f9562f7cb4abc903e807a6b3fe5ed",
         "key": "restart_check",
         "value": "survives-real-restart",
-        "version": 4,
+        "version": 6,
         "score": 0.8607
       }
     ],
@@ -18,7 +18,7 @@
         "fact_id": "mem_e83f9562f7cb4abc903e807a6b3fe5ed",
         "key": "restart_check",
         "value": "survives-real-restart",
-        "version": 4,
+        "version": 6,
         "score": 0.8607
       }
     ],
@@ -41,7 +41,7 @@
       "llm": {
         "status": "available",
         "provider": "openai-compatible",
-        "model": "openai/gpt-oss-120b",
+        "model": "Qwen/Qwen3.6-35B-A3B",
         "http_code": 200
       }
     }
