@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-12-11T20:03:05.126001+00:00",
   "manifest": {
-    "code_version": "",
+    "code_version": "f9ebd25",
     "config_version": "candidate",
     "config_fingerprint": "a7322cabee5058c0",
     "prompt_version": "6d691417ab98",
@@ -44,7 +44,8 @@
       "chunk_size": 600,
       "chunk_overlap": 80,
       "embed_dim": 256
-    }
+    },
+    "history_note": "run before history rewrite; hash mapped to equivalent commit in rewritten history"
   },
   "config": "candidate",
   "split": "eval",

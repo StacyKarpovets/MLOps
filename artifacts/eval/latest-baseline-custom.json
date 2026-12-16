@@ -3482,8 +3482,8 @@
     }
   ],
   "postprocess": {
-    "recomputed_at": "2026-12-16T17:34:21.209339+00:00",
-    "recompute_code_version": "45fe8d0",
+    "recomputed_at": "2026-12-16T18:02:47.768934+00:00",
+    "recompute_code_version": "1bb4484",
     "strict_facts": true,
     "judge_review": false,
     "prompt_version_at_run": "6d691417ab98",

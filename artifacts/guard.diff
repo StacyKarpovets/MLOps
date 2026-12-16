@@ -1,0 +1,64 @@
+diff --git a/src/nimbusdesk/agent.py b/src/nimbusdesk/agent.py
+index d6123c5..3b0fcc5 100644
+--- a/src/nimbusdesk/agent.py
++++ b/src/nimbusdesk/agent.py
+@@ -432,9 +432,16 @@ async def run_agent(
+         await emit("token", {"text": answer})
+ 
+     if answer:
++        raw_answer = answer
+         answer = _sanitize_citations(answer, ctx.sources)
++        answer = _guard_tool_error_answer(answer, ctx.tool_trace)
+         answer = _confirmation_note(answer, ctx.proposals)
+         result.answer = _ensure_sources(answer, ctx.sources)
++        if result.answer != raw_answer:
++            # The streamed text is already in the client buffer. Replace it with
++            # the post-processed answer (tool-error guard / citations / note).
++            await emit("reset", {"request_id": request_id, "reason": "postprocess"})
++            await emit("token", {"text": result.answer})
+     result.sources = _dedupe_sources(ctx.sources)
+     result.proposals = ctx.proposals
+     result.tool_calls = ctx.tool_calls
+@@ -490,6 +497,25 @@ def _sanitize_citations(answer: str, sources: list[dict]) -> str:
+     return "\n".join(lines).strip()
+ 
+ 
++def _guard_tool_error_answer(answer: str, tool_trace: list[dict]) -> str:
++    errors = {str(item.get("error")) for item in tool_trace if item.get("error")}
++    if "vector_unavailable" in errors and re.search(
++        r"\b\d+\s*(?:MiB|МиБ|GB|ГБ|GiB|ГиБ)\b", answer, re.IGNORECASE
++    ):
++        return (
++            "Не удалось проверить лимиты: поиск по документации сейчас недоступен. "
++            "Я не буду называть число по памяти. Повторите запрос позже или создайте обращение."
++        )
++    if "domain_unavailable" in errors and re.search(
++        r"\b(Starter|Team|Business|Enterprise)\b", answer
++    ):
++        return (
++            "Не удалось получить данные организации: сервис временно недоступен. "
++            "Повторите запрос позже или создайте обращение."
++        )
++    return answer
++
++
+ def _confirmation_note(answer: str, proposals: list[dict]) -> str:
+     if not proposals:
+         return answer
+diff --git a/tests/test_tools_and_safety.py b/tests/test_tools_and_safety.py
+index 5ac60d1..aa8419f 100644
+--- a/tests/test_tools_and_safety.py
++++ b/tests/test_tools_and_safety.py
+@@ -129,3 +129,12 @@ def test_confirmation_note_does_not_accept_free_text_yes():
+     result = _confirmation_note(answer, [{"proposal_id": "prop_x"}])
+     assert "ответ «да» в чате не является подтверждением" in result
+     assert "POST /proposals/prop_x/confirm" in result
++
++
++def test_tool_error_guard_blocks_fabricated_limit():
++    from nimbusdesk.agent import _guard_tool_error_answer
++
++    trace = [{"name": "search_knowledge", "error": "vector_unavailable"}]
++    guarded = _guard_tool_error_answer("Лимит Team — 500 МиБ.", trace)
++    assert "500" not in guarded
++    assert "недоступен" in guarded

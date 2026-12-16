@@ -49,7 +49,8 @@
     "history_note": "author metadata/history rewritten; commit updated to rewritten history",
     "dirty": true,
     "dirty_diff_sha256": "06a914f028d86ea38b57bdf4afb16953fb88944cf21d7488d1305d9ae347864e",
-    "dirty_note": "uncommitted runtime guard present during run; committed as fb5939b"
+    "dirty_note": "uncommitted runtime guard present during run; committed as fb5939b",
+    "dirty_diff_file": "artifacts/guard.diff"
   },
   "config": "candidate",
   "split": "custom",

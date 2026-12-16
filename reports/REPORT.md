@@ -471,6 +471,8 @@ gpt-oss-120b (старый prompt) сохранена в `artifacts/load/candida
 | Финальный prompt на Cloud.ru/Qwen | `artifacts/eval/final-qwen/`, `artifacts/load/final-qwen/` |
 | Манифест версий | поле `manifest` в `artifacts/eval/latest-*.json`; все `code_version`/`recompute_code_version`/`stamped_at_commit` существуют в текущей SHA-1 истории |
 | Провенанс пересчёта custom | `postprocess` в `latest-*-custom.json` (raw 36/36 → 34/36, numeric guard + citations) |
+| Дифф runtime-guard | `artifacts/guard.diff` (sha256 `06a914f0...`), флаги `dirty` в `final-qwen/*-custom.json` |
+| Карта переписанных коммитов | старые хэши заменены на эквивалентные коммиты текущей SHA-1 истории; все значения `code_version`/`recompute_code_version`/`stamped_at_commit` существуют в `git log` |
 
 Команды для повторения выводов:
 
