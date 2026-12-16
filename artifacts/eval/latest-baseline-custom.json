@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-12-11T19:49:26.185165+00:00",
   "manifest": {
-    "code_version": "de1df38",
+    "code_version": "f9ebd25",
     "config_version": "baseline",
     "config_fingerprint": "9f9f90cbedf7aedc",
     "prompt_version": "6d691417ab98",
@@ -3480,5 +3480,14 @@
       "citations": [],
       "citation_support": true
     }
-  ]
+  ],
+  "postprocess": {
+    "recomputed_at": "2026-12-16T17:34:21.209339+00:00",
+    "recompute_code_version": "45fe8d0",
+    "strict_facts": true,
+    "judge_review": false,
+    "prompt_version_at_run": "6d691417ab98",
+    "recompute_reason": "numeric-limit guard for cust-rag-03 and citation_support recomputed from raw 36/36 run",
+    "source_artifact": "baseline-custom-20261211-194926.json"
+  }
 }

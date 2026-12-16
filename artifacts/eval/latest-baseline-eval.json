@@ -5023,7 +5023,7 @@
   ],
   "postprocess": {
     "recomputed_at": "2026-12-12T11:18:52.510164+00:00",
-    "recompute_code_version": "46f0242",
+    "recompute_code_version": "5187c11",
     "stamped_at_commit": "5187c11",
     "judge_review": true,
     "strict_facts": true,

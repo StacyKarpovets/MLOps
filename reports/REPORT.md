@@ -24,7 +24,9 @@
 candidate на нём завершить было нельзя. Финальные цифры получены на OpenRouter,
 baseline и candidate перезапущены на одной модели и одинаковых параметрах.
 Groq-прогон сохранён как `artifacts/eval/real-baseline.log` и не смешивается с
-итоговыми таблицами. Артефакты eval получены на `prompt_version=6d691417`;
+итоговыми таблицами. Артефакты eval получены на `prompt_version=6d691417`
+(сам prompt сохранён в `artifacts/prompts/baseline_6d691417.md` и
+`candidate_6d691417.md`, sha256 совпадает с 6d691417);
 после прогона в подсказки добавлены явные правила про запрет подтверждения
 словом «да» и про отказ от чисел при ошибке инструмента. Метрики от этого не
 пересчитаны (нет кредитов OpenRouter); для точного воспроизведения нужен
@@ -303,13 +305,15 @@ custom ≈ 45.4–46.6 ₽, нагрузка ≈ 39.8–40.4 ₽ на урове
 единичные сценарии памяти/retry плавают между запусками.
 
 **Runtime-guard.** `_guard_tool_error_answer` добавлен после релизных
-eval/load-прогонов (коммит `fb5939b`); в Qwen custom-прогоне 32/36 он уже был в
-рабочем дереве, но манифест указывает базовый `c47e9e9`. Guard — это
-детерминированная страховка от чисел при `vector_unavailable`/планов при
-`domain_unavailable`, а не улучшение модели или подсказки. Он покрыт тестом,
-но на новых формулировках отдельно не измерялся; eval/load-сценарии его не
-триггерят, поэтому релизные метрики выше получены до guard. Это ограничение
-указано честно.
+eval/load-прогонов (коммит `fb5939b`). В Qwen custom-прогоне 32/36 он был в
+рабочем дереве поверх `88deccb`: в манифесте этих файлов стоит
+`code_version=88deccb`, `dirty=true` и
+`dirty_diff_sha256=06a914f028d86ea38b57bdf4afb16953fb88944cf21d7488d1305d9ae347864e`,
+а прогоны 31/36 до него — чистые. Guard — детерминированная страховка от чисел
+при `vector_unavailable` и от ссылок на тариф/план при `domain_unavailable`,
+а не улучшение модели или подсказки. Он покрыт тестом, но на новых
+формулировках отдельно не измерялся; eval/load-сценарии его не триггерят,
+поэтому релизные метрики выше получены до guard. Это ограничение указано честно.
 
 ## 6. Задержки, нагрузка и затраты
 
@@ -460,11 +464,13 @@ gpt-oss-120b (старый prompt) сохранена в `artifacts/load/candida
 | Тесты | `make test` (34), `make release-check` (4) |
 | Конфигурации | `config/baseline.yaml`, `config/candidate.yaml`, `config/prompts/` |
 | Собственные сценарии | `data/cases_custom.jsonl` |
+| Архив старого prompt `6d691417` | `artifacts/prompts/baseline_6d691417.md`, `candidate_6d691417.md` |
 | Протокол гипотезы и критериев | `reports/EXPERIMENT_PROTOCOL.md` |
 | Ручная сверка 13 оценок судьи | `artifacts/eval/manual_review.json` |
 | Реальный перезапуск приложения | `artifacts/restart_demo.json` |
 | Финальный prompt на Cloud.ru/Qwen | `artifacts/eval/final-qwen/`, `artifacts/load/final-qwen/` |
-| Манифест версий | поле `manifest` в `artifacts/eval/latest-*.json` |
+| Манифест версий | поле `manifest` в `artifacts/eval/latest-*.json`; все `code_version`/`recompute_code_version`/`stamped_at_commit` существуют в текущей SHA-1 истории |
+| Провенанс пересчёта custom | `postprocess` в `latest-*-custom.json` (raw 36/36 → 34/36, numeric guard + citations) |
 
 Команды для повторения выводов:
 
