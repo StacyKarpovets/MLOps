@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hmac
 import re
 from dataclasses import dataclass
 from functools import lru_cache
@@ -38,6 +39,20 @@ def authenticate(authorization: str | None) -> Identity:
 
 def auth_dependency(authorization: str | None = Header(default=None)) -> Identity:
     return authenticate(authorization)
+
+
+def is_service_token(value: str | None) -> bool:
+    expected = get_settings().service_token
+    return bool(expected) and value is not None and hmac.compare_digest(value, expected)
+
+
+def service_guard_ok(value: str | None) -> None:
+    if not is_service_token(value):
+        raise HTTPException(status_code=403, detail="service token required")
+
+
+def fault_mode(value: str | None) -> str | None:
+    return value if get_settings().allow_fault_injection else None
 
 
 def validate_namespace(value: str | None) -> str:

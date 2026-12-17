@@ -28,7 +28,10 @@ class Settings(BaseSettings):
     domain_state_path: str = "artifacts/domain_state.json"
 
     user_tokens: str = '{"tok-alice":"alice","tok-anton":"anton","tok-olga":"olga","tok-boris":"boris"}'
-    service_token: str = "change-me-service-token"
+    # Empty means internal/admin endpoints are disabled.
+    service_token: str = ""
+    # Test-only failure injection via X-Fault-Mode; never enabled by default.
+    allow_fault_injection: bool = False
 
     config_path: str = "config/baseline.yaml"
     artifacts_dir: str = "artifacts"

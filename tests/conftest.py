@@ -17,6 +17,8 @@ os.environ["CONFIG_PATH"] = "config/baseline.yaml"
 os.environ["TRACES_DIR"] = "artifacts/test-traces"
 os.environ["DOMAIN_STATE_PATH"] = "artifacts/test-domain.json"
 os.environ["OTEL_EXPORTER_OTLP_ENDPOINT"] = ""
+os.environ["SERVICE_TOKEN"] = "test-service-token"
+os.environ["ALLOW_FAULT_INJECTION"] = "true"
 sys.path.insert(0, str(ROOT / "src"))
 
 from nimbusdesk import api, db  # noqa: E402

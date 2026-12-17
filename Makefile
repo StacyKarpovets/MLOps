@@ -15,7 +15,7 @@ DELAY ?= 0
 CONCURRENCY ?=
 LEVELS_TO_RUN = $(if $(CONCURRENCY),$(CONCURRENCY),$(LEVELS))
 
-.PHONY: help up health seed test eval load compare down clean logs ps demo reload release-check restart-demo judge-review recompute verify
+.PHONY: help ensure-env up health seed test eval load compare down clean logs ps demo reload release-check restart-demo judge-review recompute verify
 
 help:
 	@echo "make up                          build and start all services (data preserved)"
@@ -34,13 +34,21 @@ help:
 	@echo "make down                        stop services, keep volumes"
 	@echo "make clean                       remove only this project's volumes and generated data"
 
-up:
+up: ensure-env
 	$(COMPOSE) up -d --build
 	@echo "waiting for the app health endpoint..."
 	@for i in $$(seq 1 60); do \
 		if curl -sf http://127.0.0.1:8000/health >/dev/null; then echo "app is up"; exit 0; fi; \
 		sleep 2; \
 	done; echo "app did not become healthy; see make logs"; exit 1
+
+ensure-env:
+	@test -f .env || cp .env.example .env
+	@if ! grep -Eq '^SERVICE_TOKEN=[^ ]{16,}$$' .env || grep -q 'change-me' .env; then \
+		grep -v '^SERVICE_TOKEN=' .env > .env.tmp; \
+		printf 'SERVICE_TOKEN=%s\n' "$$(openssl rand -hex 24)" >> .env.tmp; \
+		mv .env.tmp .env; echo "generated SERVICE_TOKEN in .env"; \
+	fi
 
 health:
 	@echo "== application and dependencies =="
@@ -72,7 +80,7 @@ demo:
 	$(COMPOSE) exec -T app python scripts/demo.py --config $(CONFIG)
 
 reload:
-	@curl -s -X POST http://127.0.0.1:8000/admin/reload -H "X-Service-Token: $${SERVICE_TOKEN:-change-me-service-token}" | python3 -m json.tool
+	@curl -s -X POST http://127.0.0.1:8000/admin/reload -H "X-Service-Token: $${SERVICE_TOKEN}" | python3 -m json.tool
 
 down:
 	$(COMPOSE) down

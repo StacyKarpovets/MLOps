@@ -17,10 +17,16 @@ def test_memory_crud_and_new_dialogue_isolation(env):
     assert facts and facts[0]["value"] == "инструкции для Linux"
     assert search_memory(BORIS, "ns-mem", "инструкции для Linux", CFG) == []
 
-    updated = save_fact(ALICE, "ns-mem", "answer_style", "кратко, три пункта", CFG)
+    updated = save_fact(ALICE, "ns-mem", "answer_style", "инструкции кратко, три пункта", CFG)
     assert updated["version"] == 2
     facts = search_memory(ALICE, "ns-mem", "формат инструкций", CFG)
-    assert facts[0]["value"] == "кратко, три пункта"
+    assert [f["value"] for f in facts] == ["инструкции кратко, три пункта"]
+
+
+def test_unrelated_memory_is_not_injected(env):
+    save_fact(ALICE, "ns-rel", "favorite_color", "синий цвет", CFG)
+    facts = search_memory(ALICE, "ns-rel", "Какая погода в Казани?", CFG)
+    assert facts == []
 
 
 def test_deleted_memory_is_hidden_even_with_stale_index(env):

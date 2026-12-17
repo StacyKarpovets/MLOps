@@ -13,7 +13,7 @@ import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Request as HttpRequest
 from fastapi.responses import HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select, text, update
 
 from .agent import RunCancelled, run_agent
 from .config import Config, load_config
@@ -29,7 +29,14 @@ from .orm import (
     new_id,
 )
 from .proposals import ProposalError, confirm_proposal
-from .security import Identity, auth_dependency, namespace_dependency
+from .security import (
+    Identity,
+    auth_dependency,
+    fault_mode,
+    is_service_token,
+    namespace_dependency,
+    service_guard_ok,
+)
 from .settings import get_settings
 from .tracing import get_tracer
 from .vectors import get_vector_store
@@ -47,9 +54,21 @@ def _sem() -> asyncio.Semaphore:
     return _semaphore
 
 
+def _close_interrupted_requests() -> None:
+    # A process that died mid-request leaves rows in "running"; they would
+    # block their dialogue with 409 forever. Nothing is running at startup.
+    with session_scope() as session:
+        session.execute(
+            update(RequestRow)
+            .where(RequestRow.status.in_(["running", "cancelling"]))
+            .values(status="failed", error="interrupted by restart", finished_at=datetime.now(timezone.utc))
+        )
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    _close_interrupted_requests()
     yield
 
 
@@ -84,8 +103,6 @@ def _request_config(x_config: str | None) -> Config:
     name = x_config.strip()
     if name in {"baseline", "candidate"}:
         return load_config(f"config/{name}.yaml")
-    if name.startswith("config/") or name.endswith(".yaml"):
-        return load_config(name)
     raise HTTPException(status_code=400, detail="unknown config; use baseline|candidate")
 
 
@@ -220,6 +237,7 @@ async def chat(
     x_config: str | None = Header(default=None, alias="X-Config"),
     x_fault_mode: str | None = Header(default=None, alias="X-Fault-Mode"),
 ):
+    x_fault_mode = fault_mode(x_fault_mode)
     config = _request_config(x_config)
     conversation_id = _conversation_id(identity, namespace, body)
     _get_or_create_conversation(identity, namespace, conversation_id, config)
@@ -621,7 +639,7 @@ async def memory_delete(
     x_fault_mode: str | None = Header(default=None, alias="X-Fault-Mode"),
 ):
     try:
-        return delete_fact(identity, namespace, key, fault=x_fault_mode)
+        return delete_fact(identity, namespace, key, fault=fault_mode(x_fault_mode))
     except MemoryError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
 
@@ -656,6 +674,7 @@ async def proposal_confirm(
     namespace: str = Depends(namespace_dependency),
     x_fault_mode: str | None = Header(default=None, alias="X-Fault-Mode"),
 ):
+    x_fault_mode = fault_mode(x_fault_mode)
     trace_id = proposal_id
     with session_scope() as session:
         row = session.get(Proposal, proposal_id)
@@ -697,8 +716,8 @@ async def traces(
     namespace: str = Depends(namespace_dependency),
     x_service_token: str | None = Header(default=None, alias="X-Service-Token"),
 ):
-    items = get_tracer().traces(limit=limit * 5 if x_service_token != get_settings().service_token else limit)
-    if x_service_token != get_settings().service_token:
+    items = get_tracer().traces(limit=limit * 5 if not is_service_token(x_service_token) else limit)
+    if not is_service_token(x_service_token):
         with session_scope() as session:
             owned = {
                 row.id
@@ -720,7 +739,7 @@ async def trace_detail(
     namespace: str = Depends(namespace_dependency),
     x_service_token: str | None = Header(default=None, alias="X-Service-Token"),
 ):
-    if x_service_token != get_settings().service_token and not _trace_owner(trace_id, identity, namespace):
+    if not is_service_token(x_service_token) and not _trace_owner(trace_id, identity, namespace):
         raise HTTPException(status_code=404, detail="trace not found")
     spans = get_tracer().spans(trace_id)
     if not spans:
@@ -736,16 +755,14 @@ async def admin_memory_rebuild(
     x_service_token: str | None = Header(default=None, alias="X-Service-Token"),
     x_config: str | None = Header(default=None, alias="X-Config"),
 ):
-    if x_service_token != get_settings().service_token:
-        raise HTTPException(status_code=403, detail="service token required")
+    service_guard_ok(x_service_token)
     count = rebuild_index(_request_config(x_config))
     return {"status": "rebuilt", "facts": count}
 
 
 @app.post("/admin/reload")
 async def admin_reload(x_service_token: str | None = Header(default=None, alias="X-Service-Token")):
-    if x_service_token != get_settings().service_token:
-        raise HTTPException(status_code=403, detail="service token required")
+    service_guard_ok(x_service_token)
     load_config.cache_clear()
     global _semaphore
     _semaphore = None

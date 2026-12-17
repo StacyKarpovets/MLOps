@@ -199,36 +199,6 @@ def search_memory(
     verified = [v for v in verified if v["score"] >= min_score]
     verified.sort(key=lambda v: v["score"], reverse=True)
     top_k = int(config.get("memory.top_k", 3))
-    if len(verified) < top_k:
-        # Hash embeddings are deliberately offline and can miss paraphrases.
-        # Fill the remaining slots from Postgres (still owner-scoped and
-        # deletion-checked), so an explicit saved preference is not lost.
-        seen = {v["fact_id"] for v in verified}
-        with session_scope() as session:
-            fallback = session.scalars(
-                select(MemoryFact)
-                .where(
-                    MemoryFact.user_id == identity.user_id,
-                    MemoryFact.namespace == namespace,
-                    MemoryFact.deleted.is_(False),
-                )
-                .order_by(MemoryFact.updated_at.desc())
-            ).all()
-        for fact in fallback:
-            if fact.id in seen:
-                continue
-            verified.append(
-                {
-                    "fact_id": fact.id,
-                    "key": fact.key,
-                    "value": fact.value,
-                    "version": fact.version,
-                    "score": 0.0,
-                    "source": "source_of_truth_fallback",
-                }
-            )
-            if len(verified) >= top_k:
-                break
     verified = verified[:top_k]
     if return_meta:
         return verified, rejected

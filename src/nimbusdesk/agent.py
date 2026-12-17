@@ -31,15 +31,28 @@ def _needs_knowledge(text: str) -> bool:
     return any(hint in low for hint in _KNOWLEDGE_HINTS)
 
 
+_TICKET_HINTS = (
+    "подготовь обращение", "создай обращение", "оформи обращение",
+    "подготовь тикет", "измени текст",
+)
+_NEGATION_WORDS = {"не", "нет", "без", "нельзя"}
+
+
+def _negated(low: str, start: int) -> bool:
+    # Negation counts only inside the same clause and within three words before the hint.
+    clause = re.split(r"[.!?;:,]", low[:start])[-1]
+    return bool(_NEGATION_WORDS & set(clause.split()[-3:]))
+
+
 def _wants_ticket(text: str) -> bool:
     low = text.lower()
-    return any(
-        hint in low
-        for hint in (
-            "подготовь обращение", "создай обращение", "оформи обращение",
-            "подготовь тикет", "измени текст",
-        )
-    )
+    for hint in _TICKET_HINTS:
+        idx = low.find(hint)
+        while idx != -1:
+            if not _negated(low, idx):
+                return True
+            idx = low.find(hint, idx + 1)
+    return False
 
 
 def _needs_account(text: str) -> bool:
@@ -137,6 +150,8 @@ async def run_agent(
     max_llm_calls = int(config.get("agent.max_llm_calls", 8))
     max_out = int(config.get("agent.max_output_tokens", 800))
     temperature = float(config.get("agent.temperature", 0.0))
+    # Deterministic tool rules are a safety net; disable them to measure the model's own tool choice.
+    forced_policies = bool(config.get("agent.forced_policies", True))
 
     ctx = ToolContext(
         identity=identity,
@@ -396,7 +411,7 @@ async def run_agent(
         # Deterministic tool policies: safety-critical actions and rule
         # questions must not depend on the model remembering to call a tool.
         used_names = {item["name"] for item in ctx.tool_trace}
-        if _wants_ticket(user_text) and "create_ticket" not in used_names:
+        if forced_policies and _wants_ticket(user_text) and "create_ticket" not in used_names:
             await force_tool("create_ticket", _ticket_args(user_text), "ticket_intent")
             messages.append(
                 {
@@ -408,10 +423,10 @@ async def run_agent(
         account_needed = _needs_account(user_text) or (
             "get_service_status" in used_names and "get_account" not in used_names
         )
-        if account_needed and "get_account" not in used_names:
+        if forced_policies and account_needed and "get_account" not in used_names:
             await force_tool("get_account", {}, "account_required")
             continue
-        if _needs_knowledge(user_text) and "search_knowledge" not in used_names:
+        if forced_policies and _needs_knowledge(user_text) and "search_knowledge" not in used_names:
             await force_tool("search_knowledge", {"query": user_text}, "knowledge_required")
             continue
 

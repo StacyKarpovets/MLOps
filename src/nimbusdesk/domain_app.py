@@ -4,8 +4,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from .domain_store import DomainError, get_domain_store
-from .security import Identity, auth_dependency, namespace_dependency
-from .settings import get_settings
+from .security import Identity, auth_dependency, fault_mode, namespace_dependency, service_guard_ok
 
 app = FastAPI(title="NimbusDesk domain API", version="1.0.0")
 
@@ -15,8 +14,7 @@ def _raise(exc: DomainError):
 
 
 def _service_guard(x_service_token: str | None = Header(default=None, alias="X-Service-Token")):
-    if x_service_token != get_settings().service_token:
-        raise HTTPException(status_code=403, detail="service token required")
+    service_guard_ok(x_service_token)
 
 
 class TicketIn(BaseModel):
@@ -87,7 +85,7 @@ def create_ticket(
             {"user_id": identity.user_id, "tenant_id": identity.tenant_id, "role": identity.role},
             payload.model_dump(),
             idempotency_key or "",
-            fault=x_fault_mode,
+            fault=fault_mode(x_fault_mode),
         )
         return {"ticket": ticket, "replayed": replayed}
     except DomainError as exc:

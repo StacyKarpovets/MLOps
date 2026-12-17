@@ -53,6 +53,7 @@
 ```bash
 git clone <repo> && cd MLOps
 cp .env.example .env          # заполните OPENAI_API_KEY и LLM_PROVIDER=openai
+# SERVICE_TOKEN генерирует make up; ALLOW_FAULT_INJECTION=false для общих развёртываний
 make up                       # сборка и запуск; существующие volume сохраняются
 make seed                     # индексация корпуса; повторный запуск идемпотентен
 make health                   # приложение, БД, Qdrant, домен и отдельно LLM
