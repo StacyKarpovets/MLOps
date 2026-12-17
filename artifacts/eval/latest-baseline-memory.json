@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-12-16T20:21:20.349474+00:00",
   "manifest": {
-    "code_version": "9a5ff3b",
+    "code_version": "118b260",
     "config_version": "baseline",
     "config_fingerprint": "038361a7e4520fa2",
     "prompt_version": "876628f57eb7",
@@ -44,7 +44,8 @@
       "chunk_size": 600,
       "chunk_overlap": 80,
       "embed_dim": 256
-    }
+    },
+    "config_version_note": "same working tree as commit (RUB prices + Qwen judge default)"
   },
   "config": "baseline",
   "split": "memory",
