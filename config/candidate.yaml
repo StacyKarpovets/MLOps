@@ -38,11 +38,11 @@ prompt: config/prompts/candidate/system.md
 model:
   provider: ${LLM_PROVIDER}
   name: ${LLM_MODEL}
-  price_input_per_mtok: 0.09
-  price_output_per_mtok: 0.36
-  price_date: "2026-12-11"
+  price_input_per_mtok: 219.6
+  price_output_per_mtok: 329.4
+  price_date: "2026-12-12"
   reasoning_effort: low
-  price_currency: USD
+  price_currency: RUB
 
 limits:
   max_input_chars: 24000

@@ -4,8 +4,9 @@
 инструментами, долговременной памятью, потоковым ответом, идемпотентностью,
 трассировкой, оценкой качества и воспроизводимым развёртыванием.
 
-> **Статус измерений.** Финальные реальные прогоны выполнены на OpenRouter,
-> модель `openai/gpt-oss-120b`: baseline — 46/48 (95.8%), candidate — 46/48
+> **Статус измерений.** Релизная проверка выполнена на Cloud.ru,
+> модель `Qwen/Qwen3.6-35B-A3B` (финальный prompt): baseline — 43/48, candidate —
+> 40/48; историческое сравнение на OpenRouter, `openai/gpt-oss-120b`: baseline — 46/48 (95.8%), candidate — 46/48
 > (95.8%) полных сценариев, top-k 100%, нарушений доступа/подтверждения 0;
 > собственные 18 сценариев — 34/36 (94.4%) у обеих версий; LLM-судья 30/30
 > фактов у обеих версий и 13 ручных проверок (12/13). Candidate не улучшил качество, поэтому
@@ -78,11 +79,11 @@ make demo                     # живая демонстрация сквозн
 Поддерживается любой OpenAI-совместимый chat-completions API:
 
 ```dotenv
-# Пример для OpenRouter (использован в отчёте)
+# Релизный пример Cloud.ru (использован в отчёте)
 LLM_PROVIDER=openai
-OPENAI_API_KEY=sk-or-v1-...
-OPENAI_BASE_URL=https://openrouter.ai/api/v1
-LLM_MODEL=openai/gpt-oss-120b
+OPENAI_API_KEY=<cloudru_key>
+OPENAI_BASE_URL=https://foundation-models.api.cloud.ru/v1
+LLM_MODEL=Qwen/Qwen3.6-35B-A3B
 ```
 
 Для Groq: `OPENAI_BASE_URL=https://api.groq.com/openai/v1`, ключ `gsk_...`,
@@ -96,8 +97,9 @@ LLM_MODEL=openai/gpt-oss-120b
 Требуемые возможности: потоковая выдача (`stream`), вызов инструментов
 (`tools`/`tool_calls`), желательно `stream_options.include_usage` для токенов.
 Контекст: не менее 16k токенов на запрос при текущих лимитах. Модель и цены
-заданы в `config/baseline.yaml`; цены — только для внешнего API (USD, дата
-указана в конфиге). Для локальной модели стоимость считается как 0, а токены
+заданы в `config/baseline.yaml`; цены — только для внешнего API в валюте
+конфига (сейчас RUB для Cloud.ru/Qwen, дата указана в конфиге; исторический
+OpenRouter/gpt-oss считался в USD). Для локальной модели стоимость считается как 0, а токены
 сохраняются.
 
 ## Команды

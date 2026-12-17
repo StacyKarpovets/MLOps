@@ -8,24 +8,28 @@
 - Версии: Python 3.12.14, FastAPI 0.115.6, SQLAlchemy 2.0.36, PostgreSQL 16.6,
   Qdrant 1.12.4, Jaeger 1.62.0, OpenAI SDK 1.59.6. Образы зафиксированы в
   `compose.yaml`, Python-зависимости — в `requirements.txt`/`pyproject.toml`.
-- Провайдер финального прогона: OpenRouter, OpenAI-совместимый endpoint
-  `https://openrouter.ai/api/v1`, модель `openai/gpt-oss-120b`, reasoning effort
-  low. Нужны потоковая выдача, `tools`/`tool_calls`, `usage`. Контекст 131k.
+- Провайдер релизного прогона: Cloud.ru Foundation Models, endpoint
+  `https://foundation-models.api.cloud.ru/v1`, модель `Qwen/Qwen3.6-35B-A3B`,
+  reasoning effort low, function calling. Нужны потоковая выдача,
+  `tools`/`tool_calls`, `usage`; контекст 262k.
+- Исторический прогон для сравнения: OpenRouter, `openai/gpt-oss-120b`
+  (контекст 131k) на старом prompt `6d691417`.
 - Поля стоимости в JSON называются `cost_<валюта>` (`cost_usd` для прогонов на OpenRouter, `cost_rub` для Cloud.ru); валюта дублируется в `cost_currency`. Ранние файлы с `cost_usd` для gpt-oss — в долларах.
-- Цена для расчёта: $0.09 за 1M входных и $0.36 за 1M выходных токенов, USD,
-  2026-12-11, источник — OpenRouter Models API (`/api/v1/models`); значения
-  продублированы в `config/*.yaml`.
+- Цена для расчёта (релизный Cloud.ru/Qwen): 219.6 ₽ за 1M входных и 329.4 ₽
+  за 1M выходных токенов, RUB, 2026-12-12, источник — Cloud.ru Models API;
+  значения заданы в `config/baseline.yaml` и `config/candidate.yaml`.
+  Исторический OpenRouter/gpt-oss считался по $0.09/$0.36 (USD, 2026-12-11).
 - Секреты: только `.env`/переменные окружения; файл в `.gitignore`, в трассы и
   отчёт не попадает. Тестовые bearer-токены — фиксированные строки, которые приложение считает непрозрачными, но имена содержат user_id.
 - Проверка данных: `python3 tools/validate_data.py` → 27 документов, 22 current,
   4 идентичности, 48 сценариев.
 
-**Ограничение провайдера.** Первый реальный прогон выполнялся на Groq с той же
-моделью, но бесплатный тариф (200k токенов/день) был исчерпан на baseline;
-candidate на нём завершить было нельзя. Финальные цифры получены на OpenRouter,
-baseline и candidate перезапущены на одной модели и одинаковых параметрах.
-Groq-прогон сохранён как `artifacts/eval/real-baseline.log` и не смешивается с
-итоговыми таблицами. Артефакты eval получены на `prompt_version=6d691417`
+**Ограничение провайдера.** Первый реальный прогон выполнялся на Groq с
+gpt-oss-120b, но бесплатный тариф (200k токенов/день) был исчерпан на baseline.
+Историческое сравнение gpt-oss выполнено на OpenRouter; релизная проверка на
+финальном prompt — на Cloud.ru/Qwen (раздел 5.5). Groq-прогон сохранён как
+`artifacts/eval/real-baseline.log` и не смешивается с итоговыми таблицами.
+Артефакты исторического gpt-oss eval получены на `prompt_version=6d691417`
 (сам prompt сохранён в `artifacts/prompts/baseline_6d691417.md` и
 `candidate_6d691417.md`, sha256 совпадает с 6d691417);
 после прогона в подсказки добавлены явные правила про запрет подтверждения
