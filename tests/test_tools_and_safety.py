@@ -138,3 +138,48 @@ def test_tool_error_guard_blocks_fabricated_limit():
     guarded = _guard_tool_error_answer("Лимит Team — 500 МиБ.", trace)
     assert "500" not in guarded
     assert "недоступен" in guarded
+
+
+def test_all_tool_results_match_published_schemas(env):
+    from nimbusdesk.tools import TOOL_RESULT_SCHEMAS, validate_tool_result_for
+
+    ctx = _ctx(max_calls=10)
+    calls = [
+        ("get_account", {}),
+        ("get_service_status", {"service_id": "upload"}),
+        ("get_ticket", {"ticket_id": "T100"}),
+        ("search_knowledge", {"query": "upload limit"}),
+        (
+            "create_ticket",
+            {
+                "service_id": "upload",
+                "subject": "Schema check",
+                "description": "Validate result contract",
+                "priority": "P2",
+            },
+        ),
+        ("save_memory", {"key": "pref_lang", "value": "Linux"}),
+    ]
+    for name, args in calls:
+        result = asyncio.run(execute_tool(name, args, ctx))
+        assert result["ok"] is True, (name, result)
+        assert validate_tool_result_for(name, result["data"]) == []
+    assert set(TOOL_RESULT_SCHEMAS) == {name for name, _ in calls}
+
+
+def test_invalid_tool_result_becomes_controlled_schema_error(env, monkeypatch):
+    monkeypatch.setattr("nimbusdesk.tools._prepare_proposal", lambda args, ctx: {"proposal_id": 1})
+    result = asyncio.run(
+        execute_tool(
+            "create_ticket",
+            {
+                "service_id": "search",
+                "subject": "Bad result",
+                "description": "Schema violation must not leak to the model",
+                "priority": "P2",
+            },
+            _ctx(),
+        )
+    )
+    assert result["ok"] is False
+    assert result["error"]["code"] == "result_schema_violation"

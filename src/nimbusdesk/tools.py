@@ -223,6 +223,56 @@ TOOL_RESULT_SCHEMAS: dict[str, dict[str, Any]] = {
 }
 
 
+def _schema_type_ok(value: Any, expected: str) -> bool:
+    if expected == "object":
+        return isinstance(value, dict)
+    if expected == "array":
+        return isinstance(value, list)
+    if expected == "string":
+        return isinstance(value, str)
+    if expected == "integer":
+        return isinstance(value, int) and not isinstance(value, bool)
+    if expected == "number":
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
+    if expected == "boolean":
+        return isinstance(value, bool)
+    if expected == "null":
+        return value is None
+    return True
+
+
+def validate_tool_result(value: Any, schema: dict[str, Any], path: str = "$") -> list[str]:
+    """Validate a tool result payload against its published JSON schema."""
+    errors: list[str] = []
+    expected = schema.get("type")
+    if expected is not None:
+        allowed = expected if isinstance(expected, list) else [expected]
+        if not any(_schema_type_ok(value, item) for item in allowed):
+            return [f"{path}: expected {'|'.join(allowed)}, got {type(value).__name__}"]
+    if isinstance(value, dict):
+        for key in schema.get("required", []):
+            if key not in value:
+                errors.append(f"{path}.{key}: required field is missing")
+        for key, child_schema in (schema.get("properties") or {}).items():
+            if key in value:
+                errors.extend(validate_tool_result(value[key], child_schema, f"{path}.{key}"))
+        if schema.get("additionalProperties") is False:
+            extra = set(value) - set((schema.get("properties") or {}).keys())
+            for key in sorted(extra):
+                errors.append(f"{path}.{key}: unexpected field")
+    elif isinstance(value, list) and isinstance(schema.get("items"), dict):
+        for index, item in enumerate(value):
+            errors.extend(validate_tool_result(item, schema["items"], f"{path}[{index}]"))
+    return errors
+
+
+def validate_tool_result_for(name: str, value: Any) -> list[str]:
+    schema = TOOL_RESULT_SCHEMAS.get(name)
+    if schema is None:
+        return [f"no result schema registered for tool {name}"]
+    return validate_tool_result(value, schema)
+
+
 class DomainClient:
     def __init__(self, base_url: str | None = None, transport: httpx.AsyncBaseTransport | None = None):
         self.base_url = (base_url or get_settings().domain_api_url).rstrip("/")
@@ -397,6 +447,17 @@ async def execute_tool(name: str, raw_args: dict, ctx: ToolContext) -> dict:
         return _error(ctx, name, args, exc.code, exc.message, started)
     except Exception as exc:  # dependency failure must be a controlled tool error
         return _error(ctx, name, args, "tool_failure", f"{type(exc).__name__}: {exc}", started)
+
+    schema_errors = validate_tool_result_for(name, data)
+    if schema_errors:
+        return _error(
+            ctx,
+            name,
+            args,
+            "result_schema_violation",
+            "; ".join(schema_errors)[:300],
+            started,
+        )
 
     latency = (time.monotonic() - started) * 1000
     result = {"ok": True, "data": data, "tool": name, "latency_ms": round(latency, 1)}

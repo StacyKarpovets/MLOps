@@ -147,3 +147,21 @@ def test_trace_spans_have_parent_child_hierarchy(client):
     children = {s["name"] for s in spans if s.get("parent_id") == root_id}
     assert {"history.load", "memory.search", "llm.call", "request.summary"} <= children
     assert all(s["parent_id"] == root_id for s in spans if s["name"] == "tool.call")
+
+
+def test_retrieval_search_span_is_child_of_search_tool_call(client):
+    _, events = chat(client, "Можно загрузить файл 800 МиБ на Team?", session="trace-retrieval")
+    request_id = next(e["data"]["request_id"] for e in events if e["event"] == "request")
+    spans = client.get(f"/traces/{request_id}", headers=auth()).json()["spans"]
+    tool_span = next(
+        s for s in spans
+        if s["name"] == "tool.call" and s["attributes"].get("tool") == "search_knowledge"
+    )
+    retrieval = next(s for s in spans if s["name"] == "retrieval.search")
+    assert retrieval["parent_id"] == tool_span["span_id"]
+    attrs = retrieval["attributes"]
+    assert attrs["ok"] is True
+    assert attrs["index_version"]
+    assert isinstance(attrs["scores"], list) and attrs["scores"]
+    assert attrs["filters"]["tenant_id"] == "aurora"
+    assert attrs["query_expansion"] is False

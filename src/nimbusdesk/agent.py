@@ -325,7 +325,41 @@ async def run_agent(
                         request_id,
                         "tool.call", tool=call.name, args=raw_args, step=step + 1
                     ) as span:
-                        tool_result = await execute_tool(call.name, raw_args, ctx)
+                        if call.name == "search_knowledge":
+                            with tracer.span(
+                                request_id,
+                                "retrieval.search",
+                                query=str(raw_args.get("query", ""))[:500],
+                                limit=raw_args.get("limit"),
+                                top_k=ctx.config.get("retrieval.top_k"),
+                                candidate_k=ctx.config.get("retrieval.candidate_k"),
+                                query_expansion=bool(ctx.config.get("retrieval.query_expansion", False)),
+                            ) as retrieval_span:
+                                tool_result = await execute_tool(call.name, raw_args, ctx)
+                                rdata = tool_result.get("data") or {}
+                                rtrace = rdata.get("retrieval_trace") or []
+                                retrieval_span["attributes"].update(
+                                    {
+                                        "ok": tool_result.get("ok"),
+                                        "error": (tool_result.get("error") or {}).get("code"),
+                                        "returned": len(rdata.get("documents") or []),
+                                        "candidate_k": ctx.config.get("retrieval.candidate_k"),
+                                        "index_version": rdata.get("index_version"),
+                                        "filters": rdata.get("filters"),
+                                        "scores": [
+                                            {
+                                                "document_id": item.get("document_id"),
+                                                "version": item.get("version"),
+                                                "score": item.get("score"),
+                                                "vector_score": item.get("vector_score"),
+                                                "lexical_score": item.get("lexical_score"),
+                                            }
+                                            for item in rtrace
+                                        ],
+                                    }
+                                )
+                        else:
+                            tool_result = await execute_tool(call.name, raw_args, ctx)
                         span["attributes"].update(
                             {
                                 "ok": tool_result.get("ok"),

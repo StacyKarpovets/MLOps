@@ -15,7 +15,7 @@ DELAY ?= 0
 CONCURRENCY ?=
 LEVELS_TO_RUN = $(if $(CONCURRENCY),$(CONCURRENCY),$(LEVELS))
 
-.PHONY: help ensure-env up health seed test eval load compare down clean logs ps demo demo-traces reload release-check restart-demo rollback-demo judge-review recompute verify
+.PHONY: help ensure-env up health seed test eval load compare down clean logs ps demo demo-traces reload release-check restart-demo restart-dialogue-demo rollback-demo judge-review recompute verify
 
 help:
 	@echo "make up                          build and start all services (data preserved)"
@@ -27,6 +27,7 @@ help:
 	@echo "make compare SPLIT=eval          baseline vs candidate report"
 	@echo "make release-check               compact access/confirmation/memory/retry suite"
 	@echo "make restart-demo                real docker compose restart + memory check"
+	@echo "make restart-dialogue-demo       real docker compose restart + Postgres dialogue check"
 	@echo "make judge-review FILES=...      re-run judge over saved answers"
 	@echo "make recompute                   rebuild metrics from saved eval answers"
 	@echo "make load CONFIG=candidate LEVELS=1,4,8 REQUESTS=30"
@@ -96,6 +97,10 @@ clean:
 
 restart-demo:
 	python3 scripts/restart_demo.py
+
+restart-dialogue-demo:
+	@export CODE_VERSION=$$(git rev-parse --short HEAD 2>/dev/null || echo unknown); \
+	CODE_VERSION=$$CODE_VERSION python3 scripts/restart_dialogue_demo.py
 
 rollback-demo:
 	@export CODE_VERSION=$$(git rev-parse --short HEAD 2>/dev/null || echo unknown); \
