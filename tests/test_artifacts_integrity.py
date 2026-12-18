@@ -101,3 +101,71 @@ def test_fault_retry_trace_is_reproducible_mock_simulator():
     assert all(s["attributes"]["model"] == "mock" for s in llm_spans)
     assert all(s["attributes"]["retries"] >= 1 for s in llm_spans)
     assert data.get("reproduction") == "python scripts/fault_retry_demo.py"
+
+
+def test_live_restart_rollback_and_demo_artifacts_are_consistent():
+    """Live evidence from Docker/Postgres runs must prove switch/rollback and restarts."""
+    rollback = json.loads((ROOT / "artifacts" / "rollback_demo.json").read_text(encoding="utf-8"))
+    assert rollback["ok"] is True
+    assert [step["config"] for step in rollback["sequence"]] == [
+        "baseline",
+        "candidate",
+        "baseline",
+    ]
+    assert all(step["config_seen"] == step["config"] for step in rollback["sequence"])
+    assert all(step["state"] == "completed" for step in rollback["sequence"])
+    messages = rollback["conversation"]["messages"]
+    assert len(messages) == 6
+    assert [m["role"] for m in messages] == ["user", "assistant"] * 3
+
+    restart = json.loads(
+        (ROOT / "artifacts" / "restart_dialogue_demo.json").read_text(encoding="utf-8")
+    )
+    assert restart["ok"] is True
+    assert restart["health_after"]["status"] == "ok"
+    assert restart["messages_before"] == restart["messages_after"]
+    assert restart["messages_after"]
+    assert restart["request_state_after"]["status"] == "completed"
+
+    memory_restart = json.loads(
+        (ROOT / "artifacts" / "restart_demo.json").read_text(encoding="utf-8")
+    )
+    assert memory_restart["ok"] is True
+    assert memory_restart["before"]["facts"] == memory_restart["after"]["facts"]
+    assert memory_restart["health"]["checks"]["vector_store"]["backend"] == "qdrant"
+
+    demos = json.loads((ROOT / "artifacts" / "demo_traces.json").read_text(encoding="utf-8"))
+    traces = demos["traces"]
+    assert len(traces) == 5
+    for trace_id, spans in traces.items():
+        assert any(span.get("name") == "request.run" for span in spans), trace_id
+        assert any(span.get("name") == "llm.call" for span in spans), trace_id
+    normal = next(
+        spans
+        for spans in traces.values()
+        if any(
+            span.get("name") == "tool.call"
+            and (span.get("attributes") or {}).get("tool") == "search_knowledge"
+            for span in spans
+        )
+    )
+    assert any(span.get("name") == "retrieval.search" for span in normal)
+    assert any(
+        span.get("name") == "llm.call"
+        and (span.get("attributes") or {}).get("prompt_version")
+        for spans in traces.values()
+        for span in spans
+    )
+
+
+def test_llm_call_metrics_artifact_matches_saved_traces():
+    path = ROOT / "artifacts" / "llm_call_metrics.json"
+    if not path.exists():
+        pytest.skip("llm call metrics artifact is not present")
+    summary = json.loads(path.read_text(encoding="utf-8"))
+    by_file = {Path(item["file"]).name: item for item in summary["sources"]}
+    assert by_file["demo_traces.json"]["llm_calls"] == 9
+    assert by_file["fault_retry_trace.json"]["llm_calls"] == 2
+    assert summary["overall"]["llm_calls"] == 11
+    assert summary["overall"]["llm_first_token_ms"]["samples"] == 5
+    assert summary["overall"]["llm_first_token_ms"]["p50"] == 908.7

@@ -22,6 +22,14 @@ FALLBACK_ANSWER_MARKERS = (
 SUBSTANTIVE_NOTE = "no substantive answer (empty/fallback placeholder)"
 
 
+def _p(values: list[float], q: float) -> float | None:
+    if not values:
+        return None
+    ordered = sorted(values)
+    index = min(len(ordered) - 1, max(0, int(round(q * (len(ordered) - 1)))))
+    return round(ordered[index], 1)
+
+
 def _is_fallback_answer(text: str) -> bool:
     normalized = " ".join((text or "").lower().split())
     if not normalized:
@@ -118,6 +126,41 @@ def recompute(path: Path, split: str) -> dict:
         "zero": quality[0],
         "mean": round((2 * quality[2] + quality[1]) / total, 3),
     }
+    user_requests = sum(
+        sum(1 for s in cases[r["case_id"]]["steps"] if s.get("operation") == "message")
+        for r in data["results"]
+    )
+    llm_calls_total = sum(int(r.get("llm_calls", 0)) for r in data["results"])
+    prompt_tokens = sum(int((r.get("tokens") or {}).get("prompt", 0)) for r in data["results"])
+    completion_tokens = sum(
+        int((r.get("tokens") or {}).get("completion", 0)) for r in data["results"]
+    )
+    llm_first_token_ms = [
+        float(x)
+        for r in data["results"]
+        for x in (r.get("llm_first_token_ms") or [])
+        if x is not None
+    ]
+    metrics["user_requests"] = user_requests
+    metrics["llm_calls_total"] = llm_calls_total
+    metrics["llm_calls_per_user_request"] = (
+        round(llm_calls_total / user_requests, 3) if user_requests else None
+    )
+    metrics["prompt_tokens_per_user_request"] = (
+        round(prompt_tokens / user_requests) if user_requests else None
+    )
+    metrics["completion_tokens_per_user_request"] = (
+        round(completion_tokens / user_requests) if user_requests else None
+    )
+    metrics["llm_first_token_ms"] = (
+        {
+            "samples": len(llm_first_token_ms),
+            "p50": _p(llm_first_token_ms, 0.5),
+            "p95": _p(llm_first_token_ms, 0.95),
+        }
+        if llm_first_token_ms
+        else None
+    )
     currency = str(
         data.get("judge_cost_currency")
         or (data.get("manifest", {}).get("pricing", {}) or {}).get("currency")

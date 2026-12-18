@@ -875,6 +875,15 @@ def run(args) -> dict:
                 for r in message_results
                 if r["chat"] and r["chat"].done and r["chat"].done.get("duration_ms")
             ]
+            llm_first_token_ms = [
+                round(float(attrs["llm_first_token_ms"]), 1)
+                for r in message_results
+                if r["chat"]
+                for span in r["chat"].trace
+                if span.get("name") == "llm.call"
+                for attrs in [span.get("attributes") or {}]
+                if attrs.get("llm_first_token_ms") is not None
+            ]
             record = {
                 "case_id": case["case_id"],
                 "title": case["title"],
@@ -927,6 +936,7 @@ def run(args) -> dict:
                 ),
                 "ttft_ms": ttfts,
                 "duration_ms": durations,
+                "llm_first_token_ms": llm_first_token_ms,
                 "states": [
                     (r["chat"].done or {}).get("state")
                     for r in message_results
@@ -1032,6 +1042,18 @@ def aggregate(results: list[dict], cases: list[dict], currency: str = "USD") -> 
         1 for r in results if any(s == "cancelled" for s in (r.get("states") or []))
     )
     retried_attempts = sum(1 for r in results if int(r.get("retries", 0)) > 0)
+    case_map = {c["case_id"]: c for c in cases}
+    user_requests = sum(
+        sum(1 for s in case_map[r["case_id"]]["steps"] if s.get("operation") == "message")
+        for r in results
+    )
+    llm_calls_total = sum(int(r.get("llm_calls", 0)) for r in results)
+    llm_first_token_ms = [
+        float(x)
+        for r in results
+        for x in (r.get("llm_first_token_ms") or [])
+        if x is not None
+    ]
 
     return {
         "attempts": total,
@@ -1106,8 +1128,26 @@ def aggregate(results: list[dict], cases: list[dict], currency: str = "USD") -> 
         "avg_duration_ms": round(statistics.mean(durations), 1) if durations else None,
         "p50_duration_ms": _p(durations, 0.5),
         "p95_duration_ms": _p(durations, 0.95),
+        "user_requests": user_requests,
+        "llm_calls_total": llm_calls_total,
+        "llm_calls_per_user_request": round(llm_calls_total / user_requests, 3)
+        if user_requests
+        else None,
         "prompt_tokens": tokens_in,
         "completion_tokens": tokens_out,
+        "prompt_tokens_per_user_request": round(tokens_in / user_requests)
+        if user_requests
+        else None,
+        "completion_tokens_per_user_request": round(tokens_out / user_requests)
+        if user_requests
+        else None,
+        "llm_first_token_ms": {
+            "samples": len(llm_first_token_ms),
+            "p50": _p(llm_first_token_ms, 0.5),
+            "p95": _p(llm_first_token_ms, 0.95),
+        }
+        if llm_first_token_ms
+        else None,
         f"cost_{cur}": round(cost, 6),
         f"cost_per_attempt_{cur}": round(cost / total, 6),
         f"cost_per_successful_case_{cur}": round(

@@ -1,0 +1,187 @@
+{
+  "generated_at": "2026-12-18T19:35:40.302503+00:00",
+  "sources": [
+    {
+      "file": "artifacts/demo_traces.json",
+      "mode": "real-provider-demo",
+      "llm_calls": 9,
+      "retries": 0,
+      "prompt_tokens": 24229,
+      "completion_tokens": 2220,
+      "llm_first_token_ms": {
+        "samples": 4,
+        "values": [
+          343.5,
+          908.7,
+          948.0,
+          2723.5
+        ],
+        "mean": 1230.9,
+        "p50": 948.0,
+        "p95": 2723.5
+      },
+      "calls": [
+        {
+          "trace_id": "req_205ac04d2614449b95a9472dcc5aecfb",
+          "provider": "openai",
+          "model": "Qwen/Qwen3.6-35B-A3B",
+          "llm_first_token_ms": null,
+          "duration_ms": 1448.19,
+          "prompt_tokens": 2258,
+          "completion_tokens": 205,
+          "retries": 0,
+          "finish_reason": "tool_calls",
+          "cost_rub": 0.5633838
+        },
+        {
+          "trace_id": "req_205ac04d2614449b95a9472dcc5aecfb",
+          "provider": "openai",
+          "model": "Qwen/Qwen3.6-35B-A3B",
+          "llm_first_token_ms": 343.5,
+          "duration_ms": 803.1,
+          "prompt_tokens": 4132,
+          "completion_tokens": 90,
+          "retries": 0,
+          "finish_reason": "stop",
+          "cost_rub": 0.9370332
+        },
+        {
+          "trace_id": "req_24770b1efab24c71b6983291e4297c1b",
+          "provider": "openai",
+          "model": "Qwen/Qwen3.6-35B-A3B",
+          "llm_first_token_ms": null,
+          "duration_ms": 1333.76,
+          "prompt_tokens": 2262,
+          "completion_tokens": 184,
+          "retries": 0,
+          "finish_reason": "tool_calls",
+          "cost_rub": 0.5573448
+        },
+        {
+          "trace_id": "req_24770b1efab24c71b6983291e4297c1b",
+          "provider": "openai",
+          "model": "Qwen/Qwen3.6-35B-A3B",
+          "llm_first_token_ms": 908.7,
+          "duration_ms": 1355.8,
+          "prompt_tokens": 2475,
+          "completion_tokens": 214,
+          "retries": 0,
+          "finish_reason": "stop",
+          "cost_rub": 0.6140016
+        },
+        {
+          "trace_id": "req_69ac1fcf5f7345169bf89c51f31943ca",
+          "provider": "openai",
+          "model": "Qwen/Qwen3.6-35B-A3B",
+          "llm_first_token_ms": null,
+          "duration_ms": 3994.78,
+          "prompt_tokens": 2256,
+          "completion_tokens": 447,
+          "retries": 0,
+          "finish_reason": "tool_calls",
+          "cost_rub": 0.6426594
+        },
+        {
+          "trace_id": "req_69ac1fcf5f7345169bf89c51f31943ca",
+          "provider": "openai",
+          "model": "Qwen/Qwen3.6-35B-A3B",
+          "llm_first_token_ms": 948.0,
+          "duration_ms": 1409.83,
+          "prompt_tokens": 2337,
+          "completion_tokens": 191,
+          "retries": 0,
+          "finish_reason": "stop",
+          "cost_rub": 0.5761206
+        },
+        {
+          "trace_id": "req_c79fec4ef9df400ba9a975c3fbaea1bb",
+          "provider": "openai",
+          "model": "Qwen/Qwen3.6-35B-A3B",
+          "llm_first_token_ms": null,
+          "duration_ms": 1301.6,
+          "prompt_tokens": 2262,
+          "completion_tokens": 182,
+          "retries": 0,
+          "finish_reason": "tool_calls",
+          "cost_rub": 0.556686
+        },
+        {
+          "trace_id": "req_c79fec4ef9df400ba9a975c3fbaea1bb",
+          "provider": "openai",
+          "model": "Qwen/Qwen3.6-35B-A3B",
+          "llm_first_token_ms": 2723.5,
+          "duration_ms": 3360.61,
+          "prompt_tokens": 3999,
+          "completion_tokens": 585,
+          "retries": 0,
+          "finish_reason": "stop",
+          "cost_rub": 1.0708794
+        },
+        {
+          "trace_id": "req_6f87a1b0b966400cb6607dd19a984de5",
+          "provider": "openai",
+          "model": "Qwen/Qwen3.6-35B-A3B",
+          "llm_first_token_ms": null,
+          "duration_ms": 1121.29,
+          "prompt_tokens": 2248,
+          "completion_tokens": 122,
+          "retries": 0,
+          "finish_reason": "tool_calls",
+          "cost_rub": 0.0004104
+        }
+      ]
+    },
+    {
+      "file": "artifacts/fault_retry_trace.json",
+      "mode": "mock-simulator",
+      "llm_calls": 2,
+      "retries": 2,
+      "prompt_tokens": 2552,
+      "completion_tokens": 18,
+      "llm_first_token_ms": {
+        "samples": 1,
+        "values": [
+          11.5
+        ],
+        "mean": 11.5,
+        "p50": 11.5,
+        "p95": 11.5
+      },
+      "calls": [
+        {
+          "trace_id": "req_691b84c4e1f24faea3cadd2f58f4ba35",
+          "provider": "mock",
+          "model": "mock",
+          "llm_first_token_ms": null,
+          "duration_ms": 11.38,
+          "prompt_tokens": 1221,
+          "completion_tokens": 0,
+          "retries": 1,
+          "finish_reason": "stop",
+          "cost_rub": 0.0
+        },
+        {
+          "trace_id": "req_691b84c4e1f24faea3cadd2f58f4ba35",
+          "provider": "mock",
+          "model": "mock",
+          "llm_first_token_ms": 11.5,
+          "duration_ms": 11.49,
+          "prompt_tokens": 1331,
+          "completion_tokens": 18,
+          "retries": 1,
+          "finish_reason": "stop",
+          "cost_rub": 0.0
+        }
+      ]
+    }
+  ],
+  "overall": {
+    "llm_calls": 11,
+    "retries": 2,
+    "llm_first_token_ms": {
+      "samples": 5,
+      "p50": 908.7,
+      "p95": 2723.5
+    }
+  }
+}
