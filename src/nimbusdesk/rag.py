@@ -275,6 +275,9 @@ def search_knowledge(
     # The corpus is small; take a wide vector candidate set and rerank it
     # lexically. This compensates for weak offline hash embeddings and lets
     # exact terms such as "Aurora" or "version_history" reach the reranker.
+    # Note: with the supplied 22 current chunks this pool covers the whole
+    # corpus, so the top-k metric is saturated and tests lexical reranking
+    # rather than semantic embedding quality (documented in REPORT.md).
     candidate_k = max(int(candidate_k or config.get("retrieval.candidate_k", 20)), 64)
     hits = get_vector_store().search(
         KNOWLEDGE_COLLECTION, embedder.embed(effective_query), candidate_k, flt

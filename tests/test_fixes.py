@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 
-from conftest import auth
+from conftest import auth, chat
 from nimbusdesk import api
 from nimbusdesk.agent import _wants_ticket
 from nimbusdesk.db import session_scope
@@ -80,3 +80,57 @@ def test_non_default_namespace_requires_service_token(client):
 def test_default_namespace_is_implicit_without_header(client):
     r = client.get("/memory", headers={"Authorization": "Bearer tok-alice"})
     assert r.status_code == 200
+
+
+def test_citation_provenance_is_reported(client):
+    response, events = chat(client, "Можно загрузить файл 800 МиБ на Team?", session="cite-meta")
+    done = next(e["data"] for e in events if e["event"] == "done")
+    citations = done.get("citations")
+    assert isinstance(citations, dict)
+    assert isinstance(citations.get("model"), list)
+    assert isinstance(citations.get("model_cited"), bool)
+    assert isinstance(citations.get("sources_added_by_app"), bool)
+    assert done["state"] == "completed"
+
+
+def test_proposals_are_scoped_to_their_conversation(client):
+    from nimbusdesk.domain_store import get_domain_store
+    from conftest import chat as send_chat
+
+    ns = "prop-scope"
+    _, e1 = send_chat(client, "Подготовь обращение: загрузка очень медленная.", session="conv-a", namespace=ns)
+    pid_a = next(e["data"]["proposal_id"] for e in e1 if e["event"] == "proposal")
+    _, e2 = send_chat(client, "Подготовь обращение: поиск не находит файл.", session="conv-b", namespace=ns)
+    pid_b = next(e["data"]["proposal_id"] for e in e2 if e["event"] == "proposal")
+    assert pid_a != pid_b
+    before = len(get_domain_store().list_tickets(ns))
+    # Creating a proposal in another conversation must not supersede conv-a.
+    first = client.post(
+        f"/proposals/{pid_a}/confirm",
+        json={"idempotency_key": "scope-a"},
+        headers=auth(namespace=ns),
+    )
+    assert first.status_code == 200
+    assert len(get_domain_store().list_tickets(ns)) == before + 1
+
+
+def test_concurrent_same_conversation_requests_get_one_409(env):
+    import asyncio
+
+    import httpx
+
+    from nimbusdesk import api
+
+    async def run():
+        transport = httpx.ASGITransport(app=api.app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as ac:
+            payload = {"message": "Какой у нас тариф?", "session": "race-session"}
+            tasks = [
+                ac.post("/chat", json=payload, headers={**auth(), "X-Namespace": "default"})
+                for _ in range(2)
+            ]
+            return await asyncio.gather(*tasks, return_exceptions=True)
+
+    responses = asyncio.run(run())
+    statuses = sorted(r.status_code for r in responses if hasattr(r, "status_code"))
+    assert statuses == [200, 409]

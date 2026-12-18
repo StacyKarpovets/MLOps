@@ -15,7 +15,7 @@ DELAY ?= 0
 CONCURRENCY ?=
 LEVELS_TO_RUN = $(if $(CONCURRENCY),$(CONCURRENCY),$(LEVELS))
 
-.PHONY: help ensure-env up health seed test eval load compare down clean logs ps demo reload release-check restart-demo judge-review recompute verify
+.PHONY: help ensure-env up health seed test eval load compare down clean logs ps demo demo-traces reload release-check restart-demo judge-review recompute verify
 
 help:
 	@echo "make up                          build and start all services (data preserved)"
@@ -78,6 +78,9 @@ load:
 
 demo:
 	$(COMPOSE) exec -T app python scripts/demo.py --config $(CONFIG)
+
+demo-traces:
+	$(COMPOSE) exec -T app python scripts/demo_traces.py --config $(CONFIG)
 
 reload:
 	@curl -s -X POST http://127.0.0.1:8000/admin/reload -H "X-Service-Token: $${SERVICE_TOKEN}" | python3 -m json.tool

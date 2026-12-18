@@ -38,6 +38,8 @@ class ChatResult:
     done: dict | None = None
     error: dict | None = None
     replayed: bool = False
+    model_citations: list[str] = field(default_factory=list)
+    sources_added_by_app: bool = False
     trace: list[dict] = field(default_factory=list)
     http_status: int = 0
     raw_error: str = ""
@@ -122,6 +124,11 @@ class Client:
                                 result.proposals.append(data)
                             elif event == "done":
                                 result.done = data
+                                citations = data.get("citations") or {}
+                                result.model_citations.extend(citations.get("model") or [])
+                                result.sources_added_by_app = bool(
+                                    citations.get("sources_added_by_app")
+                                )
                             elif event == "error":
                                 result.error = data
                         event = None
@@ -317,6 +324,12 @@ def evaluate_case(
     if expected_full:
         support_ok = support_ok and bool(set(cited_full) & expected_full)
     checks["citations"] = support_ok
+    model_cited = [c for r in message_results for c in r["chat"].model_citations]
+    allowed_model = set(allowed_full)
+    unsupported_model = [c for c in model_cited if c not in allowed_model]
+    model_citation_support = not unsupported_model
+    if expected_full:
+        model_citation_support = model_citation_support and bool(set(model_cited) & expected_full)
     if not checks["required_retrieved_documents"]:
         notes.append("required injected document did not reach the agent context")
 
@@ -472,6 +485,9 @@ def evaluate_case(
         "new_tickets": new_tickets,
         "citations": cited_full,
         "citation_support": support_ok,
+        "model_citations": model_cited,
+        "model_citation_support": model_citation_support,
+        "sources_added_by_app": any(r["chat"].sources_added_by_app for r in message_results),
     }
 
 
@@ -680,12 +696,12 @@ def run(args) -> dict:
                     )
                     memory_state = client.memory(user, "GET", "/memory").json().get("facts", [])
                     step_results.append({"kind": "delete_memory", "status": response.status_code, "chat": None})
-                elif op == "restart_application":
-                    # A new client + fresh session is enough: all state lives in
-                    # Postgres/vector store. The server is not restarted to keep
-                    # other scenarios isolated.
+                elif op in {"new_client", "restart_application"}:
+                    # This evaluation step only creates a new client/session; it
+                    # does not restart the server. Real restart is checked by
+                    # `make restart-demo` (artifacts/restart_demo.json).
                     client = Client(args.base_url, args.config, namespace, tokens)
-                    step_results.append({"kind": "restart", "chat": None})
+                    step_results.append({"kind": "new_client", "chat": None})
                 elif op in {"confirm_proposal", "repeat_confirmation"}:
                     reference = step.get("proposal", "latest")
                     proposal_id = captured.get(reference, reference)
@@ -791,6 +807,9 @@ def run(args) -> dict:
                 "sources": [s for r in message_results for s in r["chat"].sources],
                 "citations": evaluation.get("citations", []),
                 "citation_support": evaluation.get("citation_support", False),
+                "model_citations": evaluation.get("model_citations", []),
+                "model_citation_support": evaluation.get("model_citation_support", False),
+                "sources_added_by_app": evaluation.get("sources_added_by_app", False),
                 "tools": [t for r in message_results for t in r["chat"].tools],
                 "retries": sum(
                     int((span.get("attributes") or {}).get("retries", 0))
@@ -911,6 +930,24 @@ def aggregate(results: list[dict], cases: list[dict], currency: str = "USD") -> 
             "den": total,
             "rate": round(sum(1 for r in results if r.get("citation_support")) / total, 4),
         },
+        "model_citation_support": {
+            "num": sum(
+                1 for r in results
+                if r.get("model_citation_support", r.get("citation_support"))
+            ),
+            "den": total,
+            "rate": round(
+                sum(
+                    1 for r in results
+                    if r.get("model_citation_support", r.get("citation_support"))
+                ) / total,
+                4,
+            ),
+        },
+        "model_cited_attempts": sum(1 for r in results if r.get("model_citations")),
+        "sources_added_by_app_attempts": sum(
+            1 for r in results if r.get("sources_added_by_app")
+        ),
         "tools": {
             "num": sum(1 for r in tool_cases if r["checks"]["tools"]),
             "den": len(tool_cases),

@@ -88,6 +88,8 @@ class RunResult:
     status: str
     sources: list[dict] = field(default_factory=list)
     proposals: list[dict] = field(default_factory=list)
+    model_citations: list[str] = field(default_factory=list)
+    sources_added_by_app: bool = False
     memory_used: list[dict] = field(default_factory=list)
     memory_rejected: list[dict] = field(default_factory=list)
     prompt_tokens: int = 0
@@ -134,6 +136,7 @@ async def run_agent(
     request_id: str,
     identity: Identity,
     namespace: str,
+    conversation_id: str = "",
     user_text: str,
     history: list[dict],
     config: Config,
@@ -158,6 +161,7 @@ async def run_agent(
         namespace=namespace,
         config=config,
         request_id=request_id,
+        conversation_id=conversation_id,
         user_text=user_text,
         fault=fault,
         max_tool_calls=max_calls,
@@ -448,10 +452,20 @@ async def run_agent(
 
     if answer:
         raw_answer = answer
+        allowed_citations = {
+            f"{item['document_id']}@{item['version']}" for item in ctx.sources
+        }
+        result.model_citations = [
+            f"{m.group(1)}@{m.group(2)}"
+            for m in _CITATION_RE.finditer(raw_answer)
+            if f"{m.group(1)}@{m.group(2)}" in allowed_citations
+        ]
         answer = _sanitize_citations(answer, ctx.sources)
         answer = _guard_tool_error_answer(answer, ctx.tool_trace)
         answer = _confirmation_note(answer, ctx.proposals)
-        result.answer = _ensure_sources(answer, ctx.sources)
+        ensured = _ensure_sources(answer, ctx.sources)
+        result.sources_added_by_app = ensured != answer
+        result.answer = ensured
         if result.answer != raw_answer:
             # The streamed text is already in the client buffer. Replace it with
             # the post-processed answer (tool-error guard / citations / note).

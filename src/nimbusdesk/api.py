@@ -277,27 +277,43 @@ async def chat(
     lock = _conversation_locks.setdefault(conversation_id, asyncio.Lock())
     if running or lock.locked():
         raise HTTPException(status_code=409, detail="another request is running in this conversation")
-
-    request_id = new_id("req_")
-    history = _history(conversation_id)
-    with session_scope() as session:
-        session.add(
-            RequestRow(
-                id=request_id,
-                conversation_id=conversation_id,
-                user_id=identity.user_id,
-                tenant_id=identity.tenant_id,
-                namespace=namespace,
-                status="running",
-                idempotency_key=body.idempotency_key,
-                request_hash=request_hash,
-                config_version=config.version,
-                prompt_version=config.prompt_version,
+    # Acquire before creating the running RequestRow so two simultaneous POSTs
+    # cannot both observe "no running request" and start duplicating work.
+    await lock.acquire()
+    try:
+        request_id = new_id("req_")
+        history = _history(conversation_id)
+        # Re-check after acquiring the lock (covers an interleaved request that
+        # inserted a running row just before we acquired it).
+        with session_scope() as session:
+            running_now = session.scalar(
+                select(func.count()).select_from(RequestRow).where(
+                    RequestRow.conversation_id == conversation_id,
+                    RequestRow.status.in_(["running", "cancelling"]),
+                )
             )
-        )
-        session.add(
-            Message(conversation_id=conversation_id, role="user", content=body.message, request_id=request_id)
-        )
+            if running_now:
+                raise HTTPException(status_code=409, detail="another request is running in this conversation")
+            session.add(
+                RequestRow(
+                    id=request_id,
+                    conversation_id=conversation_id,
+                    user_id=identity.user_id,
+                    tenant_id=identity.tenant_id,
+                    namespace=namespace,
+                    status="running",
+                    idempotency_key=body.idempotency_key,
+                    request_hash=request_hash,
+                    config_version=config.version,
+                    prompt_version=config.prompt_version,
+                )
+            )
+            session.add(
+                Message(conversation_id=conversation_id, role="user", content=body.message, request_id=request_id)
+            )
+    except Exception:
+        lock.release()
+        raise
 
     async def stream():
         started = time.monotonic()
@@ -334,6 +350,7 @@ async def chat(
                     request_id=request_id,
                     identity=identity,
                     namespace=namespace,
+                    conversation_id=conversation_id,
                     user_text=body.message,
                     history=history,
                     config=config,
@@ -361,6 +378,11 @@ async def chat(
                         "cost_currency": currency,
                         "llm_calls": result.llm_calls,
                         "tool_calls": result.tool_calls,
+                    },
+                    "citations": {
+                        "model": result.model_citations,
+                        "model_cited": bool(result.model_citations),
+                        "sources_added_by_app": result.sources_added_by_app,
                     },
                     "config_version": config.version,
                     "prompt_version": config.prompt_version,
@@ -445,7 +467,6 @@ async def chat(
                 await queue.put(None)
 
         async with _sem():
-            await lock.acquire()
             task = asyncio.create_task(worker())
             terminal = None
             try:

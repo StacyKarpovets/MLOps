@@ -225,6 +225,7 @@ class ToolContext:
     namespace: str
     config: Config
     request_id: str
+    conversation_id: str = ""
     user_text: str = ""
     fault: str | None = None
     max_tool_calls: int = 8
@@ -376,12 +377,15 @@ def _prepare_proposal(args: dict, ctx: ToolContext) -> dict:
             if not any(item["proposal_id"] == existing.id for item in ctx.proposals):
                 ctx.proposals.append(data)
             return data
-        # A new proposal supersedes older pending ones in the same conversation.
+        # A new proposal supersedes older pending ones in this conversation only.
+        # Other conversations/namespaces keep their pending proposals intact.
+        conversation_id = ctx.conversation_id or ctx.request_id
         old = (
             session.query(Proposal)
             .filter(
                 Proposal.user_id == ctx.identity.user_id,
                 Proposal.namespace == ctx.namespace,
+                Proposal.conversation_id == conversation_id,
                 Proposal.status == "pending",
             )
             .all()
@@ -391,7 +395,7 @@ def _prepare_proposal(args: dict, ctx: ToolContext) -> dict:
         proposal = Proposal(
             id=new_id("prop_"),
             request_id=ctx.request_id,
-            conversation_id=ctx.request_id,
+            conversation_id=ctx.conversation_id or ctx.request_id,
             user_id=ctx.identity.user_id,
             tenant_id=ctx.identity.tenant_id,
             namespace=ctx.namespace,

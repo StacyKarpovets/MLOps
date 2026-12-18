@@ -10,3 +10,4 @@ artifacts/test-traces/
 artifacts/local_vectors.json
 traces/
 .git-sha256-backup/
+*.egg-info/

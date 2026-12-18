@@ -1,38 +1,22 @@
 # Репозиторий решения
 
-Решение опубликовано:
+Решение опубликовано: **https://github.com/StacyKarpovets/MLOps**
 
-**https://github.com/StacyKarpovets/MLOps**
-
-Remote `submit` уже настроен:
+## Быстрый старт
 
 ```bash
-git remote -v          # submit -> git@github.com:StacyKarpovets/MLOps.git
-git push submit main   # отправить новые изменения
+cp .env.example .env
+# укажите OPENAI_API_KEY / OPENAI_BASE_URL / LLM_MODEL и при необходимости JUDGE_MODEL
+make up && make seed && make health && make test
 ```
 
-История конвертирована из SHA-256 в SHA-1, потому что GitHub не принимает
-SHA-256-репозитории; commit-хэши после конвертации новые, содержимое и история
-сохранены. Резервная копия старого `.git` лежит в `.git-sha256-backup/`
-(в git не входит).
+## Где смотреть решение
 
-## Вариант 2 — без GitHub
+- `reports/REPORT.md` — отчёт по ДЗ 3, финальные метрики и ограничения;
+- `reports/EXPERIMENT_PROTOCOL.md` — гипотеза и критерии эксперимента;
+- `reports/RUBRIC.md` — карта соответствия критериям;
+- `artifacts/eval/final-cloudru/` — финальные eval/custom/memory артефакты;
+- `artifacts/load/final-cloudru/` — финальная нагрузка baseline;
+- `src/`, `config/`, `tests/`, `scripts/`, `data/`, `compose.yaml`, `Makefile` — код, конфиги, тесты, сценарии и запуск.
 
-В каталоге проекта уже подготовлены:
-
-```text
-../mlops-hw-3.bundle        # полная история git, можно клонировать:
-                            # git clone mlops-hw-3.bundle mlops-hw-3
-../mlops-hw-3-submit.zip    # исходники + отчёт + артефакты, без .env/.venv/.git
-```
-
-`.env` с ключами в архив не входит. Перед отправкой архива проверьте, что внутри
-нет файла `.env`.
-
-## Что должно быть в репозитории
-
-- `reports/REPORT.md`, `reports/EXPERIMENT_PROTOCOL.md`;
-- `artifacts/eval/`, `artifacts/load/`, `artifacts/manual_review.json`,
-  `artifacts/restart_demo.json`;
-- `data/cases_custom.jsonl`;
-- код `src/`, `config/`, `tests/`, `scripts/`, `compose.yaml`, `Makefile`.
+Секреты в репозиторий не входят: ключи задаются только через `.env` или переменные окружения.

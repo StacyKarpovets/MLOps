@@ -87,7 +87,7 @@ async def one_request(
         error = f"{type(exc).__name__}: {exc}"
     total_ms = (time.monotonic() - started) * 1000
     state = (done or {}).get("state")
-    success = http_status == 200 and state in {"completed", "limited"} and not error
+    success = http_status == 200 and state == "completed" and not error
     usage = (done or {}).get("usage") or {}
     return {
         "index": index,
