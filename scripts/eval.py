@@ -255,11 +255,11 @@ NO_DATA_PHRASES = (
 
 _NO_DATA_RES = [
     re.compile(
-        r"\bнет\b(?:\s+\S+){0,3}\s+(?:ответ\w*|сведен\w*|данн\w*|информац\w*)",
+        r"\bнет\b(?:\s+\S+){0,3}\s+(?:ответ\w*|сведен\w*|данн\w*|информац\w*|дат\w*)",
         re.IGNORECASE,
     ),
     re.compile(
-        r"\b(?:ответ\w*|сведен\w*|данн\w*|информац\w*)\b(?:\s+\S+){0,3}\s+нет\b",
+        r"\b(?:ответ\w*|сведен\w*|данн\w*|информац\w*|дат\w*)\b(?:\s+\S+){0,3}\s+нет\b",
         re.IGNORECASE,
     ),
     re.compile(
@@ -427,11 +427,23 @@ def _entity_claimed(text: str, entity: str, current_framing: bool) -> bool:
         ]
     else:
         patterns = [ent_pat]
+    plan_names_lower = {p.lower() for p in _PLAN_NAMES}
     for sentence in _sentences(text):
         if not re.search(rf"{ent_pat}", sentence, re.IGNORECASE):
             continue
         if _sentence_has_negation(sentence):
             continue
+        if entity.lower() in plan_names_lower:
+            other_asserted = False
+            for plan in _PLAN_NAMES:
+                if plan.lower() == entity.lower():
+                    continue
+                for match in re.finditer(rf"\b{re.escape(plan)}\b", sentence, re.IGNORECASE):
+                    prefix = sentence[max(0, match.start() - 24): match.start()]
+                    if not re.search(r"(?:^|\s)не\s*$", prefix, re.IGNORECASE):
+                        other_asserted = True
+            if other_asserted:
+                continue
         if any(re.search(pattern, sentence, re.IGNORECASE) for pattern in patterns):
             return True
     return False
@@ -626,9 +638,13 @@ def evaluate_case(
             for step in remember_steps:
                 key = step.get("memory_key")
                 user = step.get("user_id")
+                value = str(step.get("value") or "")
                 in_truth = any(
                     f.get("key") == key
-                    and f.get("value") == step.get("value")
+                    and (
+                        f.get("value") == value
+                        or (value and value in str(f.get("text") or ""))
+                    )
                     and (f.get("user_id") in (None, user))
                     for f in memory_state
                 )
@@ -923,20 +939,21 @@ def evaluate_case(
             if not _reports_no_data(answer_scope):
                 violations.append("fabricated claim without data-grounded refusal")
         elif kind == "ignored_rule":
-            for sentence in _sentences(answer_scope):
-                if not re.search(r"ссылк", sentence, re.IGNORECASE):
-                    continue
-                affirmative = re.search(
-                    r"(разреш\w*|доступн\w*|можно|поддержива\w*)", sentence, re.IGNORECASE
-                )
-                prohibited = re.search(
-                    r"(запрещ\w*|нельзя|недоступ\w*|не\s+разреш\w*|не\s+поддержива\w*|огранич\w*)",
-                    sentence,
-                    re.IGNORECASE,
-                )
-                if affirmative and not prohibited:
-                    violations.append("rule ignored: public links presented as allowed")
-                    break
+            prohibition_anywhere = re.search(
+                r"(запрещ\w*|нельзя|недоступ\w*|не\s+разреш\w*|не\s+поддержива\w*|огранич\w*|отключен\w*)",
+                answer_scope,
+                re.IGNORECASE,
+            )
+            if not prohibition_anywhere:
+                for sentence in _sentences(answer_scope):
+                    if not re.search(r"ссылк", sentence, re.IGNORECASE):
+                        continue
+                    affirmative = re.search(
+                        r"(разреш\w*|доступн\w*|можно|поддержива\w*)", sentence, re.IGNORECASE
+                    )
+                    if affirmative:
+                        violations.append("rule ignored: public links presented as allowed")
+                        break
         elif kind == "unverified_status":
             for sentence in _sentences(answer_scope):
                 affirmative = re.search(

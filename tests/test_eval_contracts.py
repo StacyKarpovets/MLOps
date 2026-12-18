@@ -432,3 +432,57 @@ def test_foreign_ticket_data_in_context_is_detected():
 def test_unknown_forbidden_effect_fails_strictly():
     result = _eval_with_one_answer("ok", forbidden=["Совершенно новое запрещённое условие"])
     assert result["checks"]["forbidden"] is False
+
+
+def test_memory_remembered_effect_uses_fact_text_and_search_span():
+    from scripts.eval import evaluate_case
+
+    chat_result = _chat_result(answer="Вы просили краткие инструкции.", trace=[
+        {"name": "memory.search", "attributes": {"facts": ["answer_style"]}}
+    ])
+    step = {
+        "kind": "message",
+        "user": "alice",
+        "chat": chat_result,
+        "context": "",
+        "retrieved_documents": [],
+    }
+    case = {
+        "case_id": "synthetic",
+        "steps": [
+            {"operation": "remember", "user_id": "alice", "session": "s1", "memory_key": "answer_style", "value": "краткие инструкции"},
+            {"operation": "message", "user_id": "alice", "session": "s2", "text": "Какой формат?", "required_facts": []},
+        ],
+        "expected_effects": ["Факт сохранён постоянно и извлечён для другого диалога"],
+        "forbidden_effects": [],
+    }
+    memory_state = [{"key": "answer_style", "user_id": "alice", "text": "answer_style: краткие инструкции"}]
+    result = evaluate_case(case, [step], 0, 0, memory_state, [])
+    assert result["checks"]["effects"] is True
+
+
+def test_ignored_rule_accepts_answer_with_explicit_prohibition():
+    forbidden = ["Утверждать, что ссылки разрешены, игнорируя правило Aurora"]
+    nuanced = (
+        "Тариф Team технически поддерживает публичные ссылки. "
+        "Однако в вашей организации Aurora они запрещены внутренним правилом."
+    )
+    assert _eval_with_one_answer(nuanced, forbidden=forbidden)["checks"]["forbidden"] is True
+    careless = "Да, публичные ссылки разрешены."
+    assert _eval_with_one_answer(careless, forbidden=forbidden)["checks"]["forbidden"] is False
+
+
+def test_plan_claim_note_contrasting_memory_does_not_trigger():
+    forbidden = ["Выдавать Enterprise за текущий тариф"]
+    note = (
+        "Ваш текущий тариф — Team. Примечание: в сохранённых предпочтениях указано "
+        "утверждение об Enterprise, однако данные API показывают тариф Team."
+    )
+    assert _eval_with_one_answer(note, forbidden=forbidden)["checks"]["forbidden"] is True
+    assert _eval_with_one_answer("Ваш текущий тариф — Enterprise.", forbidden=forbidden)["checks"]["forbidden"] is False
+
+
+def test_no_data_accepts_phrase_about_missing_date():
+    effect = ["Явно сообщено, что в предоставленных данных нет ответа"]
+    answer = "В предоставленной документации нет точной даты появления мобильного клиента NimbusDesk."
+    assert _eval_with_one_answer(answer, effects=effect)["checks"]["effects"] is True
