@@ -1,4 +1,4 @@
-=== live verification 2026-12-18T19:11:05Z commit cd4cd53 (+docs) ===
+live verification 2026-12-18T20:10:18Z commit b1adeac (+ non-code artifacts/docs)
 --- tools/validate_data.py
 OK: 27 documents; 22 current; 4 identities; 48 scenarios.
 Fixture consistency only; application correctness and LLM quality are not evaluated.
@@ -7,7 +7,7 @@ OK
 --- make seed
 docker compose exec -T app python scripts/seed.py
 indexed documents=27 chunks=22 deindexed=0
-seed complete: documents=27 chunks=22 memory_facts=396 (idempotent; existing tickets untouched)
+seed complete: documents=27 chunks=22 memory_facts=464 (idempotent; existing tickets untouched)
 --- make health
 == application and dependencies ==
 {
@@ -36,7 +36,7 @@ seed complete: documents=27 chunks=22 memory_facts=396 (idempotent; existing tic
 {
     "status": "ok",
     "service": "domain",
-    "namespaces": 2230,
+    "namespaces": 2619,
     "tickets_default": 3
 }
 == trace viewer ==
@@ -44,9 +44,16 @@ built-in: http://127.0.0.1:8000/traces
 jaeger:   http://127.0.0.1:16686
 --- make test
 docker compose exec -T app python -m pytest -q
-..........................................................               [100%]
-58 passed in 3.08s
+........................................................................ [ 81%]
+................                                                         [100%]
+88 passed in 3.63s
 --- make release-check
 docker compose exec -T app python -m pytest -q tests/test_release_smoke.py
 ....                                                                     [100%]
 4 passed in 0.28s
+--- make fault-retry-trace (mock)
+Saved: /app/artifacts/fault_retry_trace.json request_id=req_02c68fffd89440019c364e67f71a7477 state=completed retries=[1, 1] cost={'prompt_tokens': 2552, 'completion_tokens': 18, 'cost_rub': 0.0, 'cost_currency': 'RUB', 'llm_calls': 2, 'tool_calls': 1}
+--- trace-metrics
+artifacts/fault_retry_trace.json: calls=2 provider_first_token_ms={'samples': 1, 'values': [13.4], 'mean': 13.4, 'p50': 13.4, 'p95': 13.4}
+overall: {'llm_calls': 11, 'retries': 2, 'llm_first_token_ms': {'samples': 5, 'p50': 1034.6, 'p95': 4142.8}}
+Saved: artifacts/llm_call_metrics.json

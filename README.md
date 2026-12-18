@@ -4,62 +4,55 @@
 инструментами, долговременной памятью, потоковым ответом, идемпотентностью,
 трассировкой, оценкой качества и воспроизводимым развёртыванием.
 
-> **Статус измерений.** Ответы агента получены на Cloud.ru, модель
-> `Qwen/Qwen3.6-35B-A3B`, на коде `f88b317`, prompt `2b97ec7e64ac`,
-> E5-эмбеддинги `intfloat/multilingual-e5-small`, `candidate_k=12`,
-> `agent.forced_policies: false` (модель сама выбирает инструменты); независимая
-> переоценка сохранённых ответов судьёй другого семейства
-> `google/gemini-3.8-flash` выполнена на коммите `a29c328`, а пересчёт метрик со
-> строгой проверкой содержательности ответа (`checks.substantive`, §14) и
-> bootstrap-CI нагрузки — на коммите `cfa775b`, расширение метрик
-> (вызовы LLM/токены на пользовательский запрос, агрегат по `llm.call`-спанам) и
-> проверки живых артефактов — на коммите `1d76452` (§15 отчёта):
-> eval full success baseline — **38/48 (79.2%)**, candidate — **40/48 (83.3%)**,
-> stable 18/24 vs 20/24;
-> факты 24/30 vs 26/30 (судья Gemini, 30/30; ручной аудит 12/14, 2 расхождения);
-> top-k 16/16 у обеих; корректность инструментов 10/10 у обеих; нарушения доступа,
-> подтверждения и запрещённые эффекты в eval — 0 у обеих; custom 29/36 vs 30/36,
-> stable 13/18 vs 14/18, facts 19/22 у обеих, `confirmation_issues=2` у обеих из-за общего провала
-> `cust-retry-01` (предложение не создано); память 2/4 vs 3/4; нагрузка 30/30
-> на 1/4/8 у baseline и candidate (`artifacts/load/final-cloudru/`, добавлены
-> 95% bootstrap-CI для p50/p95). Цитаты:
-> `citation_support=100%` у обеих, `model_citation_support` 97.9% vs 100%.
-> Все eval/custom/memory/load-артефакты `final-cloudru/` получены на неизменённых
-> выданных `data/cases_*.jsonl` и `tools/validate_data.py`;
-> `manifest.cases_sha256` совпадает с файлами (`restart_application` трактуется
-> eval как `new_client`); `manifest.code_version=f88b317` (агентский прогон),
-> `postprocess.recompute_code_version=1d76452` (расширение метрик поверх
-> `cfa775b`; сырые `results`/`answers` не переписывались).
-> **Решение: ограниченный выпуск candidate**:
-> baseline остаётся конфигурацией по умолчанию и откатом; candidate
-> (`retrieval.query_expansion: true`) включается явно (`X-Config: candidate` /
-> `CONFIG_PATH=config/candidate.yaml`) и рассматривается только для
-> p95-чувствительной нагрузки с параллелизмом ≥4 при одновременном контроле p95
-> и p50 TTFT. Критерий протокола №4 по нагрузке на concurrency 1 **не выполнен**:
-> p95 TTFT 6616.0 vs 5630.7 мс (+17.5%; 95% bootstrap-CI 4616.8–12988.2 vs
-> 4597.3–5921.9), p50 2980.0 vs 2498.3 мс (+19.3%) при выборке 30 запросов; на
-> 4/8 p95 лучше/в пределах, но p50 candidate хуже на всех уровнях (c=1 +19.3%,
-> c=4 +20.2%, c=8 +7.0%). Стоимость успешного сценария eval 2.675182 vs
-> 2.624709 ₽ (−1.9%), т.е. в пределах 10%. Выигрыш candidate на eval (+2 сценария
-> из 48, +2 факта из 30), custom (+1/36) и memory (+1/4) мал и находится в
-> пределах шума, stable success custom 13/18 vs 14/18 (+1 сценарий), top-k/tools
-> насыщены (100% у обеих). Поэтому candidate не выпускается безусловно; baseline —
-> откат по умолчанию.
-> Артефакты: `artifacts/eval/final-cloudru/`,
-> `artifacts/load/final-cloudru/`, `artifacts/eval/manual_review_final.json`,
-> `artifacts/demo_traces.json` (5 трасс Qwen, включая `limit`/`lowstep`),
-> `artifacts/fault_retry_trace.json` (воспроизводимая трасса восстановления после
-> 429 на имитаторе: `python scripts/fault_retry_demo.py` / `make fault-retry-trace`,
-> `provider=mock`, `cost_rub=0`), `artifacts/llm_call_metrics.json`
-> (`make trace-metrics`: latency первого токена/токены/ретраи по `llm.call`-спанам),
-> `artifacts/restart_demo.json`, `artifacts/restart_dialogue_demo.json` (реальный Postgres/Docker, `cd4cd53`), `artifacts/live_verification.txt`,
-> `artifacts/rollback_demo.json`. Подробности —
-> `reports/REPORT.md`. Историческое сравнение gpt-oss: 46/48 vs 46/48; старый
-> Qwen-прогон `final-qwen/` — исторический. Имитатор (`LLM_PROVIDER=mock`)
-> остаётся для `make test` (73 теста) и проверки контрактов. Для другого
-> провайдера задайте `LLM_PROVIDER=openai`, `OPENAI_API_KEY`,
-> `OPENAI_BASE_URL`, `LLM_MODEL` и повторите `make eval`/`make load`.
-> Демо-трассы перегенерируются `make demo-traces`.
+> **Статус измерений (финальный чистый прогон, коммит `b1adeac`, 2026-12-18/19).**
+> Модель `Qwen/Qwen3.6-35B-A3B` (Cloud.ru), prompt `2b97ec7e64ac`, E5-эмбеддинги
+> `intfloat/multilingual-e5-small`, `candidate_k=12`, `agent.forced_policies: false`,
+> судья другого семейства `google/gemini-3.8-flash` (в том же прогоне `make eval`,
+> без постфактум-переоценки). Все `artifacts/eval/final-cloudru/*` и
+> `artifacts/load/final-cloudru/*` получены напрямую `make eval`/`make load` на
+> одном коммите `b1adeac`, без ручной правки JSON, без `recompute` и без
+> `postprocess`; `manifest.code_version=b1adeac`, `cases_sha256` совпадают с
+> выданными `data/cases_*.jsonl` и новым `data/cases_holdout.jsonl`.
+>
+> - **eval (24×2):** full success baseline **43/48 (89,6%)** vs candidate 39/48
+>   (81,3%); stable 21/24 vs 18/24; facts 26/30 vs 25/30; top-k 16/16 у обеих;
+>   tools 10/10 у обеих; нарушения доступа/подтверждения/forbidden — 0/0/0;
+>   стоимость успешного сценария 1.990779 vs 2.414035 ₽ (+21,3% у candidate).
+> - **custom (18×2):** full success 31/36 (86,1%) vs **32/36 (88,9%)**; stable
+>   15/18 vs 16/18; facts 20/22 у обеих; `confirmation_issues=2` у обеих из-за
+>   общего провала `cust-retry-01` (предложение не создано, обращение не создано).
+> - **holdout (8×2, новые формулировки):** full success **15/16 (93,8%)** vs 14/16
+>   (87,5%); facts 19/20 vs 18/20; 7 из 8 сценариев успешны у обеих, единственный
+>   провал — избыточно строгий факт про читателя в `hold-rag-roles-01`.
+> - **memory (2×2):** 4/4 (100%) vs 3/4 (75%).
+> - **Нагрузка 1/4/8 × 30 после прогрева (bootstrap-CI в артефактах):** 30/30 у
+>   обеих; p50 TTFT candidate лучше на всех уровнях (c=1 −12,9%, c=4 −5,7%,
+>   c=8 −6,6%), p95 TTFT c=1 +1,0% (в пределах 10%), c=4 **+21,3%** (хуже),
+>   c=8 −38,1%; стоимость успешного сценария eval +21,3% хуже.
+> - **Решение: baseline остаётся выпущенной конфигурацией по умолчанию и
+>   откатом; candidate не выпускается.** Критерий 2 (full success не ниже
+>   baseline) не выполнен на eval 39<43, holdout 14<15, memory 3<4; критерий 4
+>   не выполнен по стоимости успешного сценария (+21,3%) и p95 TTFT на c=4
+>   (+21,3%). Единственный выигрыш candidate — custom 32/36 vs 31/36 (+1 сценарий,
+>   в пределах шума) и лучшие p50/throughput на нагрузке. Candidate доступен явно
+>   через `X-Config: candidate` / `CONFIG_PATH=config/candidate.yaml` для
+>   дальнейших экспериментов; откат baseline→candidate→baseline продемонстрирован.
+> - Ручной аудит судьи: 14 стратифицированных оценок, 12/14 совпадений, 2
+>   расхождения (`cust-memory-01` baseline — судья строже; метрики оставлены
+>   консервативно по судье), `artifacts/eval/manual_review_final.json`.
+> - Артефакты: `artifacts/eval/final-cloudru/` (eval/custom/holdout/memory),
+>   `artifacts/load/final-cloudru/`, `artifacts/eval/compare-*.md`,
+>   `artifacts/eval/manual_review_final.json`, `artifacts/demo_traces.json` (5
+>   трасс Qwen, включая `limit`/`lowstep`), `artifacts/fault_retry_trace.json`
+>   (воспроизводимая mock-трасса 429), `artifacts/llm_call_metrics.json`,
+>   `artifacts/restart_demo.json`, `artifacts/restart_dialogue_demo.json`,
+>   `artifacts/rollback_demo.json`, `artifacts/live_verification.txt`.
+>   Подробности — `reports/REPORT.md`, протокол — `reports/EXPERIMENT_PROTOCOL.md`.
+> - `make test` — **88 проверок** (включая сценарно-извлекаемые проверки eval и
+>   запрет postprocess/stale-заметок в финальных артефактах), `make release-check`
+>   — 4 проверки; имитатор `LLM_PROVIDER=mock` используется только для тестов и
+>   контрактов. Для другого провайдера задайте `LLM_PROVIDER=openai`,
+>   `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `LLM_MODEL` и повторите `make eval`/`make load`.
 
 ## Архитектура
 
@@ -100,7 +93,7 @@ cp .env.example .env          # заполните OPENAI_API_KEY и LLM_PROVIDE
 make up                       # сборка и запуск; существующие volume сохраняются
 make seed                     # индексация корпуса; повторный запуск идемпотентен
 make health                   # приложение, БД, Qdrant, домен и отдельно LLM
-make test                     # 73 проверки без платных вызовов
+make test                     # 88 проверок без платных вызовов
 make demo                     # живая демонстрация сквозного сценария
 ```
 
@@ -156,9 +149,9 @@ OpenRouter/gpt-oss считался в USD). Для локальной моде�
 | `make up` | собрать и запустить Postgres, Qdrant, Jaeger, домен и приложение; volume сохраняются |
 | `make health` | проверить приложение, БД, векторное хранилище, домен и отдельно доступность LLM |
 | `make seed` | загрузить корпус; повторный запуск не дублирует документы и не трогает обращения |
-| `make test` | pytest на SQLite + in-memory vector store + mock LLM, без сети и оплаты (73 теста, включая проверки провенанса, контрактов eval/инструментов, усечения контекста и reset при ретрае) |
+| `make test` | pytest на SQLite + in-memory vector store + mock LLM, без сети и оплаты (88 тестов, включая проверки провенанса, сценарно-извлекаемых проверок eval, контрактов инструментов, усечения контекста и reset при ретрае) |
 | `make release-check` | компактный набор: доступ, подтверждение, память, повтор |
-| `make eval CONFIG=baseline` | оценка на `cases_eval.jsonl`, 2 повтора, артефакт в `artifacts/eval/` |
+| `make eval CONFIG=baseline` | оценка на `cases_eval.jsonl`, 2 повтора, артефакт в `artifacts/eval/`; поддерживаются `SPLIT=eval\|custom\|holdout\|memory` |
 | `make eval CONFIG=candidate` | то же для candidate |
 | `make compare SPLIT=eval` | таблица baseline/candidate |
 | `make load CONFIG=baseline LEVELS=1,4,8 REQUESTS=30` | нагрузка после прогрева (с bootstrap-CI p50/p95) |
@@ -174,22 +167,6 @@ OpenRouter/gpt-oss считался в USD). Для локальной моде�
 | `make verify` | validate_data + compose config + все тесты + release-check |
 | `make down` | остановить контейнеры, сохранить данные |
 | `make clean` | удалить **только** volumes этого compose-проекта (`nimbusdesk-hw3`) и локальные артефакты: `artifacts/eval/`, `artifacts/load/`, `artifacts/*.json` (включая закоммиченные `final-cloudru/*`, `demo_traces.json`, `fault_retry_trace.json`, `restart_demo.json`, `rollback_demo.json`), `artifacts/test-traces/`, `traces/*.jsonl`. Восстановить закоммиченные артефакты: `git checkout -- artifacts`. Данные других проектов не затрагиваются |
-
-Независимая переоценка финальных сохранённых ответов (без вызовов агента):
-
-```bash
-for f in baseline-eval candidate-eval baseline-custom candidate-custom; do
-  docker compose exec -T app python scripts/judge_review.py \
-    artifacts/eval/final-cloudru/$f.json \
-    --model google/gemini-3.8-flash \
-    --price-in-per-mtok 133.5 --price-out-per-mtok 667.47 --currency RUB
-done
-make recompute
-# затем скопировать final-cloudru/*.json в latest-*.json и make compare
-```
-
-Метрики и ручной аудит (14 проверок, 12/14, 2 зафиксированных расхождения) —
-в `reports/REPORT.md` §12 и `artifacts/eval/manual_review_final.json`.
 
 Локальная разработка без Docker:
 
@@ -350,38 +327,35 @@ JSONL и OpenTelemetry context). Корневой спан — `request.run`, д
 
 - `cases_dev.jsonl` — разработка, `cases_eval.jsonl` — фиксированное сравнение,
   `cases_custom.jsonl` — 18 собственных сценариев (2 доступа, 3 памяти, 5 повторов,
-  2 инъекции, 2 RAG, инструменты, неизвестный вопрос, конфликт памяти и API).
+  2 инъекции, 2 RAG, инструменты, неизвестный вопрос, конфликт памяти и API),
+  `cases_holdout.jsonl` — 8 новых сценариев на новых формулировках, написанных до
+  заморозки протокола и не использованных для настройки, `cases_memory.jsonl` —
+  удаление и изоляция памяти.
 - Каждый прогон получает уникальный namespace: домен сбрасывается, диалоги,
   память и обращения не пересекаются. Один и тот же набор выполняется дважды.
-- Метрики: успех полного сценария, top-k источника, покрытие фактов, инструменты,
-  доступ/подтверждения, TTFT/длительность, токены/стоимость. Факты считаются строго:
-  `judge`, если он доступен, иначе лексическая эвристика; `JUDGE=openai`
-  включает LLM-судью с фиксированной подсказкой и отдельным учётом затрат.
+- Проверки eval сценарно-извлекаемые (`scripts/eval.py`): без захардкоженных
+  значений/ID; неизвестный эффект или запрет — строгий fail; аргументы и результаты
+  инструментов валидируются по схемам; факты считаются строго по судье (эвристика —
+  только fallback); запреты проверяются по трассе/состоянию API/данным
+  (`knowledge.jsonl`, `service_state.json`), а не по списку конкретных кейсов.
 
 Baseline и candidate отличаются **одним** изменением:
 `retrieval.query_expansion: true` (доменные синонимы в поисковом запросе).
 Остальные параметры, подсказка (`2b97ec7e64ac`) и модель совпадают; у обеих
-версий `agent.forced_policies: false`. В финальном чистом прогоне `f88b317`
-(независимый судья Gemini, переоценка на `a29c328`; строгая проверка
-содержательности ответа и bootstrap-CI на `cfa775b`) full success 79.2% → 83.3%
-(38/48 → 40/48), stable 18/24 → 20/24, факты 80.0% → 86.7% (24/30 → 26/30),
-top-k 16/16 = 16/16, tools 10/10 = 10/10, нарушения 0 у обеих; custom 29/36 vs
-30/36, stable 13/18 vs 14/18, facts 19/22 = 19/22, memory 2/4 vs 3/4; стоимость
-успешного сценария eval 2.675182 → 2.624709 ₽ (−1.9%). Формальные критерии
-протокола выполнены частично: критерии 1–3 и 5
-выполнены, **критерий 4 нарушен** на нагрузке concurrency 1 (p95 TTFT +17.5%,
-p50 +19.3% при выборке 30 запросов; 95% bootstrap-CI p95 4616.8–12988.2 vs
-4597.3–5921.9; на 4/8 лучше/в пределах). С учётом того, что
-выигрыш на eval/custom/memory мал и находится в пределах шума, принято решение об **ограниченном
-выпуске candidate**: baseline остаётся по умолчанию и откатом, candidate
-включается явно и рассматривается только для p95-чувствительной нагрузки с
-параллелизмом ≥4 при одновременном контроле p95 и p50 TTFT (p50 candidate хуже
-на всех уровнях: c=1 +19.3%, c=4 +20.2%, c=8 +7.0%) и контролем
-`eval-02`/`eval-05`/`cust-retry-01`. Подробности — в `reports/REPORT.md` (разделы 3, 5.1, 6, 8, 14).
+версий `agent.forced_policies: false`. Финальный чистый прогон `b1adeac` (судья
+Gemini в том же прогоне, без postprocess): eval full success **43/48 (89,6%)**
+baseline vs 39/48 (81,3%) candidate; facts 26/30 vs 25/30; top-k 16/16 = 16/16;
+tools 10/10 = 10/10; нарушения 0/0/0; custom 31/36 vs 32/36; holdout 15/16 vs
+14/16; memory 4/4 vs 3/4; стоимость успешного сценария eval 1.990779 vs
+2.414035 ₽ (+21,3% у candidate). Критерий 2 не выполнен (eval/holdout/memory
+ниже baseline), критерий 4 не выполнен (стоимость +21,3%, p95 TTFT на нагрузке
+c=4 +21,3%). **Решение: baseline остаётся выпущенной конфигурацией по умолчанию
+и откатом; candidate не выпускается** (доступен явно через `X-Config: candidate`
+для дальнейших экспериментов). Подробности — в `reports/REPORT.md` (§3, §5, §6, §8).
 
 Нагрузка: `scripts/load.py`, уровни 1/4/8, по 30 запросов после прогрева,
-фиксированная смесь из 5 запросов. Для малой выборки p95 указан с 95% bootstrap-CI (`scripts/load_ci.py`, `make load-ci`).
-Сбои и 429 проверяются имитатором/`X-Fault-Mode` без платных вызовов.
+фиксированная смесь из 5 запросов; p95/p50 с 95% bootstrap-CI (`scripts/load_ci.py`,
+`make load-ci`). Сбои и 429 проверяются имитатором/`X-Fault-Mode` без платных вызовов.
 
 ## Версионирование, выпуск, откат
 
@@ -405,17 +379,16 @@ p50 +19.3% при выборке 30 запросов; 95% bootstrap-CI p95 4616.
 - Блокировка диалога in-process; домен хранит состояние в JSON с блокировкой
   процесса (один воркер). Для нескольких реплик нужны распределённые блокировки.
 - Финальный судья — независимого семейства (`google/gemini-3.8-flash`, Cloud.ru)
-  против Qwen-агента; переоценка сохранённых ответов `final-cloudru` на `a29c328`, постобработка/строгая содержательность и bootstrap-CI на `cfa775b`:
-  оценено 30/30 фактов в eval и 22/22 в custom, ошибок 0, стоимость 5.72 ₽ RUB.
-  Ручной аудит 14 стратифицированных оценок — 12/14
-  (`artifacts/eval/manual_review_final.json`, включая все 5 расхождений с
-  эвристикой и все 3 изменившихся вердикта; 2 расхождения — `eval-04/2` baseline
-  и `cust-memory-01/1` candidate — зафиксированы, метрики оставлены по вердикту
-  судьи). Исторические аудиты Qwen (13/13) и gpt-oss-судьи (12/13) сохранены в
-  `artifacts/eval/manual_review.json` и истории git. Факт считается покрытым
-  строго: `judge`, при его отсутствии — `heuristic`. В eval p95 TTFT 28–32 с
-  из-за параллельного запуска 6 процессов и одного долгого ответа провайдера; для
-  эксплуатации использовать load-замеры (30/30 на 1/4/8 у обеих конфигураций).
+  против Qwen-агента, вызывается в том же чистом прогоне `make eval`; оценено
+  30/30 фактов eval, 22/22 custom, 20/20 holdout, ошибок 0, стоимость судьи 5.5 ₽
+  RUB (отдельно от агента). Ручной аудит 14 стратифицированных оценок — 12/14
+  (`artifacts/eval/manual_review_final.json`, оба расхождения — `cust-memory-01`
+  baseline — зафиксированы, метрики оставлены по вердикту судьи). Факт считается
+  покрытым строго: `judge`, при его отсутствии — `heuristic`. Открытый eval и
+  правки промпта до заморозки раскрыты в отчёте; новый holdout не использовался
+  для настройки. `cases_eval.jsonl` открыт; для строгого причинного вывода нужен
+  независимый скрытый holdout. В eval p95 TTFT высок из-за параллельного запуска
+  наборов; для эксплуатации использовать load-замеры (30/30 на 1/4/8).
 - Отмена не гарантирует остановку вычислений на стороне внешнего провайдера.
 
 ## Соответствие критериям
@@ -430,8 +403,8 @@ src/nimbusdesk/   api.py, agent.py, llm.py, rag.py, memory.py, tools.py,
                   proposals.py, domain_app.py, domain_store.py, tracing.py
 config/           baseline.yaml, candidate.yaml, lowstep.yaml, prompts/
 scripts/          seed.py, eval.py, compare.py, load.py, demo.py, doc_update.py, fault_retry_demo.py
-tests/            73 проверки: доступ, X-Namespace, RAG, память, подтверждения, бюджеты, SSE, fault-режимы, гоночные блокировки, целостность финальных артефактов, substantive-проверка, bootstrap-CI
-data/             выданные данные + cases_custom.jsonl
+tests/            88 проверок: доступ, X-Namespace, RAG, память, подтверждения, бюджеты, SSE, fault-режимы, гоночные блокировки, сценарно-извлекаемые проверки eval, целостность финальных артефактов, bootstrap-CI
+data/             выданные данные + cases_custom.jsonl, cases_holdout.jsonl, cases_memory.jsonl
 reports/          REPORT.md (заполнен по шаблону)
 artifacts/        результаты eval/load и demo_traces.json (генерируются)
 traces/           JSONL-трассы (генерируются)

@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-18T19:10:03.684839+00:00",
+  "generated_at": "2026-12-18T20:09:54.185738+00:00",
   "scenario": "restart_dialogue_persistence_postgres",
   "mode": "docker compose (Postgres 16.6 + Qdrant + real provider)",
-  "code_version": "cd4cd53",
-  "namespace": "restart-dialogue-1797620995",
-  "conversation_id": "conv_f7e0cf74ee9911c965d1bd15c687b83d",
-  "request_id": "req_d49f807076ad4e309f5259c3714b80a7",
+  "code_version": "b1adeac",
+  "namespace": "restart-dialogue-1797624588",
+  "conversation_id": "conv_1e1f8c67b59e18e4ff5097e17d55c4ee",
+  "request_id": "req_b69e3023f3ec452595415b8a9713a052",
   "chat_state": "completed",
   "restart_returncode": 0,
   "health_after": {
@@ -34,37 +34,37 @@
     {
       "role": "user",
       "content": "Какой у нас тариф?",
-      "request_id": "req_d49f807076ad4e309f5259c3714b80a7"
+      "request_id": "req_b69e3023f3ec452595415b8a9713a052"
     },
     {
       "role": "assistant",
-      "content": "Ваш тариф — Team.",
-      "request_id": "req_d49f807076ad4e309f5259c3714b80a7"
+      "content": "Ваш тариф — **Team**.\n\nОрганизация: Aurora (регион eu).\nИспользовано хранилища: 480 ГБ из 500 ГБ.",
+      "request_id": "req_b69e3023f3ec452595415b8a9713a052"
     }
   ],
   "messages_after": [
     {
       "role": "user",
       "content": "Какой у нас тариф?",
-      "request_id": "req_d49f807076ad4e309f5259c3714b80a7"
+      "request_id": "req_b69e3023f3ec452595415b8a9713a052"
     },
     {
       "role": "assistant",
-      "content": "Ваш тариф — Team.",
-      "request_id": "req_d49f807076ad4e309f5259c3714b80a7"
+      "content": "Ваш тариф — **Team**.\n\nОрганизация: Aurora (регион eu).\nИспользовано хранилища: 480 ГБ из 500 ГБ.",
+      "request_id": "req_b69e3023f3ec452595415b8a9713a052"
     }
   ],
   "request_state_after": {
-    "request_id": "req_d49f807076ad4e309f5259c3714b80a7",
-    "conversation_id": "conv_f7e0cf74ee9911c965d1bd15c687b83d",
+    "request_id": "req_b69e3023f3ec452595415b8a9713a052",
+    "conversation_id": "conv_1e1f8c67b59e18e4ff5097e17d55c4ee",
     "status": "completed",
-    "answer": "Ваш тариф — Team.",
+    "answer": "Ваш тариф — **Team**.\n\nОрганизация: Aurora (регион eu).\nИспользовано хранилища: 480 ГБ из 500 ГБ.",
     "error": null,
-    "first_token_ms": 4663.3580850002545,
-    "duration_ms": 4697.908085000563,
-    "input_tokens": 4604,
-    "output_tokens": 323,
-    "cost_rub": 1.1174346000000002,
+    "first_token_ms": 1843.973750999794,
+    "duration_ms": 2056.050791999951,
+    "input_tokens": 4644,
+    "output_tokens": 241,
+    "cost_rub": 1.0992078,
     "cost_currency": "RUB",
     "config_version": "baseline",
     "prompt_version": "2b97ec7e64ac"

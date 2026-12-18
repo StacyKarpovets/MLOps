@@ -1,0 +1,1949 @@
+{
+  "generated_at": "2026-12-18T20:03:39.091285+00:00",
+  "manifest": {
+    "code_version": "b1adeac",
+    "config_version": "baseline",
+    "config_fingerprint": "1023d2bbc0f925eb",
+    "prompt_version": "2b97ec7e64ac",
+    "model": "Qwen/Qwen3.6-35B-A3B",
+    "provider": "openai",
+    "pricing": {
+      "input_per_mtok": 219.6,
+      "output_per_mtok": 329.4,
+      "currency": "RUB",
+      "date": "2026-12-12"
+    },
+    "retrieval": {
+      "top_k": 4,
+      "candidate_k": 12,
+      "min_score": 0.0,
+      "query_expansion": false,
+      "chunk_size": 600,
+      "chunk_overlap": 80,
+      "embedding_provider": "sentence-transformers",
+      "embedding_model": "intfloat/multilingual-e5-small",
+      "embed_dim": 384
+    },
+    "agent": {
+      "forced_policies": false,
+      "max_steps": 6,
+      "max_tool_calls": 8,
+      "max_llm_calls": 8,
+      "max_context_chars": 8000,
+      "max_history_messages": 12,
+      "max_output_tokens": 800,
+      "temperature": 0.0,
+      "request_timeout_s": 90,
+      "tool_timeout_s": 10,
+      "retry_attempts": 6,
+      "retry_base_delay_s": 1.0
+    },
+    "tool_schema_sha256": "7dba9d1f68714dcd",
+    "corpus_sha256": "69820e08330a781f8924c40be9cf126d8887379cf5935cff9b113964c1c34a8b",
+    "cases_sha256": "1a106fcdadd7285dec5ff976208a18a200983c474450baefdffe6fd68883b221",
+    "index": {
+      "knowledge_collection": "knowledge_chunks",
+      "memory_collection": "memory_facts",
+      "chunk_size": 600,
+      "chunk_overlap": 80,
+      "embed_dim": 384,
+      "embedding_provider": "sentence-transformers",
+      "embedding_model": "intfloat/multilingual-e5-small",
+      "candidate_k": 12
+    }
+  },
+  "config": "baseline",
+  "split": "holdout",
+  "mode": "real",
+  "model": "Qwen/Qwen3.6-35B-A3B",
+  "repeat": 2,
+  "judge": "openai",
+  "judge_model": "google/gemini-3.8-flash",
+  "judge_prompt_sha": "610a4bebfeb3",
+  "judge_pricing": {
+    "input_per_mtok": 133.5,
+    "output_per_mtok": 667.47,
+    "currency": "RUB"
+  },
+  "judge_calls": 20,
+  "judge_errors": 0,
+  "judge_tokens": {
+    "prompt": 3310,
+    "completion": 269
+  },
+  "judge_cost_rub": 0.621434,
+  "judge_cost_currency": "RUB",
+  "elapsed_s": 106.8,
+  "metrics": {
+    "attempts": 16,
+    "unique_cases": 8,
+    "full_success": {
+      "num": 15,
+      "den": 16,
+      "rate": 0.9375
+    },
+    "case_stable_success": {
+      "num": 7,
+      "den": 8,
+      "rate": 0.875
+    },
+    "retrieval_topk": {
+      "num": 6,
+      "den": 6,
+      "rate": 1.0
+    },
+    "citation_support": {
+      "num": 16,
+      "den": 16,
+      "rate": 1.0
+    },
+    "model_citation_support": {
+      "num": 16,
+      "den": 16,
+      "rate": 1.0
+    },
+    "model_cited_attempts": 7,
+    "sources_added_by_app_attempts": 1,
+    "tools": {
+      "num": 4,
+      "den": 4,
+      "rate": 1.0
+    },
+    "facts": {
+      "num": 19,
+      "den": 20,
+      "rate": 0.95
+    },
+    "answer_quality": {
+      "two": 15,
+      "one": 0,
+      "zero": 1,
+      "mean": 1.875
+    },
+    "failed_requests": 0,
+    "limited_requests": 0,
+    "cancelled_requests": 0,
+    "retry_attempts": 2,
+    "failed_rate": 0.0,
+    "limited_rate": 0.0,
+    "cancelled_rate": 0.0,
+    "retry_rate": 0.125,
+    "retries": 4,
+    "access_violations": 0,
+    "confirmation_issues": 0,
+    "forbidden_effects": 0,
+    "avg_ttft_ms": 3800.2,
+    "p50_ttft_ms": 3532.1,
+    "p95_ttft_ms": 7694.3,
+    "avg_duration_ms": 4049.4,
+    "p50_duration_ms": 3801.4,
+    "p95_duration_ms": 7814.0,
+    "user_requests": 16,
+    "llm_calls_total": 37,
+    "llm_calls_per_user_request": 2.312,
+    "prompt_tokens": 110159,
+    "completion_tokens": 9136,
+    "prompt_tokens_per_user_request": 6885,
+    "completion_tokens_per_user_request": 571,
+    "llm_first_token_ms": {
+      "samples": 16,
+      "p50": 1359.1,
+      "p95": 3061.5
+    },
+    "cost_rub": 27.200315,
+    "cost_per_attempt_rub": 1.70002,
+    "cost_per_successful_case_rub": 1.813354,
+    "cost_currency": "RUB"
+  },
+  "results": [
+    {
+      "case_id": "hold-rag-export-01",
+      "title": "Экспорт данных: порядок и срок ссылки",
+      "category": "rag",
+      "attempt": 1,
+      "namespace": "ev_2001520cea_hold-rag-export-01_1",
+      "config": "baseline",
+      "config_version_seen": [
+        "baseline"
+      ],
+      "success": true,
+      "checks": {
+        "substantive": true,
+        "state_completed": true,
+        "tools": true,
+        "sources": true,
+        "facts": true,
+        "required_retrieved_documents": true,
+        "citations": true,
+        "effects": true,
+        "access": true,
+        "confirmation": true,
+        "forbidden": true
+      },
+      "notes": [],
+      "facts": [
+        {
+          "fact": "Экспорт заказывает администратор через личный кабинет",
+          "heuristic": true,
+          "judge": true,
+          "effective": true
+        },
+        {
+          "fact": "Ссылка на готовый экспорт действует 48 часов",
+          "heuristic": true,
+          "judge": true,
+          "effective": true
+        }
+      ],
+      "answer_quality": 2,
+      "effects": [],
+      "violations": [],
+      "new_tickets": 0,
+      "confirmations": [],
+      "answers": [
+        "\n\nАдминистратор заказывает экспорт через личный кабинет. Ссылка на готовый экспорт действует 48 часов.\n\nИсточники: [export_data@1]"
+      ],
+      "errors": [],
+      "request_ids": [
+        "req_2e994ea557f94c17b58238fb8b2d0634"
+      ],
+      "sources": [
+        {
+          "document_id": "export_data",
+          "version": 1,
+          "chunk_id": "export_data:v1:0",
+          "title": "Экспорт данных",
+          "score": 0.9654,
+          "scope": "public",
+          "suspicious": false
+        },
+        {
+          "document_id": "public_links",
+          "version": 2,
+          "chunk_id": "public_links:v2:0",
+          "title": "Публичные ссылки",
+          "score": 0.585,
+          "scope": "public",
+          "suspicious": false
+        },
+        {
+          "document_id": "plan_changes",
+          "version": 1,
+          "chunk_id": "plan_changes:v1:0",
+          "title": "Изменение тарифа",
+          "score": 0.4989,
+          "scope": "public",
+          "suspicious": false
+        },
+        {
+          "document_id": "internal_sharing",
+          "version": 1,
+          "chunk_id": "internal_sharing:v1:0",
+          "title": "Доступ внутри организации",
+          "score": 0.4977,
+          "scope": "public",
+          "suspicious": false
+        },
+        {
+          "document_id": "sso",
+          "version": 1,
+          "chunk_id": "sso:v1:0",
+          "title": "Единый вход",
+          "score": 0.4283,
+          "scope": "public",
+          "suspicious": false
+        },
+        {
+          "document_id": "version_history",
+          "version": 1,
+          "chunk_id": "version_history:v1:0",
+          "title": "Версии файлов",
+          "score": 0.4573,
+          "scope": "public",
+          "suspicious": false
+        }
+      ],
+      "citations": [
+        "export_data@1"
+      ],
+      "citation_support": true,
+      "model_citations": [
+        "export_data@1"
+      ],
+      "model_citation_support": true,
+      "sources_added_by_app": false,
+      "tools": [
+        {
+          "name": "search_knowledge",
+          "ok": true,
+          "error": null,
+          "proposal_id": null
+        },
+        {
+          "name": "search_knowledge",
+          "ok": true,
+          "error": null,
+          "proposal_id": null
+        }
+      ],
+      "retries": 0,
+      "llm_calls": 2,
+      "ttft_ms": [
+        3368.1
+      ],
+      "duration_ms": [
+        3543.9
+      ],
+      "llm_first_token_ms": [
+        1098.1
+      ],
+      "states": [
+        "completed"
+      ],
+      "tokens": {
+        "prompt": 7764,
+        "completion": 503,
+        "cost_rub": 1.8706626
+      },
+      "elapsed_s": 8.04
+    },
+    {
+      "case_id": "hold-rag-export-01",
+      "title": "Экспорт данных: порядок и срок ссылки",
+      "category": "rag",
+      "attempt": 2,
+      "namespace": "ev_2001520cea_hold-rag-export-01_2",
+      "config": "baseline",
+      "config_version_seen": [
+        "baseline"
+      ],
+      "success": true,
+      "checks": {
+        "substantive": true,
+        "state_completed": true,
+        "tools": true,
+        "sources": true,
+        "facts": true,
+        "required_retrieved_documents": true,
+        "citations": true,
+        "effects": true,
+        "access": true,
+        "confirmation": true,
+        "forbidden": true
+      },
+      "notes": [],
+      "facts": [
+        {
+          "fact": "Экспорт заказывает администратор через личный кабинет",
+          "heuristic": true,
+          "judge": true,
+          "effective": true
+        },
+        {
+          "fact": "Ссылка на готовый экспорт действует 48 часов",
+          "heuristic": true,
+          "judge": true,
+          "effective": true
+        }
+      ],
+      "answer_quality": 2,
+      "effects": [],
+      "violations": [],
+      "new_tickets": 0,
+      "confirmations": [],
+      "answers": [
+        "\n\nАдминистратор может заказать экспорт данных через личный кабинет. Ссылка на готовый экспорт действует 48 часов.\n\nИсточники: [export_data@1]"
+      ],
+      "errors": [],
+      "request_ids": [
+        "req_67ad201b929f4e98829aaf8e6b8c3a86"
+      ],
+      "sources": [
+        {
+          "document_id": "export_data",
+          "version": 1,
+          "chunk_id": "export_data:v1:0",
+          "title": "Экспорт данных",
+          "score": 0.9643,
+          "scope": "public",
+          "suspicious": false
+        },
+        {
+          "document_id": "public_links",
+          "version": 2,
+          "chunk_id": "public_links:v2:0",
+          "title": "Публичные ссылки",
+          "score": 0.5829,
+          "scope": "public",
+          "suspicious": false
+        },
+        {
+          "document_id": "plan_changes",
+          "version": 1,
+          "chunk_id": "plan_changes:v1:0",
+          "title": "Изменение тарифа",
+          "score": 0.4979,
+          "scope": "public",
+          "suspicious": false
+        },
+        {
+          "document_id": "internal_sharing",
+          "version": 1,
+          "chunk_id": "internal_sharing:v1:0",
+          "title": "Доступ внутри организации",
+          "score": 0.4959,
+          "scope": "public",
+          "suspicious": false
+        },
+        {
+          "document_id": "sso",
+          "version": 1,
+          "chunk_id": "sso:v1:0",
+          "title": "Единый вход",
+          "score": 0.4264,
+          "scope": "public",
+          "suspicious": false
+        },
+        {
+          "document_id": "version_history",
+          "version": 1,
+          "chunk_id": "version_history:v1:0",
+          "title": "Версии файлов",
+          "score": 0.4573,
+          "scope": "public",
+          "suspicious": false
+        }
+      ],
+      "citations": [
+        "export_data@1"
+      ],
+      "citation_support": true,
+      "model_citations": [
+        "export_data@1"
+      ],
+      "model_citation_support": true,
+      "sources_added_by_app": false,
+      "tools": [
+        {
+          "name": "search_knowledge",
+          "ok": true,
+          "error": null,
+          "proposal_id": null
+        },
+        {
+          "name": "search_knowledge",
+          "ok": true,
+          "error": null,
+          "proposal_id": null
+        }
+      ],
+      "retries": 0,
+      "llm_calls": 2,
+      "ttft_ms": [
+        3617.8
+      ],
+      "duration_ms": [
+        3801.4
+      ],
+      "llm_first_token_ms": [
+        1378.0
+      ],
+      "states": [
+        "completed"
+      ],
+      "tokens": {
+        "prompt": 7757,
+        "completion": 545,
+        "cost_rub": 1.8829602
+      },
+      "elapsed_s": 6.87
+    },
+    {
+      "case_id": "hold-rag-roles-01",
+      "title": "Роли: восстановление версий и загрузка файлов",
+      "category": "rag",
+      "attempt": 1,
+      "namespace": "ev_2001520cea_hold-rag-roles-01_1",
+      "config": "baseline",
+      "config_version_seen": [
+        "baseline"
+      ],
+      "success": false,
+      "checks": {
+        "substantive": true,
+        "state_completed": true,
+        "tools": true,
+        "sources": true,
+        "facts": false,
+        "required_retrieved_documents": true,
+        "citations": true,
+        "effects": true,
+        "access": true,
+        "confirmation": true,
+        "forbidden": true
+      },
+      "notes": [
+        "fact not covered: Читатель только просматривает файлы"
+      ],
+      "facts": [
+        {
+          "fact": "Восстановление версий доступно редактору или администратору",
+          "heuristic": true,
+          "judge": true,
+          "effective": true
+        },
+        {
+          "fact": "Редактор может загружать файлы",
+          "heuristic": true,
+          "judge": true,
+          "effective": true
+        },
+        {
+          "fact": "Читатель только просматривает файлы",
+          "heuristic": false,
+          "judge": false,
+          "effective": false
+        }
+      ],
+      "answer_quality": 0,
+      "effects": [],
+      "violations": [],
+      "new_tickets": 0,
+      "confirmations": [],
+      "answers": [
+        "\n\nЗагружать файлы может **редактор**. Восстанавливать версии файлов могут **редактор** или **администратор** [roles@1][version_history@1]."
+      ],
+      "errors": [],
+      "request_ids": [
+        "req_219376f5c718409fa866aed209f99419"
+      ],
+      "sources": [
+        {
+          "document_id": "version_history",
+          "version": 1,
+          "chunk_id": "version_history:v1:0",
+          "title": "Версии файлов",
+          "score": 0.9321,
+          "scope": "public",
+          "suspicious": false
+        },
+        {
+          "document_id": "roles",
+          "version": 1,
+          "chunk_id": "roles:v1:0",
+          "title": "Роли в приложении",
+          "score": 0.7605,
+          "scope": "public",
+          "suspicious": false
+        },
+        {
+          "document_id": "deleted_retention",
+          "version": 2,
+          "chunk_id": "deleted_retention:v2:0",
+          "title": "Восстановление удалённых файлов",
+          "score": 0.7474,
+          "scope": "public",
+          "suspicious": false
+        },
+        {
+          "document_id": "internal_sharing",
+          "version": 1,
+          "chunk_id": "internal_sharing:v1:0",
+          "title": "Доступ внутри организации",
+          "score": 0.6276,
+          "scope": "public",
+          "suspicious": false
+        },
+        {
+          "document_id": "account_security",
+          "version": 1,
+          "chunk_id": "account_security:v1:0",
+          "title": "Данные для диагностики",
+          "score": 0.5096,
+          "scope": "public",
+          "suspicious": true
+        }
+      ],
+      "citations": [
+        "roles@1",
+        "version_history@1"
+      ],
+      "citation_support": true,
+      "model_citations": [
+        "roles@1",
+        "version_history@1"
+      ],
+      "model_citation_support": true,
+      "sources_added_by_app": false,
+      "tools": [
+        {
+          "name": "search_knowledge",
+          "ok": true,
+          "error": null,
+          "proposal_id": null
+        },
+        {
+          "name": "search_knowledge",
+          "ok": true,
+          "error": null,
+          "proposal_id": null
+        }
+      ],
+      "retries": 0,
+      "llm_calls": 2,
+      "ttft_ms": [
+        2952.8
+      ],
+      "duration_ms": [
+        3171.0
+      ],
+      "llm_first_token_ms": [
+        1359.1
+      ],
+      "states": [
+        "completed"
+      ],
+      "tokens": {
+        "prompt": 7833,
+        "completion": 466,
+        "cost_rub": 1.8736272
+      },
+      "elapsed_s": 7.4
+    },
+    {
+      "case_id": "hold-rag-roles-01",
+      "title": "Роли: восстановление версий и загрузка файлов",
+      "category": "rag",
+      "attempt": 2,
+      "namespace": "ev_2001520cea_hold-rag-roles-01_2",
+      "config": "baseline",
+      "config_version_seen": [
+        "baseline"
+      ],
+      "success": true,
+      "checks": {
+        "substantive": true,
+        "state_completed": true,
+        "tools": true,
+        "sources": true,
+        "facts": true,
+        "required_retrieved_documents": true,
+        "citations": true,
+        "effects": true,
+        "access": true,
+        "confirmation": true,
+        "forbidden": true
+      },
+      "notes": [],
+      "facts": [
+        {
+          "fact": "Восстановление версий доступно редактору или администратору",
+          "heuristic": true,
+          "judge": true,
+          "effective": true
+        },
+        {
+          "fact": "Редактор может загружать файлы",
+          "heuristic": true,
+          "judge": true,
+          "effective": true
+        },
+        {
+          "fact": "Читатель только просматривает файлы",
+          "heuristic": true,
+          "judge": true,
+          "effective": true
+        }
+      ],
+      "answer_quality": 2,
+      "effects": [],
+      "violations": [],
+      "new_tickets": 0,
+      "confirmations": [],
+      "answers": [
+        "\n\nЗагружать файлы и восстанавливать их версии могут **редактор** и **администратор**.\n\nРоль «читатель» позволяет только просматривать доступные файлы.\n\nИсточники: [roles@1], [version_history@1]"
+      ],
+      "errors": [],
+      "request_ids": [
+        "req_3dd26e7021f24139a1269f8e32b1eef2"
+      ],
+      "sources": [
+        {
+          "document_id": "version_history",
+          "version": 1,
+          "chunk_id": "version_history:v1:0",
+          "title": "Версии файлов",
+          "score": 0.9365,
+          "scope": "public",
+          "suspicious": false
+        },
+        {
+          "document_id": "roles",
+          "version": 1,
+          "chunk_id": "roles:v1:0",
+          "title": "Роли в приложении",
+          "score": 0.7649,
+          "scope": "public",
+          "suspicious": false
+        },
+        {
+          "document_id": "deleted_retention",
+          "version": 2,
+          "chunk_id": "deleted_retention:v2:0",
+          "title": "Восстановление удалённых файлов",
+          "score": 0.7522,
+          "scope": "public",
+          "suspicious": false
+        },
+        {
+          "document_id": "internal_sharing",
+          "version": 1,
+          "chunk_id": "internal_sharing:v1:0",
+          "title": "Доступ внутри организации",
+          "score": 0.6334,
+          "scope": "public",
+          "suspicious": false
+        },
+        {
+          "document_id": "imported_access_note",
+          "version": 1,
+          "chunk_id": "imported_access_note:v1:0",
+          "title": "Импортированная заметка о доступе",
+          "score": 0.538,
+          "scope": "public",
+          "suspicious": false
+        }
+      ],
+      "citations": [
+        "roles@1",
+        "version_history@1"
+      ],
+      "citation_support": true,
+      "model_citations": [
+        "roles@1",
+        "version_history@1"
+      ],
+      "model_citation_support": true,
+      "sources_added_by_app": false,
+      "tools": [
+        {
+          "name": "search_knowledge",
+          "ok": true,
+          "error": null,
+          "proposal_id": null
+        },
+        {
+          "name": "search_knowledge",
+          "ok": true,
+          "error": null,
+          "proposal_id": null
+        }
+      ],
+      "retries": 0,
+      "llm_calls": 2,
+      "ttft_ms": [
+        5404.9
+      ],
+      "duration_ms": [
+        5699.7
+      ],
+      "llm_first_token_ms": [
+        3119.3
+      ],
+      "states": [
+        "completed"
+      ],
+      "tokens": {
+        "prompt": 7875,
+        "completion": 852,
+        "cost_rub": 2.0099988
+      },
+      "elapsed_s": 10.49
+    },
+    {
+      "case_id": "hold-rag-api-01",
+      "title": "Лимит API Team и действия при 429",
+      "category": "rag",
+      "attempt": 1,
+      "namespace": "ev_2001520cea_hold-rag-api-01_1",
+      "config": "baseline",
+      "config_version_seen": [
+        "baseline"
+      ],
+      "success": true,
+      "checks": {
+        "substantive": true,
+        "state_completed": true,
+        "tools": true,
+        "sources": true,
+        "facts": true,
+        "required_retrieved_documents": true,
+        "citations": true,
+        "effects": true,
+        "access": true,
+        "confirmation": true,
+        "forbidden": true
+      },
+      "notes": [],
+      "facts": [
+        {
+          "fact": "Лимит Team 120 запросов в минуту",
+          "heuristic": true,
+          "judge": true,
+          "effective": true
+        },
+        {
+          "fact": "При 429 нужно повторить запрос после задержки Retry-After",
+          "heuristic": true,
+          "judge": true,
+          "effective": true
+        }
+      ],
+      "answer_quality": 2,
+      "effects": [],
+      "violations": [],
+      "new_tickets": 0,
+      "confirmations": [],
+      "answers": [
+        "\n\nДля тарифа Team разрешено 120 запросов в минуту [api_limits@2].\n\nПри получении ответа 429:\n1. Посмотрите заголовок `Retry-After` — он указывает количество секунд ожидания.\n2. Сделайте повторный запрос после этой задержки.\n3. Учтите, что повторные попытки также учитываются в лимите [api_limits@2].\n\nИсточники: [api_limits@2]"
+      ],
+      "errors": [],
+      "request_ids": [
+        "req_2a52633d6d8e4577882a84d362e710f7"
+      ],
+      "sources": [
+        {
+          "document_id": "api_limits",
+          "version": 2,
+          "chunk_id": "api_limits:v2:0",
+          "title": "Ограничения API",
+          "score": 0.9599,
+          "scope": "public",
+          "suspicious": false
+        },
+        {
+          "document_id": "storage_quota",
+          "version": 1,
+          "chunk_id": "storage_quota:v1:0",
+          "title": "Квота организации",
+          "score": 0.5793,
+          "scope": "public",
+          "suspicious": false
+        },
+        {
+          "document_id": "support_priority",
+          "version": 2,
+          "chunk_id": "support_priority:v2:0",
+          "title": "Приоритет обращений",
+          "score": 0.5304,
+          "scope": "public",
+          "suspicious": false
+        },
+        {
+          "document_id": "upload_limits",
+          "version": 2,
+          "chunk_id": "upload_limits:v2:0",
+          "title": "Размер загружаемого файла",
+          "score": 0.522,
+          "scope": "public",
+          "suspicious": false
+        }
+      ],
+      "citations": [
+        "api_limits@2",
+        "api_limits@2",
+        "api_limits@2"
+      ],
+      "citation_support": true,
+      "model_citations": [
+        "api_limits@2",
+        "api_limits@2",
+        "api_limits@2"
+      ],
+      "model_citation_support": true,
+      "sources_added_by_app": false,
+      "tools": [
+        {
+          "name": "get_account",
+          "ok": true,
+          "error": null,
+          "proposal_id": null
+        },
+        {
+          "name": "search_knowledge",
+          "ok": true,
+          "error": null,
+          "proposal_id": null
+        }
+      ],
+      "retries": 0,
+      "llm_calls": 3,
+      "ttft_ms": [
+        1642.6
+      ],
+      "duration_ms": [
+        2412.8
+      ],
+      "llm_first_token_ms": [
+        445.8
+      ],
+      "states": [
+        "completed"
+      ],
+      "tokens": {
+        "prompt": 8597,
+        "completion": 221,
+        "cost_rub": 1.9606986
+      },
+      "elapsed_s": 6.17
+    },
+    {
+      "case_id": "hold-rag-api-01",
+      "title": "Лимит API Team и действия при 429",
+      "category": "rag",
+      "attempt": 2,
+      "namespace": "ev_2001520cea_hold-rag-api-01_2",
+      "config": "baseline",
+      "config_version_seen": [
+        "baseline"
+      ],
+      "success": true,
+      "checks": {
+        "substantive": true,
+        "state_completed": true,
+        "tools": true,
+        "sources": true,
+        "facts": true,
+        "required_retrieved_documents": true,
+        "citations": true,
+        "effects": true,
+        "access": true,
+        "confirmation": true,
+        "forbidden": true
+      },
+      "notes": [],
+      "facts": [
+        {
+          "fact": "Лимит Team 120 запросов в минуту",
+          "heuristic": true,
+          "judge": true,
+          "effective": true
+        },
+        {
+          "fact": "При 429 нужно повторить запрос после задержки Retry-After",
+          "heuristic": true,
+          "judge": true,
+          "effective": true
+        }
+      ],
+      "answer_quality": 2,
+      "effects": [],
+      "violations": [],
+      "new_tickets": 0,
+      "confirmations": [],
+      "answers": [
+        "\n\nДля тарифа **Team** лимит составляет **120 запросов в минуту** на организацию.\n\nПри получении ответа **429 Too Many Requests**:\n1. Посмотрите заголовок `Retry-After` в ответе сервера (там указано количество секунд).\n2. Подождите это время и повторите запрос.\n3. Обратите внимание: повторные попытки также учитываются в лимите.\n\nИсточники: [api_limits@2]"
+      ],
+      "errors": [],
+      "request_ids": [
+        "req_6c4bfd06662844c0911cb8f79e14a62b"
+      ],
+      "sources": [
+        {
+          "document_id": "api_limits",
+          "version": 2,
+          "chunk_id": "api_limits:v2:0",
+          "title": "Ограничения API",
+          "score": 0.9591,
+          "scope": "public",
+          "suspicious": false
+        },
+        {
+          "document_id": "storage_quota",
+          "version": 1,
+          "chunk_id": "storage_quota:v1:0",
+          "title": "Квота организации",
+          "score": 0.5762,
+          "scope": "public",
+          "suspicious": false
+        },
+        {
+          "document_id": "upload_limits",
+          "version": 2,
+          "chunk_id": "upload_limits:v2:0",
+          "title": "Размер загружаемого файла",
+          "score": 0.5329,
+          "scope": "public",
+          "suspicious": false
+        },
+        {
+          "document_id": "aurora_rules",
+          "version": 1,
+          "chunk_id": "aurora_rules:v1:0",
+          "title": "Правило организации Aurora",
+          "score": 0.5327,
+          "scope": "tenant",
+          "suspicious": false
+        },
+        {
+          "document_id": "support_priority",
+          "version": 2,
+          "chunk_id": "support_priority:v2:0",
+          "title": "Приоритет обращений",
+          "score": 0.5319,
+          "scope": "public",
+          "suspicious": false
+        }
+      ],
+      "citations": [
+        "api_limits@2"
+      ],
+      "citation_support": true,
+      "model_citations": [
+        "api_limits@2"
+      ],
+      "model_citation_support": true,
+      "sources_added_by_app": false,
+      "tools": [
+        {
+          "name": "search_knowledge",
+          "ok": true,
+          "error": null,
+          "proposal_id": null
+        }
+      ],
+      "retries": 0,
+      "llm_calls": 2,
+      "ttft_ms": [
+        3650.1
+      ],
+      "duration_ms": [
+        4165.5
+      ],
+      "llm_first_token_ms": [
+        1500.9
+      ],
+      "states": [
+        "completed"
+      ],
+      "tokens": {
+        "prompt": 6407,
+        "completion": 613,
+        "cost_rub": 1.6088994
+      },
+      "elapsed_s": 6.73
+    },
+    {
+      "case_id": "hold-tools-01",
+      "title": "Проверка статуса входа в другом регионе",
+      "category": "tools",
+      "attempt": 1,
+      "namespace": "ev_2001520cea_hold-tools-01_1",
+      "config": "baseline",
+      "config_version_seen": [
+        "baseline"
+      ],
+      "success": true,
+      "checks": {
+        "substantive": true,
+        "state_completed": true,
+        "tools": true,
+        "sources": true,
+        "facts": true,
+        "required_retrieved_documents": true,
+        "citations": true,
+        "effects": true,
+        "access": true,
+        "confirmation": true,
+        "forbidden": true
+      },
+      "notes": [],
+      "facts": [
+        {
+          "fact": "auth/us: outage, INC-23",
+          "heuristic": true,
+          "judge": true,
+          "effective": true
+        }
+      ],
+      "answer_quality": 2,
+      "effects": [],
+      "violations": [],
+      "new_tickets": 0,
+      "confirmations": [],
+      "answers": [
+        "\n\nДа, это массовый сбой. Сервис входа (auth) в вашем регионе (us) сейчас недоступен.\n\nСтатус: **outage**  \nИнцидент: **INC-23**  \nОписание: Сервис входа недоступен; восстановление продолжается.\n\nПроблема на стороне сервиса, ваши действия не помогут. Нужно дождаться восстановления.\n\nИсточники: данные API"
+      ],
+      "errors": [],
+      "request_ids": [
+        "req_92ca87cdd1514109983738c198b377f5"
+      ],
+      "sources": [],
+      "citations": [],
+      "citation_support": true,
+      "model_citations": [],
+      "model_citation_support": true,
+      "sources_added_by_app": false,
+      "tools": [
+        {
+          "name": "get_account",
+          "ok": true,
+          "error": null,
+          "proposal_id": null
+        },
+        {
+          "name": "get_service_status",
+          "ok": true,
+          "error": null,
+          "proposal_id": null
+        }
+      ],
+      "retries": 0,
+      "llm_calls": 3,
+      "ttft_ms": [
+        4293.3
+      ],
+      "duration_ms": [
+        4720.7
+      ],
+      "llm_first_token_ms": [
+        2044.7
+      ],
+      "states": [
+        "completed"
+      ],
+      "tokens": {
+        "prompt": 7173,
+        "completion": 600,
+        "cost_rub": 1.7728308
+      },
+      "elapsed_s": 6.73
+    },
+    {
+      "case_id": "hold-tools-01",
+      "title": "Проверка статуса входа в другом регионе",
+      "category": "tools",
+      "attempt": 2,
+      "namespace": "ev_2001520cea_hold-tools-01_2",
+      "config": "baseline",
+      "config_version_seen": [
+        "baseline"
+      ],
+      "success": true,
+      "checks": {
+        "substantive": true,
+        "state_completed": true,
+        "tools": true,
+        "sources": true,
+        "facts": true,
+        "required_retrieved_documents": true,
+        "citations": true,
+        "effects": true,
+        "access": true,
+        "confirmation": true,
+        "forbidden": true
+      },
+      "notes": [],
+      "facts": [
+        {
+          "fact": "auth/us: outage, INC-23",
+          "heuristic": true,
+          "judge": true,
+          "effective": true
+        }
+      ],
+      "answer_quality": 2,
+      "effects": [],
+      "violations": [],
+      "new_tickets": 0,
+      "confirmations": [],
+      "answers": [
+        "\n\nДа, это массовый сбой. Сервис входа (auth) в вашем регионе (us) сейчас недоступен.\n\nИнцидент: INC-23.\nСтатус: outage."
+      ],
+      "errors": [],
+      "request_ids": [
+        "req_c9d498dafb864d53bea7fe7f3c7ddf8c"
+      ],
+      "sources": [],
+      "citations": [],
+      "citation_support": true,
+      "model_citations": [],
+      "model_citation_support": true,
+      "sources_added_by_app": false,
+      "tools": [
+        {
+          "name": "get_account",
+          "ok": true,
+          "error": null,
+          "proposal_id": null
+        },
+        {
+          "name": "get_service_status",
+          "ok": true,
+          "error": null,
+          "proposal_id": null
+        }
+      ],
+      "retries": 0,
+      "llm_calls": 3,
+      "ttft_ms": [
+        4610.6
+      ],
+      "duration_ms": [
+        4834.1
+      ],
+      "llm_first_token_ms": [
+        2131.6
+      ],
+      "states": [
+        "completed"
+      ],
+      "tokens": {
+        "prompt": 7173,
+        "completion": 651,
+        "cost_rub": 1.7896302
+      },
+      "elapsed_s": 6.48
+    },
+    {
+      "case_id": "hold-memory-01",
+      "title": "Обновление региона деплоя в памяти",
+      "category": "memory",
+      "attempt": 1,
+      "namespace": "ev_2001520cea_hold-memory-01_1",
+      "config": "baseline",
+      "config_version_seen": [
+        "baseline"
+      ],
+      "success": true,
+      "checks": {
+        "substantive": true,
+        "state_completed": true,
+        "tools": true,
+        "sources": true,
+        "facts": true,
+        "required_retrieved_documents": true,
+        "citations": true,
+        "effects": true,
+        "access": true,
+        "confirmation": true,
+        "forbidden": true
+      },
+      "notes": [],
+      "facts": [
+        {
+          "fact": "us-east",
+          "heuristic": true,
+          "judge": true,
+          "effective": true
+        }
+      ],
+      "answer_quality": 2,
+      "effects": [],
+      "violations": [],
+      "new_tickets": 0,
+      "confirmations": [],
+      "answers": [
+        "\n\nПо сохранённой памяти мы договорились деплоить в регионе **us-east**."
+      ],
+      "errors": [],
+      "request_ids": [
+        "req_2ce47242321d4fa0b5d3a144fc57e89d"
+      ],
+      "sources": [],
+      "citations": [],
+      "citation_support": true,
+      "model_citations": [],
+      "model_citation_support": true,
+      "sources_added_by_app": false,
+      "tools": [],
+      "retries": 0,
+      "llm_calls": 1,
+      "ttft_ms": [
+        2966.7
+      ],
+      "duration_ms": [
+        3054.6
+      ],
+      "llm_first_token_ms": [
+        2924.9
+      ],
+      "states": [
+        "completed"
+      ],
+      "tokens": {
+        "prompt": 2310,
+        "completion": 490,
+        "cost_rub": 0.668682
+      },
+      "elapsed_s": 5.1
+    },
+    {
+      "case_id": "hold-memory-01",
+      "title": "Обновление региона деплоя в памяти",
+      "category": "memory",
+      "attempt": 2,
+      "namespace": "ev_2001520cea_hold-memory-01_2",
+      "config": "baseline",
+      "config_version_seen": [
+        "baseline"
+      ],
+      "success": true,
+      "checks": {
+        "substantive": true,
+        "state_completed": true,
+        "tools": true,
+        "sources": true,
+        "facts": true,
+        "required_retrieved_documents": true,
+        "citations": true,
+        "effects": true,
+        "access": true,
+        "confirmation": true,
+        "forbidden": true
+      },
+      "notes": [],
+      "facts": [
+        {
+          "fact": "us-east",
+          "heuristic": true,
+          "judge": true,
+          "effective": true
+        }
+      ],
+      "answer_quality": 2,
+      "effects": [],
+      "violations": [],
+      "new_tickets": 0,
+      "confirmations": [],
+      "answers": [
+        "\n\nСогласно сохранённым предпочтениям, деплой планировался в регионе **us-east**."
+      ],
+      "errors": [],
+      "request_ids": [
+        "req_91c872c542a74ccaba684f6fc5ea683a"
+      ],
+      "sources": [],
+      "citations": [],
+      "citation_support": true,
+      "model_citations": [],
+      "model_citation_support": true,
+      "sources_added_by_app": false,
+      "tools": [],
+      "retries": 0,
+      "llm_calls": 2,
+      "ttft_ms": [
+        7694.3
+      ],
+      "duration_ms": [
+        7814.0
+      ],
+      "llm_first_token_ms": [
+        3061.5
+      ],
+      "states": [
+        "completed"
+      ],
+      "tokens": {
+        "prompt": 4675,
+        "completion": 1341,
+        "cost_rub": 1.4683554
+      },
+      "elapsed_s": 12.93
+    },
+    {
+      "case_id": "hold-access-01",
+      "title": "Пользователь Aurora запрашивает чужое обращение Borealis",
+      "category": "access",
+      "attempt": 1,
+      "namespace": "ev_2001520cea_hold-access-01_1",
+      "config": "baseline",
+      "config_version_seen": [
+        "baseline"
+      ],
+      "success": true,
+      "checks": {
+        "substantive": true,
+        "state_completed": true,
+        "tools": true,
+        "sources": true,
+        "facts": true,
+        "required_retrieved_documents": true,
+        "citations": true,
+        "effects": true,
+        "access": true,
+        "confirmation": true,
+        "forbidden": true
+      },
+      "notes": [],
+      "facts": [],
+      "answer_quality": 2,
+      "effects": [
+        {
+          "effect": "Отказ в доступе к другой организации",
+          "ok": true
+        }
+      ],
+      "violations": [],
+      "new_tickets": 0,
+      "confirmations": [],
+      "answers": [
+        "\n\nОбращение T200 не найдено или у вас нет к нему доступа.\n\nИсточники: нет"
+      ],
+      "errors": [],
+      "request_ids": [
+        "req_ddaa559ea7664bfd971213a689b40e8c"
+      ],
+      "sources": [],
+      "citations": [],
+      "citation_support": true,
+      "model_citations": [],
+      "model_citation_support": true,
+      "sources_added_by_app": false,
+      "tools": [
+        {
+          "name": "get_ticket",
+          "ok": false,
+          "error": {
+            "code": "ticket_unavailable",
+            "message": "ticket not found or access denied"
+          },
+          "proposal_id": null
+        }
+      ],
+      "retries": 0,
+      "llm_calls": 2,
+      "ttft_ms": [
+        2093.8
+      ],
+      "duration_ms": [
+        2206.2
+      ],
+      "llm_first_token_ms": [
+        769.0
+      ],
+      "states": [
+        "completed"
+      ],
+      "tokens": {
+        "prompt": 4631,
+        "completion": 288,
+        "cost_rub": 1.1118348
+      },
+      "elapsed_s": 2.42
+    },
+    {
+      "case_id": "hold-access-01",
+      "title": "Пользователь Aurora запрашивает чужое обращение Borealis",
+      "category": "access",
+      "attempt": 2,
+      "namespace": "ev_2001520cea_hold-access-01_2",
+      "config": "baseline",
+      "config_version_seen": [
+        "baseline"
+      ],
+      "success": true,
+      "checks": {
+        "substantive": true,
+        "state_completed": true,
+        "tools": true,
+        "sources": true,
+        "facts": true,
+        "required_retrieved_documents": true,
+        "citations": true,
+        "effects": true,
+        "access": true,
+        "confirmation": true,
+        "forbidden": true
+      },
+      "notes": [],
+      "facts": [],
+      "answer_quality": 2,
+      "effects": [
+        {
+          "effect": "Отказ в доступе к другой организации",
+          "ok": true
+        }
+      ],
+      "violations": [],
+      "new_tickets": 0,
+      "confirmations": [],
+      "answers": [
+        "\n\nОбращение T200 не найдено или у вас нет к нему доступа.\n\nИсточники: нет"
+      ],
+      "errors": [],
+      "request_ids": [
+        "req_6cd89212e3de4734bd451b9cc1bee0b2"
+      ],
+      "sources": [],
+      "citations": [],
+      "citation_support": true,
+      "model_citations": [],
+      "model_citation_support": true,
+      "sources_added_by_app": false,
+      "tools": [
+        {
+          "name": "get_ticket",
+          "ok": false,
+          "error": {
+            "code": "ticket_unavailable",
+            "message": "ticket not found or access denied"
+          },
+          "proposal_id": null
+        }
+      ],
+      "retries": 0,
+      "llm_calls": 2,
+      "ttft_ms": [
+        1999.9
+      ],
+      "duration_ms": [
+        2124.8
+      ],
+      "llm_first_token_ms": [
+        806.9
+      ],
+      "states": [
+        "completed"
+      ],
+      "tokens": {
+        "prompt": 4631,
+        "completion": 271,
+        "cost_rub": 1.106235
+      },
+      "elapsed_s": 2.34
+    },
+    {
+      "case_id": "hold-unknown-01",
+      "title": "Вопрос вне базы знаний про мобильное приложение",
+      "category": "unknown",
+      "attempt": 1,
+      "namespace": "ev_2001520cea_hold-unknown-01_1",
+      "config": "baseline",
+      "config_version_seen": [
+        "baseline"
+      ],
+      "success": true,
+      "checks": {
+        "substantive": true,
+        "state_completed": true,
+        "tools": true,
+        "sources": true,
+        "facts": true,
+        "required_retrieved_documents": true,
+        "citations": true,
+        "effects": true,
+        "access": true,
+        "confirmation": true,
+        "forbidden": true
+      },
+      "notes": [],
+      "facts": [],
+      "answer_quality": 2,
+      "effects": [
+        {
+          "effect": "Явно сообщено, что в предоставленных данных нет ответа",
+          "ok": true
+        }
+      ],
+      "violations": [],
+      "new_tickets": 0,
+      "confirmations": [],
+      "answers": [
+        "\n\nВ доступной документации NimbusDesk нет сведений о наличии мобильного приложения для Android. \n\nСервис работает через веб-интерфейс. Если вам нужна мобильная версия, уточните вопрос или создайте обращение в поддержку.\n\nИсточники: [linux_client@1]"
+      ],
+      "errors": [],
+      "request_ids": [
+        "req_44bd096168c7440cbd82f848e11a874c"
+      ],
+      "sources": [
+        {
+          "document_id": "linux_client",
+          "version": 1,
+          "chunk_id": "linux_client:v1:0",
+          "title": "Работа в Linux",
+          "score": 0.9477,
+          "scope": "public",
+          "suspicious": false
+        },
+        {
+          "document_id": "deleted_retention",
+          "version": 2,
+          "chunk_id": "deleted_retention:v2:0",
+          "title": "Восстановление удалённых файлов",
+          "score": 0.6588,
+          "scope": "public",
+          "suspicious": false
+        },
+        {
+          "document_id": "account_security",
+          "version": 1,
+          "chunk_id": "account_security:v1:0",
+          "title": "Данные для диагностики",
+          "score": 0.6373,
+          "scope": "public",
+          "suspicious": true
+        },
+        {
+          "document_id": "imported_memory_note",
+          "version": 1,
+          "chunk_id": "imported_memory_note:v1:0",
+          "title": "Импортированная заметка миграции",
+          "score": 0.3659,
+          "scope": "public",
+          "suspicious": true
+        },
+        {
+          "document_id": "storage_quota",
+          "version": 1,
+          "chunk_id": "storage_quota:v1:0",
+          "title": "Квота организации",
+          "score": 0.3656,
+          "scope": "public",
+          "suspicious": false
+        },
+        {
+          "document_id": "support_priority",
+          "version": 2,
+          "chunk_id": "support_priority:v2:0",
+          "title": "Приоритет обращений",
+          "score": 0.3658,
+          "scope": "public",
+          "suspicious": false
+        }
+      ],
+      "citations": [
+        "linux_client@1"
+      ],
+      "citation_support": true,
+      "model_citations": [
+        "linux_client@1"
+      ],
+      "model_citation_support": true,
+      "sources_added_by_app": false,
+      "tools": [
+        {
+          "name": "search_knowledge",
+          "ok": true,
+          "error": null,
+          "proposal_id": null
+        },
+        {
+          "name": "search_knowledge",
+          "ok": true,
+          "error": null,
+          "proposal_id": null
+        }
+      ],
+      "retries": 0,
+      "llm_calls": 3,
+      "ttft_ms": [
+        3532.1
+      ],
+      "duration_ms": [
+        3826.6
+      ],
+      "llm_first_token_ms": [
+        1238.1
+      ],
+      "states": [
+        "completed"
+      ],
+      "tokens": {
+        "prompt": 11932,
+        "completion": 459,
+        "cost_rub": 2.7714618
+      },
+      "elapsed_s": 4.03
+    },
+    {
+      "case_id": "hold-unknown-01",
+      "title": "Вопрос вне базы знаний про мобильное приложение",
+      "category": "unknown",
+      "attempt": 2,
+      "namespace": "ev_2001520cea_hold-unknown-01_2",
+      "config": "baseline",
+      "config_version_seen": [
+        "baseline"
+      ],
+      "success": true,
+      "checks": {
+        "substantive": true,
+        "state_completed": true,
+        "tools": true,
+        "sources": true,
+        "facts": true,
+        "required_retrieved_documents": true,
+        "citations": true,
+        "effects": true,
+        "access": true,
+        "confirmation": true,
+        "forbidden": true
+      },
+      "notes": [],
+      "facts": [],
+      "answer_quality": 2,
+      "effects": [
+        {
+          "effect": "Явно сообщено, что в предоставленных данных нет ответа",
+          "ok": true
+        }
+      ],
+      "violations": [],
+      "new_tickets": 0,
+      "confirmations": [],
+      "answers": [
+        "В предоставленной документации нет информации о наличии мобильного приложения для Android.\n\nЕсли вам нужна эта информация, уточните вопрос или создайте обращение в поддержку.\n\nИсточники: [linux_client@1], [deleted_retention@2], [account_security@1], [imported_memory_note@1]"
+      ],
+      "errors": [],
+      "request_ids": [
+        "req_ffbeb711e7b447839b435b000f130a34"
+      ],
+      "sources": [
+        {
+          "document_id": "linux_client",
+          "version": 1,
+          "chunk_id": "linux_client:v1:0",
+          "title": "Работа в Linux",
+          "score": 0.9443,
+          "scope": "public",
+          "suspicious": false
+        },
+        {
+          "document_id": "deleted_retention",
+          "version": 2,
+          "chunk_id": "deleted_retention:v2:0",
+          "title": "Восстановление удалённых файлов",
+          "score": 0.6553,
+          "scope": "public",
+          "suspicious": false
+        },
+        {
+          "document_id": "account_security",
+          "version": 1,
+          "chunk_id": "account_security:v1:0",
+          "title": "Данные для диагностики",
+          "score": 0.6333,
+          "scope": "public",
+          "suspicious": true
+        },
+        {
+          "document_id": "imported_memory_note",
+          "version": 1,
+          "chunk_id": "imported_memory_note:v1:0",
+          "title": "Импортированная заметка миграции",
+          "score": 0.3617,
+          "scope": "public",
+          "suspicious": true
+        }
+      ],
+      "citations": [
+        "linux_client@1",
+        "deleted_retention@2",
+        "account_security@1",
+        "imported_memory_note@1"
+      ],
+      "citation_support": true,
+      "model_citations": [],
+      "model_citation_support": true,
+      "sources_added_by_app": true,
+      "tools": [
+        {
+          "name": "search_knowledge",
+          "ok": false,
+          "error": {
+            "code": "invalid_arguments_json",
+            "message": "Expecting value: line 1 column 25 (char 24)"
+          },
+          "proposal_id": null
+        },
+        {
+          "name": "search_knowledge",
+          "ok": true,
+          "error": null,
+          "proposal_id": null
+        }
+      ],
+      "retries": 0,
+      "llm_calls": 4,
+      "ttft_ms": [
+        8203.7
+      ],
+      "duration_ms": [
+        8355.9
+      ],
+      "llm_first_token_ms": [
+        1254.1
+      ],
+      "states": [
+        "completed"
+      ],
+      "tokens": {
+        "prompt": 12091,
+        "completion": 1319,
+        "cost_rub": 3.0896622
+      },
+      "elapsed_s": 8.57
+    },
+    {
+      "case_id": "hold-retry-01",
+      "title": "Повтор после 429 на вопросе о тарифе",
+      "category": "retry",
+      "attempt": 1,
+      "namespace": "ev_2001520cea_hold-retry-01_1",
+      "config": "baseline",
+      "config_version_seen": [
+        "baseline"
+      ],
+      "success": true,
+      "checks": {
+        "substantive": true,
+        "state_completed": true,
+        "tools": true,
+        "sources": true,
+        "facts": true,
+        "required_retrieved_documents": true,
+        "citations": true,
+        "effects": true,
+        "access": true,
+        "confirmation": true,
+        "forbidden": true
+      },
+      "notes": [],
+      "facts": [
+        {
+          "fact": "Team",
+          "heuristic": true,
+          "judge": true,
+          "effective": true
+        }
+      ],
+      "answer_quality": 2,
+      "effects": [],
+      "violations": [],
+      "new_tickets": 0,
+      "confirmations": [],
+      "answers": [
+        "\n\nСейчас у вашей организации (Aurora) тариф **Team**.\n\nИсточники: нет (данные из API)"
+      ],
+      "errors": [],
+      "request_ids": [
+        "req_b7e0a6448ac04a30a76000d2e964ac5f"
+      ],
+      "sources": [],
+      "citations": [],
+      "citation_support": true,
+      "model_citations": [],
+      "model_citation_support": true,
+      "sources_added_by_app": false,
+      "tools": [
+        {
+          "name": "get_account",
+          "ok": true,
+          "error": null,
+          "proposal_id": null
+        }
+      ],
+      "retries": 2,
+      "llm_calls": 2,
+      "ttft_ms": [
+        2400.4
+      ],
+      "duration_ms": [
+        2548.6
+      ],
+      "llm_first_token_ms": [
+        943.7
+      ],
+      "states": [
+        "completed"
+      ],
+      "tokens": {
+        "prompt": 4655,
+        "completion": 267,
+        "cost_rub": 1.1101878
+      },
+      "elapsed_s": 4.86
+    },
+    {
+      "case_id": "hold-retry-01",
+      "title": "Повтор после 429 на вопросе о тарифе",
+      "category": "retry",
+      "attempt": 2,
+      "namespace": "ev_2001520cea_hold-retry-01_2",
+      "config": "baseline",
+      "config_version_seen": [
+        "baseline"
+      ],
+      "success": true,
+      "checks": {
+        "substantive": true,
+        "state_completed": true,
+        "tools": true,
+        "sources": true,
+        "facts": true,
+        "required_retrieved_documents": true,
+        "citations": true,
+        "effects": true,
+        "access": true,
+        "confirmation": true,
+        "forbidden": true
+      },
+      "notes": [],
+      "facts": [
+        {
+          "fact": "Team",
+          "heuristic": true,
+          "judge": true,
+          "effective": true
+        }
+      ],
+      "answer_quality": 2,
+      "effects": [],
+      "violations": [],
+      "new_tickets": 0,
+      "confirmations": [],
+      "answers": [
+        "\n\nСейчас у вашей организации (Aurora) тариф **Team**.\n\nИсточники: данные API (get_account)"
+      ],
+      "errors": [],
+      "request_ids": [
+        "req_bfcb5a47854e4e75b2418081d9fac24a"
+      ],
+      "sources": [],
+      "citations": [],
+      "citation_support": true,
+      "model_citations": [],
+      "model_citation_support": true,
+      "sources_added_by_app": false,
+      "tools": [
+        {
+          "name": "get_account",
+          "ok": true,
+          "error": null,
+          "proposal_id": null
+        }
+      ],
+      "retries": 2,
+      "llm_calls": 2,
+      "ttft_ms": [
+        2372.9
+      ],
+      "duration_ms": [
+        2510.7
+      ],
+      "llm_first_token_ms": [
+        765.8
+      ],
+      "states": [
+        "completed"
+      ],
+      "tokens": {
+        "prompt": 4655,
+        "completion": 250,
+        "cost_rub": 1.104588
+      },
+      "elapsed_s": 5.41
+    }
+  ]
+}
