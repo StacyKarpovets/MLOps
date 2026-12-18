@@ -24,7 +24,9 @@ custom 28/36 у обеих; память 4/4 у обеих; нагрузка bas
 улучшил качество, поэтому выпущен **baseline**; candidate остаётся
 экспериментальной веткой. Артефакты — `artifacts/eval/final-cloudru/`,
 `artifacts/load/final-cloudru/`; тесты — 43 passed (`make test`), 4 passed
-(`make release-check`).
+(`make release-check`). Манифесты eval/custom/memory привязаны к `9b98201`;
+`73c7996` добавляет только `manifest` в `load.py`, `0ea1bb8` — отчёт и
+артефакты, результаты прогона они не меняют.
 
 ## Остаточное ограничение
 

@@ -14,7 +14,10 @@
 > у обеих; память 4/4 у обеих; нагрузка baseline 30/30 на 1/4/8 (p95 TTFT
 > 5.8/4.2/5.8 с). Candidate не улучшил качество — выпущен baseline.
 > Артефакты: `artifacts/eval/final-cloudru/`, `artifacts/load/final-cloudru/`;
-> подробности — `reports/REPORT.md`. Историческое сравнение на OpenRouter,
+> подробности — `reports/REPORT.md`. В манифестах прогона
+> `manifest.code_version=9b98201`; `73c7996` добавляет только `manifest` в
+> `scripts/load.py`, а `0ea1bb8` — только отчёт и артефакты, на результаты
+> прогона они не влияют. Историческое сравнение на OpenRouter,
 > `openai/gpt-oss-120b`: 46/48 vs 46/48, top-k 100%; старый Qwen-прогон
 > `final-qwen/` (43/48 vs 40/48) оставлен как исторический. Имитатор
 > (`LLM_PROVIDER=mock`) остаётся только для `make test` (43 теста) и проверки
