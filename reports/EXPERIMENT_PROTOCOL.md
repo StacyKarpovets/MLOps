@@ -121,5 +121,6 @@ make load CONFIG=baseline  LEVELS=1,4,8 REQUESTS=30 WARMUP=2
 make load CONFIG=candidate LEVELS=1,4,8 REQUESTS=30 WARMUP=2
 make demo-traces && make fault-retry-trace && make trace-metrics
 make restart-demo && make restart-dialogue-demo && make rollback-demo
-make compare SPLIT=eval && make compare SPLIT=custom && make compare SPLIT=holdout
+make compare SPLIT=eval && make compare SPLIT=custom
+# compare-holdout.md и compare-memory.md сформированы из artifacts/eval/final-cloudru/*.json
 ```
