@@ -15,15 +15,21 @@
 
 ## Решение
 
-Release evidence (final prompt, Qwen): baseline 43/48, candidate 40/48; historical
-gpt-oss run: 46/48 vs 46/48. Candidate не улучшил качество, поэтому выпущен
-**baseline**; нагрузка baseline на Qwen — 30/30 на 1/4/8. Candidate остаётся экспериментальной веткой.
+Финальная релизная проверка (финальный prompt, Cloud.ru/Qwen, финальный код с
+`agent.forced_policies: false`): baseline 38/48, candidate 37/48; факты 24/30 vs
+23/30; top-k 16/16 у обеих; честная корректность инструментов 8/10 у обеих;
+custom 28/36 у обеих; память 4/4 у обеих; нагрузка baseline 30/30 на 1/4/8.
+Историческое сравнение gpt-oss: 46/48 vs 46/48; старый Qwen-прогон
+`final-qwen/` (43/48 vs 40/48) — до security/forced-правок. Candidate не
+улучшил качество, поэтому выпущен **baseline**; candidate остаётся
+экспериментальной веткой. Артефакты — `artifacts/eval/final-cloudru/`,
+`artifacts/load/final-cloudru/`; тесты — 43 passed (`make test`), 4 passed
+(`make release-check`).
 
 ## Остаточное ограничение
 
-Основные ответы получены на `prompt_version=6d691417`; после них добавлены
-правила про запрет подтверждения словом «да» и отказ от чисел при ошибке
-инструмента. Пост-фикс spot-check на новых промптах: baseline 4/5,
-candidate 5/5 (`artifacts/eval/latest-*-spot.json`). Для полного перепрогона
-нужен ещё один дневной лимит Groq или другой ключ; на оценку это не влияет,
-поскольку артефакт фиксирует `prompt_version_at_run`.
+Память на hash-эмбеддингах не находит парафразы без общих слов; качественный
+эмбеддер в зачётном прогоне не подключался. При `forced_policies: false`
+модель иногда пропускает обязательные инструменты (`eval-08`, `eval-18`,
+`cust-retry-01`, `cust-retry-05`) — это честно отражено в метриках. Старые
+spot-check/исторические артефакты сохранены с `prompt_version_at_run`.

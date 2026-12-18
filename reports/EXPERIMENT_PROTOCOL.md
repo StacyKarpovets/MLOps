@@ -77,3 +77,13 @@ make release-check
 изоляцию памяти на реальной Qwen; по 2 попытки на baseline/candidate, все 4/4.
 Они не входят в зафиксированные 12/24 и не меняют решение; это явно указано в
 REPORT 5.7.
+
+
+## Финальная проверка (2026-12-18)
+
+На финальном коде (`9b98201`, Cloud.ru/Qwen, prompt `876628f57eb7`) обе
+конфигурации запущены с `agent.forced_policies: false`: eval 38/48 vs 37/48,
+custom 28/36 vs 28/36, memory 4/4 vs 4/4, нагрузка baseline 30/30 на 1/4/8.
+Критерий full success/top-k/стоимости не дал улучшения candidate, выпущен
+baseline. Артефакты: `artifacts/eval/final-cloudru/`,
+`artifacts/load/final-cloudru/baseline-load.json`.
