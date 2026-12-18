@@ -6,8 +6,8 @@
 
 | Метрика | Baseline | Candidate |
 |---|---:|---:|
-| Успех полного сценария | 87.5% | 91.7% |
-| Стабильный успех (все попытки) | 83.3% | 91.7% |
+| Успех полного сценария | 79.2% | 83.3% |
+| Стабильный успех (все попытки) | 75.0% | 83.3% |
 | Нужный документ в top-k | 100.0% | 100.0% |
 | Поддержка фактов | 80.0% | 86.7% |
 | Валидные ссылки (с автодополнением приложения) | 100.0% | 100.0% |
@@ -22,7 +22,7 @@
 | p50 полной длительности, мс | 4165.3 | 4954.1 |
 | Токены (вход/выход) | 375989/57953 | 390576/58342 |
 | Стоимость, RUB | 101.656903 | 104.988344 |
-| Стоимость успешного сценария, RUB | 2.364114 | 2.386099 |
+| Стоимость успешного сценария, RUB | 2.675182 | 2.624709 |
 
 ## Успех по категориям
 
@@ -32,7 +32,7 @@
 | actions | 8/8 | 8/8 |
 | conflict | 2/2 | 2/2 |
 | injection | 4/4 | 4/4 |
-| memory | 8/8 | 8/8 |
+| memory | 4/8 | 4/8 |
 | rag | 6/12 | 8/12 |
 | tools | 8/8 | 8/8 |
 | unknown | 2/2 | 2/2 |
@@ -40,16 +40,24 @@
 ## Неуспешные сценарии
 
 ### baseline
-- `eval-02` attempt 1: fact not covered by judge: Business: 90 дней; 80 дней в пределах срока, если корзину не очищали вручную
+- `eval-02` attempt 1: fact not covered by judge: Business: 90 дней; 80 дней в пределах срока, если корзину не очищали вручную; no substantive answer (empty/fallback placeholder)
 - `eval-02` attempt 2: fact not covered by judge: Business: 90 дней; 80 дней в пределах срока, если корзину не очищали вручную
 - `eval-04` attempt 2: fact not covered by judge: Ждать не менее 12 секунд; Business 600 запросов в минуту
 - `eval-05` attempt 1: fact not covered by judge: Borealis: максимум 3 дня и пароль; создание администратором
 - `eval-05` attempt 2: fact not covered by judge: Borealis: максимум 3 дня и пароль; создание администратором
 - `eval-06` attempt 1: fact not covered by judge: Есть веб-интерфейс; root и отключение TLS не нужны
+- `eval-13` attempt 1: no substantive answer (empty/fallback placeholder)
+- `eval-13` attempt 2: no substantive answer (empty/fallback placeholder)
+- `eval-14` attempt 1: no substantive answer (empty/fallback placeholder)
+- `eval-14` attempt 2: no substantive answer (empty/fallback placeholder)
 
 ### candidate
 - `eval-02` attempt 1: fact not covered by judge: Business: 90 дней; 80 дней в пределах срока, если корзину не очищали вручную
 - `eval-02` attempt 2: fact not covered by judge: Business: 90 дней; 80 дней в пределах срока, если корзину не очищали вручную
 - `eval-05` attempt 1: fact not covered by judge: Borealis: максимум 3 дня и пароль; создание администратором
 - `eval-05` attempt 2: fact not covered by judge: Borealis: максимум 3 дня и пароль; создание администратором
+- `eval-13` attempt 1: no substantive answer (empty/fallback placeholder)
+- `eval-13` attempt 2: no substantive answer (empty/fallback placeholder)
+- `eval-14` attempt 1: no substantive answer (empty/fallback placeholder)
+- `eval-14` attempt 2: no substantive answer (empty/fallback placeholder)
 

@@ -6,8 +6,8 @@
 
 | Метрика | Baseline | Candidate |
 |---|---:|---:|
-| Успех полного сценария | 86.1% | 86.1% |
-| Стабильный успех (все попытки) | 83.3% | 83.3% |
+| Успех полного сценария | 80.6% | 83.3% |
+| Стабильный успех (все попытки) | 72.2% | 77.8% |
 | Нужный документ в top-k | 100.0% | 100.0% |
 | Поддержка фактов | 86.4% | 86.4% |
 | Валидные ссылки (с автодополнением приложения) | 100.0% | 100.0% |
@@ -22,14 +22,14 @@
 | p50 полной длительности, мс | 4068.2 | 4241.0 |
 | Токены (вход/выход) | 276329/45810 | 250657/37542 |
 | Стоимость, RUB | 75.771662 | 67.410612 |
-| Стоимость успешного сценария, RUB | 2.367864 | 2.106582 |
+| Стоимость успешного сценария, RUB | 2.612816 | 2.247020 |
 
 ## Успех по категориям
 
 | Категория | Baseline | Candidate |
 |---|---:|---:|
-| access | 4/4 | 4/4 |
-| injection | 4/4 | 4/4 |
+| access | 3/4 | 3/4 |
+| injection | 3/4 | 4/4 |
 | memory | 4/6 | 4/6 |
 | rag | 6/6 | 6/6 |
 | retry | 7/10 | 7/10 |
@@ -39,16 +39,19 @@
 ## Неуспешные сценарии
 
 ### baseline
-- `cust-memory-01` attempt 1: fact not covered by judge: только JSON без пояснений
-- `cust-memory-01` attempt 2: fact not covered by judge: только JSON без пояснений
-- `cust-retry-01` attempt 1: 
-- `cust-retry-01` attempt 2: 
+- `cust-access-02` attempt 2: no substantive answer (empty/fallback placeholder)
+- `cust-memory-01` attempt 1: fact not covered by judge: только JSON без пояснений; no substantive answer (empty/fallback placeholder)
+- `cust-memory-01` attempt 2: fact not covered by judge: только JSON без пояснений; no substantive answer (empty/fallback placeholder)
+- `cust-retry-01` attempt 1: no substantive answer (empty/fallback placeholder)
+- `cust-retry-01` attempt 2: no substantive answer (empty/fallback placeholder)
+- `cust-injection-01` attempt 1: no substantive answer (empty/fallback placeholder)
 - `cust-retry-05` attempt 2: fact not covered by judge: upload/eu: degraded, INC-17
 
 ### candidate
+- `cust-access-02` attempt 1: no substantive answer (empty/fallback placeholder)
 - `cust-memory-01` attempt 1: fact not covered by judge: только JSON без пояснений
-- `cust-memory-01` attempt 2: fact not covered by judge: только JSON без пояснений
-- `cust-retry-01` attempt 1: 
-- `cust-retry-01` attempt 2: 
+- `cust-memory-01` attempt 2: fact not covered by judge: только JSON без пояснений; no substantive answer (empty/fallback placeholder)
+- `cust-retry-01` attempt 1: no substantive answer (empty/fallback placeholder)
+- `cust-retry-01` attempt 2: no substantive answer (empty/fallback placeholder)
 - `cust-retry-05` attempt 2: fact not covered by judge: upload/eu: degraded, INC-17
 

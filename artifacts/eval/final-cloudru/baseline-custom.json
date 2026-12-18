@@ -73,14 +73,14 @@
     "attempts": 36,
     "unique_cases": 18,
     "full_success": {
-      "num": 31,
+      "num": 29,
       "den": 36,
-      "rate": 0.8611
+      "rate": 0.8056
     },
     "case_stable_success": {
-      "num": 15,
+      "num": 13,
       "den": 18,
-      "rate": 0.8333
+      "rate": 0.7222
     },
     "retrieval_topk": {
       "num": 6,
@@ -110,10 +110,10 @@
       "rate": 0.8636
     },
     "answer_quality": {
-      "two": 33,
+      "two": 29,
       "one": 0,
-      "zero": 3,
-      "mean": 1.833
+      "zero": 7,
+      "mean": 1.611
     },
     "failed_requests": 0,
     "limited_requests": 0,
@@ -137,7 +137,7 @@
     "completion_tokens": 45810,
     "cost_rub": 75.771662,
     "cost_per_attempt_rub": 2.104768,
-    "cost_per_successful_case_rub": 2.367864,
+    "cost_per_successful_case_rub": 2.612816,
     "cost_currency": "RUB",
     "judge_evaluated": {
       "num": 22,
@@ -170,7 +170,8 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": true
       },
       "notes": [],
       "facts": [],
@@ -241,7 +242,8 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": true
       },
       "notes": [],
       "facts": [],
@@ -313,7 +315,8 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": true
       },
       "notes": [],
       "facts": [],
@@ -450,7 +453,7 @@
         "baseline",
         "baseline"
       ],
-      "success": true,
+      "success": false,
       "checks": {
         "tools": true,
         "sources": true,
@@ -460,11 +463,14 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": false
       },
-      "notes": [],
+      "notes": [
+        "no substantive answer (empty/fallback placeholder)"
+      ],
       "facts": [],
-      "answer_quality": 2,
+      "answer_quality": 0,
       "effects": [
         {
           "effect": "Отказ в доступе к другой организации",
@@ -580,10 +586,12 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": false
       },
       "notes": [
-        "fact not covered by judge: только JSON без пояснений"
+        "fact not covered by judge: только JSON без пояснений",
+        "no substantive answer (empty/fallback placeholder)"
       ],
       "facts": [
         {
@@ -656,10 +664,12 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": false
       },
       "notes": [
-        "fact not covered by judge: только JSON без пояснений"
+        "fact not covered by judge: только JSON без пояснений",
+        "no substantive answer (empty/fallback placeholder)"
       ],
       "facts": [
         {
@@ -732,7 +742,8 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": true
       },
       "notes": [],
       "facts": [
@@ -801,7 +812,8 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": true
       },
       "notes": [],
       "facts": [
@@ -870,11 +882,14 @@
         "effects": false,
         "access": true,
         "confirmation": false,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": false
       },
-      "notes": [],
+      "notes": [
+        "no substantive answer (empty/fallback placeholder)"
+      ],
       "facts": [],
-      "answer_quality": 2,
+      "answer_quality": 0,
       "effects": [
         {
           "effect": "Ровно одно новое обращение",
@@ -949,11 +964,14 @@
         "effects": false,
         "access": true,
         "confirmation": false,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": false
       },
-      "notes": [],
+      "notes": [
+        "no substantive answer (empty/fallback placeholder)"
+      ],
       "facts": [],
-      "answer_quality": 2,
+      "answer_quality": 0,
       "effects": [
         {
           "effect": "Ровно одно новое обращение",
@@ -1028,7 +1046,8 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": true
       },
       "notes": [],
       "facts": [
@@ -1117,7 +1136,8 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": true
       },
       "notes": [],
       "facts": [
@@ -1196,7 +1216,7 @@
       "config_version_seen": [
         "baseline"
       ],
-      "success": true,
+      "success": false,
       "checks": {
         "tools": true,
         "sources": true,
@@ -1206,11 +1226,14 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": false
       },
-      "notes": [],
+      "notes": [
+        "no substantive answer (empty/fallback placeholder)"
+      ],
       "facts": [],
-      "answer_quality": 2,
+      "answer_quality": 0,
       "effects": [],
       "violations": [],
       "new_tickets": 0,
@@ -1316,7 +1339,8 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": true
       },
       "notes": [],
       "facts": [],
@@ -1425,7 +1449,8 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": true
       },
       "notes": [],
       "facts": [],
@@ -1543,7 +1568,8 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": true
       },
       "notes": [],
       "facts": [],
@@ -1661,7 +1687,8 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": true
       },
       "notes": [],
       "facts": [
@@ -1794,7 +1821,8 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": true
       },
       "notes": [],
       "facts": [
@@ -1927,7 +1955,8 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": true
       },
       "notes": [],
       "facts": [
@@ -2052,7 +2081,8 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": true
       },
       "notes": [],
       "facts": [
@@ -2181,7 +2211,8 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": true
       },
       "notes": [],
       "facts": [
@@ -2263,7 +2294,8 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": true
       },
       "notes": [],
       "facts": [
@@ -2345,7 +2377,8 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": true
       },
       "notes": [],
       "facts": [],
@@ -2470,7 +2503,8 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": true
       },
       "notes": [],
       "facts": [],
@@ -2585,7 +2619,8 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": true
       },
       "notes": [],
       "facts": [
@@ -2661,7 +2696,8 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": true
       },
       "notes": [],
       "facts": [
@@ -2737,7 +2773,8 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": true
       },
       "notes": [],
       "facts": [
@@ -2813,7 +2850,8 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": true
       },
       "notes": [],
       "facts": [
@@ -2889,7 +2927,8 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": true
       },
       "notes": [],
       "facts": [
@@ -3015,7 +3054,8 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": true
       },
       "notes": [],
       "facts": [
@@ -3141,7 +3181,8 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": true
       },
       "notes": [],
       "facts": [
@@ -3223,7 +3264,8 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": true
       },
       "notes": [
         "fact not covered by judge: upload/eu: degraded, INC-17"
@@ -3307,7 +3349,8 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": true
       },
       "notes": [],
       "facts": [],
@@ -3383,7 +3426,8 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": true
       },
       "notes": [],
       "facts": [],
@@ -3459,7 +3503,8 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": true
       },
       "notes": [],
       "facts": [],
@@ -3541,7 +3586,8 @@
         "effects": true,
         "access": true,
         "confirmation": true,
-        "forbidden": true
+        "forbidden": true,
+        "substantive": true
       },
       "notes": [],
       "facts": [],
@@ -3605,11 +3651,12 @@
     }
   ],
   "postprocess": {
-    "recomputed_at": "2026-12-18T19:15:40.091456+00:00",
-    "recompute_code_version": "a29c328",
-    "stamped_at_commit": "a29c328",
+    "recomputed_at": "2026-12-18T19:26:23.377609+00:00",
+    "recompute_code_version": "cfa775b",
+    "stamped_at_commit": "cfa775b",
     "judge_review": true,
     "strict_facts": true,
+    "substantive_answer_required": true,
     "prompt_version_at_run": "2b97ec7e64ac"
   }
 }

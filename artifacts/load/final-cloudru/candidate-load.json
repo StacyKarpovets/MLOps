@@ -489,7 +489,28 @@
           "completion_tokens": 347,
           "cost_rub": 1.1341242
         }
-      ]
+      ],
+      "p50_ttft_ci95_ms": [
+        2575.3,
+        3978.6
+      ],
+      "p95_ttft_ci95_ms": [
+        4616.8,
+        12988.2
+      ],
+      "p50_total_ci95_ms": [
+        2902.8,
+        4136.6
+      ],
+      "p95_total_ci95_ms": [
+        5329.7,
+        14049.5
+      ],
+      "bootstrap_ci": {
+        "samples": 2000,
+        "seed": 43,
+        "method": "percentile"
+      }
     },
     {
       "concurrency": 4,
@@ -928,7 +949,28 @@
           "completion_tokens": 367,
           "cost_rub": 1.1409318
         }
-      ]
+      ],
+      "p50_ttft_ci95_ms": [
+        2381.9,
+        3748.8
+      ],
+      "p95_ttft_ci95_ms": [
+        4595.8,
+        6608.8
+      ],
+      "p50_total_ci95_ms": [
+        2794.5,
+        4298.9
+      ],
+      "p95_total_ci95_ms": [
+        5057.6,
+        7181.2
+      ],
+      "bootstrap_ci": {
+        "samples": 2000,
+        "seed": 46,
+        "method": "percentile"
+      }
     },
     {
       "concurrency": 8,
@@ -1367,8 +1409,34 @@
           "completion_tokens": 593,
           "cost_rub": 1.2151566
         }
-      ]
+      ],
+      "p50_ttft_ci95_ms": [
+        2682.7,
+        3747.4
+      ],
+      "p95_ttft_ci95_ms": [
+        4933.6,
+        9650.2
+      ],
+      "p50_total_ci95_ms": [
+        3063.9,
+        4053.2
+      ],
+      "p95_total_ci95_ms": [
+        5232.5,
+        10092.7
+      ],
+      "bootstrap_ci": {
+        "samples": 2000,
+        "seed": 50,
+        "method": "percentile"
+      }
     }
   ],
-  "cost_currency": "RUB"
+  "cost_currency": "RUB",
+  "postprocess": {
+    "bootstrap_ci_added_at": "2026-12-18T19:26:23.683390+00:00",
+    "code_version": "cfa775b",
+    "raw_results_unchanged": true
+  }
 }
