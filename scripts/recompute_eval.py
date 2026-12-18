@@ -97,17 +97,26 @@ def recompute(path: Path, split: str) -> dict:
     judged = sum(1 for f in facts if f.get("judge") is not None)
     metrics["judge_errors"] = 0 if judged == 0 else sum(1 for f in facts if f.get("judge") is None)
     metrics["judge_not_requested"] = len(facts) if judged == 0 else 0
-    judge_model = str(data.get("judge_model") or "")
-    if judge_model.endswith(":free") or "groq" in judge_model.lower():
-        metrics["judge_cost_usd"] = 0.0
+    judge_currency = (
+        data.get("judge_cost_currency")
+        or (data.get("manifest", {}).get("pricing", {}) or {}).get("currency")
+        or "USD"
+    )
+    judge_cost_key = f"judge_cost_{str(judge_currency).lower()}"
+    if judged == 0:
+        data[judge_cost_key] = 0.0
+        metrics[judge_cost_key] = 0.0
+        data["judge_cost_currency"] = judge_currency
+    else:
+        metrics[judge_cost_key] = data.get(judge_cost_key, metrics.get(judge_cost_key, 0.0))
+    data.pop("judge_cost_usd", None)
+    metrics.pop("judge_cost_usd", None)
     old = json.loads(path.read_text(encoding="utf-8"))
     old_payload = copy.deepcopy(old)
     new_payload = copy.deepcopy(data)
     old_pp = old_payload.pop("postprocess", {})
     new_payload.pop("postprocess", None)
     unchanged = old_payload == new_payload
-    data["judge_cost_usd"] = 0.0 if judged == 0 else data.get("judge_cost_usd", 0.0)
-    metrics["judge_cost_usd"] = data["judge_cost_usd"]
     data["postprocess"] = {
         "recomputed_at": (
             old_pp.get("recomputed_at")

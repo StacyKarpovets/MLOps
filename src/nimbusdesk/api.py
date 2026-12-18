@@ -348,6 +348,8 @@ async def chat(
                 for proposal in result.proposals:
                     await emit("proposal", proposal)
                 duration = (time.monotonic() - started) * 1000
+                currency = str(config.get("model.price_currency", "USD"))
+                cur = currency.lower()
                 done_data = {
                     "request_id": request_id,
                     "state": result.status,
@@ -355,7 +357,8 @@ async def chat(
                     "usage": {
                         "prompt_tokens": result.prompt_tokens,
                         "completion_tokens": result.completion_tokens,
-                        "cost_usd": round(result.cost_usd, 8),
+                        f"cost_{cur}": round(result.cost_usd, 8),
+                        "cost_currency": currency,
                         "llm_calls": result.llm_calls,
                         "tool_calls": result.tool_calls,
                     },
@@ -516,6 +519,8 @@ async def request_state(
         row = session.get(RequestRow, request_id)
         if row is None or row.user_id != identity.user_id or row.namespace != namespace:
             raise HTTPException(status_code=404, detail="request not found")
+        currency = str(load_config().get("model.price_currency", "USD"))
+        cur = currency.lower()
         return {
             "request_id": row.id,
             "conversation_id": row.conversation_id,
@@ -526,7 +531,8 @@ async def request_state(
             "duration_ms": row.duration_ms,
             "input_tokens": row.input_tokens,
             "output_tokens": row.output_tokens,
-            "cost_usd": row.cost_usd,
+            f"cost_{cur}": row.cost_usd,
+            "cost_currency": currency,
             "config_version": row.config_version,
             "prompt_version": row.prompt_version,
         }

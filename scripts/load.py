@@ -42,6 +42,7 @@ async def one_request(
     session: str,
     message: str,
     index: int,
+    currency: str = "USD",
 ) -> dict:
     headers = {
         "Authorization": f"Bearer {token}",
@@ -99,7 +100,9 @@ async def one_request(
         "total_ms": round(total_ms, 1),
         "prompt_tokens": usage.get("prompt_tokens", 0),
         "completion_tokens": usage.get("completion_tokens", 0),
-        "cost_usd": usage.get("cost_usd", 0.0),
+        f"cost_{currency.lower()}": usage.get(
+            f"cost_{currency.lower()}", usage.get("cost_usd", 0.0)
+        ),
     }
 
 
@@ -111,6 +114,7 @@ async def level_run(
     concurrency: int,
     requests: int,
     run_id: str,
+    currency: str = "USD",
 ) -> dict:
     semaphore = asyncio.Semaphore(concurrency)
     async with httpx.AsyncClient() as client:
@@ -125,6 +129,7 @@ async def level_run(
                     f"load-{run_id}-{concurrency}-{index}",
                     MIX[index % len(MIX)],
                     index,
+                    currency,
                 )
 
         started = time.monotonic()
@@ -148,13 +153,15 @@ async def level_run(
         "p95_total_ms": _p(totals, 0.95),
         "prompt_tokens": sum(r["prompt_tokens"] for r in results),
         "completion_tokens": sum(r["completion_tokens"] for r in results),
-        "cost": round(sum(r["cost_usd"] for r in results), 6),
+        **{f"cost_{currency.lower()}": round(sum(r[f"cost_{currency.lower()}"] for r in results), 6)},
+        "cost_currency": currency,
         "results": results,
     }
 
 
 async def main_async(args) -> dict:
     settings = get_settings()
+    currency = str(load_config(f"config/{args.config}.yaml").get("model.price_currency", "USD"))
     admin_headers = {"X-Service-Token": settings.service_token}
     run_id = hashlib.sha256(str(time.time()).encode()).hexdigest()[:8]
     namespace = f"load_{run_id}"
@@ -171,14 +178,22 @@ async def main_async(args) -> dict:
     async with httpx.AsyncClient() as client:
         for i in range(args.warmup):
             await one_request(
-                client, args.base_url, token, namespace, args.config, f"warm-{run_id}-{i}", MIX[0], i
+                client,
+                args.base_url,
+                token,
+                namespace,
+                args.config,
+                f"warm-{run_id}-{i}",
+                MIX[0],
+                i,
+                currency,
             )
 
     levels = [int(x) for x in args.levels.split(",")]
     measurements = []
     for concurrency in levels:
         result = await level_run(
-            args.base_url, token, namespace, args.config, concurrency, args.requests, run_id
+            args.base_url, token, namespace, args.config, concurrency, args.requests, run_id, currency
         )
         measurements.append(result)
         print(
@@ -195,7 +210,7 @@ async def main_async(args) -> dict:
         "warmup_requests": args.warmup,
         "mix": MIX,
         "levels": measurements,
-        "cost_currency": load_config(f"config/{args.config}.yaml").get("model.price_currency", "USD"),
+        "cost_currency": currency,
     }
 
 

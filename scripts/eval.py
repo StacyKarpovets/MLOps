@@ -479,13 +479,27 @@ def evaluate_case(
 
 
 class OpenAIJudge:
-    def __init__(self, base_url: str, api_key: str, model: str, max_calls: int = 60):
+    def __init__(
+        self,
+        base_url: str,
+        api_key: str,
+        model: str,
+        max_calls: int = 60,
+        price_in: float = 0.03,
+        price_out: float = 0.13,
+        currency: str = "USD",
+    ):
         self.max_calls = max_calls
         self.calls = 0
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self.model = model
+        self.price_in = float(price_in)
+        self.price_out = float(price_out)
+        self.currency = currency
         self.cost = 0.0
+        self.prompt_tokens = 0
+        self.completion_tokens = 0
         self.errors = 0
         self.prompt_path = Path("config/prompts/judge/fact.md")
         if not self.prompt_path.is_absolute():
@@ -517,9 +531,11 @@ class OpenAIJudge:
                 response.raise_for_status()
                 body = response.json()
                 usage = body.get("usage", {})
-                self.cost += (usage.get("prompt_tokens", 0) / 1e6) * 0.03 + (
-                    usage.get("completion_tokens", 0) / 1e6
-                ) * 0.13
+                pin = int(usage.get("prompt_tokens", 0) or 0)
+                pout = int(usage.get("completion_tokens", 0) or 0)
+                self.prompt_tokens += pin
+                self.completion_tokens += pout
+                self.cost += (pin / 1e6) * self.price_in + (pout / 1e6) * self.price_out
                 content = body["choices"][0]["message"]["content"] or ""
                 parsed = json.loads(content[content.find("{"): content.rfind("}") + 1])
                 if isinstance(parsed.get("covered"), bool):
@@ -576,6 +592,9 @@ def run(args) -> dict:
     if args.limit:
         cases = cases[: args.limit]
     admin = DomainAdmin(get_settings().domain_api_url, get_settings().service_token)
+    config = load_config(f"config/{args.config}.yaml")
+    currency = str(config.get("model.price_currency", "USD"))
+    cur = currency.lower()
     judge = None
     if args.judge == "openai" and (get_settings().judge_api_key or get_settings().openai_api_key):
         judge = OpenAIJudge(
@@ -583,6 +602,9 @@ def run(args) -> dict:
             get_settings().judge_api_key or get_settings().openai_api_key,
             get_settings().judge_model,
             max_calls=args.judge_max,
+            price_in=float(config.get("model.price_input_per_mtok", 0.03)),
+            price_out=float(config.get("model.price_output_per_mtok", 0.13)),
+            currency=currency,
         )
     results: list[dict] = []
     started = time.time()
@@ -794,8 +816,13 @@ def run(args) -> dict:
                         for r in message_results
                         if r["chat"]
                     ),
-                    "cost_usd": sum(
-                        ((r["chat"].done or {}).get("usage") or {}).get("cost_usd", 0.0)
+                    f"cost_{cur}": sum(
+                        (
+                            ((r["chat"].done or {}).get("usage") or {}).get(
+                                f"cost_{cur}",
+                                ((r["chat"].done or {}).get("usage") or {}).get("cost_usd", 0.0),
+                            )
+                        )
                         for r in message_results
                         if r["chat"]
                     ),
@@ -807,9 +834,7 @@ def run(args) -> dict:
             print(f"[{status}] {case['case_id']} attempt {attempt} ({record['elapsed_s']}s) {record['notes'][:2]}")
             client.http.close()
 
-    currency = load_config(f"config/{args.config}.yaml").get("model.price_currency", "USD")
     metrics = aggregate(results, cases, currency)
-    config = load_config(f"config/{args.config}.yaml")
     output = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "manifest": manifest(args, config),
@@ -823,7 +848,12 @@ def run(args) -> dict:
         "judge_prompt_sha": judge.prompt_sha if judge else None,
         "judge_calls": judge.calls if judge else 0,
         "judge_errors": judge.errors if judge else 0,
-        "judge_cost_usd": round(judge.cost, 6) if judge else 0.0,
+        "judge_tokens": {
+            "prompt": judge.prompt_tokens if judge else 0,
+            "completion": judge.completion_tokens if judge else 0,
+        },
+        f"judge_cost_{cur}": round(judge.cost, 6) if judge else 0.0,
+        "judge_cost_currency": currency if judge else None,
         "elapsed_s": round(time.time() - started, 1),
         "metrics": metrics,
         "results": results,
@@ -859,7 +889,9 @@ def aggregate(results: list[dict], cases: list[dict], currency: str = "USD") -> 
     durations = [x for r in results for x in r["duration_ms"]]
     tokens_in = sum(r["tokens"]["prompt"] for r in results)
     tokens_out = sum(r["tokens"]["completion"] for r in results)
-    cost = sum(r["tokens"]["cost_usd"] for r in results)
+    cost = sum(
+        r["tokens"].get(f"cost_{cur}", r["tokens"].get("cost_usd", 0.0)) for r in results
+    )
     stable = sum(1 for rs in by_case.values() if all(r["success"] for r in rs))
 
     return {

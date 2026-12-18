@@ -117,10 +117,11 @@ def main(argv: list[str] | None = None) -> int:
         data["judge_prompt_sha"] = sha
         data["judge_calls"] = calls
         data["judge_tokens"] = {"prompt": tokens_in, "completion": tokens_out}
-        data["judge_cost_rub"] = round(
+        currency = args.currency or ("RUB" if args.price_in_per_mtok else "USD")
+        data[f"judge_cost_{currency.lower()}"] = round(
             tokens_in / 1e6 * args.price_in_per_mtok + tokens_out / 1e6 * args.price_out_per_mtok, 4
         )
-        data["judge_cost_currency"] = args.currency or ("RUB" if args.price_in_per_mtok else "USD")
+        data["judge_cost_currency"] = currency
         path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"{path}: calls={calls} evaluated={len(evaluated)}/{len(facts)} errors={errors} model={args.model}")
     return 0
