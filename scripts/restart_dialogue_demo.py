@@ -109,7 +109,7 @@ def main() -> int:
         and messages_before == messages_after
         and len(messages_after) >= 2
         and [m.get("role") for m in messages_after][:2] == ["user", "assistant"]
-        and after_state.get("state") == before_state.get("state") == (done.get("state") or "completed")
+        and after_state.get("status") == before_state.get("status") == (done.get("state") or "completed")
     )
     result = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
