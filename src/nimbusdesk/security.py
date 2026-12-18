@@ -62,5 +62,16 @@ def validate_namespace(value: str | None) -> str:
     return value
 
 
-def namespace_dependency(x_namespace: str | None = Header(default=None, alias="X-Namespace")) -> str:
-    return validate_namespace(x_namespace)
+def namespace_dependency(
+    x_namespace: str | None = Header(default=None, alias="X-Namespace"),
+    x_service_token: str | None = Header(default=None, alias="X-Service-Token"),
+) -> str:
+    """Ordinary clients are confined to the default namespace.
+
+    Non-default namespaces are an isolation mechanism for evaluation and
+    service-to-service runs; they require the shared service token.
+    """
+    namespace = validate_namespace(x_namespace)
+    if namespace != "default" and not is_service_token(x_service_token):
+        raise HTTPException(status_code=403, detail="non-default namespace requires service token")
+    return namespace

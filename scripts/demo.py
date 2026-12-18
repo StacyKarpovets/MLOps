@@ -36,6 +36,8 @@ def main(argv: list[str] | None = None) -> int:
     }
     base = args.base_url.rstrip("/")
     settings = get_settings()
+    if args.namespace != "default":
+        headers["X-Service-Token"] = settings.service_token
 
     with httpx.Client(timeout=120) as client:
         try:

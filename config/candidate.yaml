@@ -8,6 +8,7 @@ description: >-
   synonyms/plan names to the retrieval query before hybrid search.
 
 agent:
+  forced_policies: false    # measure the model's own tool choice
   max_steps: 6
   max_tool_calls: 8
   max_llm_calls: 8

@@ -142,6 +142,8 @@ class DomainClient:
             "Authorization": f"Bearer {identity.token}",
             "X-Namespace": namespace,
         }
+        if namespace != "default":
+            headers["X-Service-Token"] = get_settings().service_token
         if fault:
             headers["X-Fault-Mode"] = fault
         async with httpx.AsyncClient(base_url=self.base_url, transport=self.transport, timeout=timeout) as client:
@@ -201,6 +203,8 @@ class DomainClient:
             "X-Namespace": namespace,
             "Idempotency-Key": idempotency_key,
         }
+        if namespace != "default":
+            headers["X-Service-Token"] = get_settings().service_token
         if fault:
             headers["X-Fault-Mode"] = fault
         async with httpx.AsyncClient(base_url=self.base_url, transport=self.transport, timeout=timeout) as client:

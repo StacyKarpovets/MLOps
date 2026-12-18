@@ -5,15 +5,29 @@ Run from the host after `make up`: `make restart-demo`.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 BASE = "http://127.0.0.1:8000"
 TOKEN = "tok-alice"
 NAMESPACE = "restart-demo"
+
+
+def _service_token() -> str:
+    value = os.environ.get("SERVICE_TOKEN", "")
+    if value:
+        return value
+    env_path = Path(__file__).resolve().parents[1] / ".env"
+    if env_path.exists():
+        for line in env_path.read_text(encoding="utf-8").splitlines():
+            if line.startswith("SERVICE_TOKEN="):
+                return line.split("=", 1)[1].strip()
+    return ""
 
 
 def request(path: str, method: str = "GET", payload: dict | None = None) -> dict:
@@ -25,6 +39,7 @@ def request(path: str, method: str = "GET", payload: dict | None = None) -> dict
         headers={
             "Authorization": f"Bearer {TOKEN}",
             "X-Namespace": NAMESPACE,
+            "X-Service-Token": _service_token(),
             "Content-Type": "application/json",
         },
     )

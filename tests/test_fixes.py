@@ -58,3 +58,25 @@ def test_interrupted_request_does_not_block_dialogue(client):
         assert session.get(RequestRow, row.id).status == "failed"
     second = client.post("/chat", json={"message": "А на Business?", "session": "stale"}, headers=auth())
     assert second.status_code == 200
+
+
+def test_non_default_namespace_requires_service_token(client):
+    url = "/memory"
+    body = {"key": "ns_guard", "value": "secret"}
+    forbidden = client.post(url, json=body, headers={"Authorization": "Bearer tok-alice", "X-Namespace": "tenant-x"})
+    assert forbidden.status_code == 403
+    wrong = client.post(
+        url,
+        json=body,
+        headers={"Authorization": "Bearer tok-alice", "X-Namespace": "tenant-x", "X-Service-Token": "wrong"},
+    )
+    assert wrong.status_code == 403
+    ok = client.post(url, json=body, headers=auth(namespace="tenant-x"))
+    assert ok.status_code == 201
+    default = client.post(url, json=body, headers={"Authorization": "Bearer tok-alice"})
+    assert default.status_code == 201
+
+
+def test_default_namespace_is_implicit_without_header(client):
+    r = client.get("/memory", headers={"Authorization": "Bearer tok-alice"})
+    assert r.status_code == 200

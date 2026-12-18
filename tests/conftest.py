@@ -57,6 +57,8 @@ def client(env):
 
 def auth(token: str = "tok-alice", namespace: str = "default", config: str | None = None) -> dict:
     headers = {"Authorization": f"Bearer {token}", "X-Namespace": namespace}
+    if namespace != "default":
+        headers["X-Service-Token"] = "test-service-token"
     if config:
         headers["X-Config"] = config
     return headers

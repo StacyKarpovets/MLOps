@@ -59,6 +59,8 @@ class Client:
             "Authorization": f"Bearer {token}",
             "X-Namespace": self.namespace,
         }
+        if self.namespace != "default":
+            headers["X-Service-Token"] = get_settings().service_token
         if self.config:
             headers["X-Config"] = self.config
         if fault:

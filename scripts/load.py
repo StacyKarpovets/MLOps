@@ -48,6 +48,8 @@ async def one_request(
         "X-Namespace": namespace,
         "X-Config": config,
     }
+    if namespace != "default":
+        headers["X-Service-Token"] = get_settings().service_token
     started = time.monotonic()
     first_token_ms = None
     done = None

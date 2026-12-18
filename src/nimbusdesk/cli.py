@@ -10,7 +10,10 @@ from .settings import get_settings
 
 
 def _headers(token: str, namespace: str = "default") -> dict:
-    return {"Authorization": f"Bearer {token}", "X-Namespace": namespace}
+    headers = {"Authorization": f"Bearer {token}", "X-Namespace": namespace}
+    if namespace != "default":
+        headers["X-Service-Token"] = get_settings().service_token
+    return headers
 
 
 def _print_sse(response: httpx.Response) -> None:
