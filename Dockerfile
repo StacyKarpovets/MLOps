@@ -3,7 +3,8 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONPATH=/app/src \
-    PIP_NO_CACHE_DIR=1
+    PIP_NO_CACHE_DIR=1 \
+    EMBEDDING_CACHE_DIR=/app/.cache/huggingface
 
 WORKDIR /app
 
@@ -12,7 +13,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl \
 
 COPY requirements.txt pyproject.toml ./
 COPY src ./src
-RUN pip install --no-cache-dir -r requirements.txt && pip install --no-cache-dir -e .
+RUN pip install --no-cache-dir -r requirements.txt && pip install --no-cache-dir -e . \
+    && python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('intfloat/multilingual-e5-small', cache_folder='/app/.cache/huggingface')"
+ENV HF_HUB_OFFLINE=1
 
 COPY . .
 

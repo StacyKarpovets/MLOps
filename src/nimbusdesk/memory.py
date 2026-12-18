@@ -10,7 +10,7 @@ from .db import session_scope
 from .orm import MemoryFact, new_id
 from .security import Identity
 from .settings import get_settings
-from .vectors import HashEmbedder, get_vector_store, point_id
+from .vectors import embedder_from_config, get_vector_store, point_id
 
 MEMORY_COLLECTION = "memory_facts"
 _KEY_RE = re.compile(r"^[a-zA-Z0-9_.-]{1,64}$")
@@ -20,9 +20,12 @@ class MemoryError(ValueError):
     pass
 
 
-def _embedder(config: Config | None = None) -> HashEmbedder:
-    dim = int(config.get("retrieval.embed_dim", 256)) if config else 256
-    return HashEmbedder(dim)
+def _embedder(config: Config | None = None):
+    if config is None:
+        from .config import load_config
+
+        config = load_config()
+    return embedder_from_config(config)
 
 
 def _payload(fact: MemoryFact) -> dict:
@@ -81,7 +84,8 @@ def save_fact(
         payload = _payload(fact)
         embedder = _embedder(config)
         get_vector_store().upsert(
-            MEMORY_COLLECTION, [(point_id(fact.id), embedder.embed(payload["text"]), payload)]
+            MEMORY_COLLECTION,
+            [(point_id(fact.id), embedder.embed_documents([payload["text"]])[0], payload)],
         )
         return payload
 
@@ -165,7 +169,7 @@ def search_memory(
     }
     hits = get_vector_store().search(
         MEMORY_COLLECTION,
-        embedder.embed(query),
+        embedder.embed_query(query),
         int(config.get("memory.top_k", 3)) * 4,
         flt,
     )
@@ -195,7 +199,11 @@ def search_memory(
                     "score": round(hit.score, 4),
                 }
             )
-    min_score = float(config.get("memory.min_score", 0.0))
+    provider = str(config.get("retrieval.embedding_provider", "hash")).strip().lower()
+    if provider in {"sentence-transformers", "st", "semantic", "e5", "auto"}:
+        min_score = float(config.get("memory.min_score", 0.0))
+    else:
+        min_score = float(config.get("memory.min_score_hash", 0.04))
     verified = [v for v in verified if v["score"] >= min_score]
     verified.sort(key=lambda v: v["score"], reverse=True)
     top_k = int(config.get("memory.top_k", 3))
@@ -213,9 +221,12 @@ def rebuild_index(config: Config) -> int:
     count = 0
     with session_scope() as session:
         facts = session.scalars(select(MemoryFact).where(MemoryFact.deleted.is_(False))).all()
-        points = []
-        for fact in facts:
-            points.append((point_id(fact.id), embedder.embed(_payload(fact)["text"]), _payload(fact)))
+        payloads = [_payload(fact) for fact in facts]
+        vectors = embedder.embed_documents([p["text"] for p in payloads]) if payloads else []
+        points = [
+            (point_id(fact.id), vector, payload)
+            for fact, vector, payload in zip(facts, vectors, payloads)
+        ]
         if points:
             store.upsert(MEMORY_COLLECTION, points)
         count = len(points)

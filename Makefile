@@ -15,7 +15,7 @@ DELAY ?= 0
 CONCURRENCY ?=
 LEVELS_TO_RUN = $(if $(CONCURRENCY),$(CONCURRENCY),$(LEVELS))
 
-.PHONY: help ensure-env up health seed test eval load compare down clean logs ps demo demo-traces reload release-check restart-demo judge-review recompute verify
+.PHONY: help ensure-env up health seed test eval load compare down clean logs ps demo demo-traces reload release-check restart-demo rollback-demo judge-review recompute verify
 
 help:
 	@echo "make up                          build and start all services (data preserved)"
@@ -96,6 +96,10 @@ clean:
 
 restart-demo:
 	python3 scripts/restart_demo.py
+
+rollback-demo:
+	@export CODE_VERSION=$$(git rev-parse --short HEAD 2>/dev/null || echo unknown); \
+	CODE_VERSION=$$CODE_VERSION python3 scripts/rollback_demo.py
 
 judge-review:
 	$(COMPOSE) exec -T -e JUDGE_MODEL=$(JUDGE_MODEL) app python scripts/judge_review.py $(FILES)

@@ -346,20 +346,28 @@ async def chat(
             nonlocal cancelled
             try:
                 provider = build_provider(config)
-                result = await asyncio.wait_for(run_agent(
-                    request_id=request_id,
-                    identity=identity,
+                with get_tracer().span(
+                    request_id,
+                    "request.run",
+                    user_id=identity.user_id,
                     namespace=namespace,
                     conversation_id=conversation_id,
-                    user_text=body.message,
-                    history=history,
-                    config=config,
-                    provider=provider,
-                    tracer=get_tracer(),
-                    emit=emit,
-                    is_cancelled=is_cancelled,
-                    fault=x_fault_mode,
-                ), timeout=float(config.get("agent.request_timeout_s", 90)))
+                    config_version=config.version,
+                ):
+                    result = await asyncio.wait_for(run_agent(
+                        request_id=request_id,
+                        identity=identity,
+                        namespace=namespace,
+                        conversation_id=conversation_id,
+                        user_text=body.message,
+                        history=history,
+                        config=config,
+                        provider=provider,
+                        tracer=get_tracer(),
+                        emit=emit,
+                        is_cancelled=is_cancelled,
+                        fault=x_fault_mode,
+                    ), timeout=float(config.get("agent.request_timeout_s", 90)))
                 for source in result.sources:
                     await emit("source", source)
                 for proposal in result.proposals:

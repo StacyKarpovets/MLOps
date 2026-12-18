@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import re
 import threading
 import uuid
@@ -13,6 +14,7 @@ from typing import Any, Iterable
 import numpy as np
 
 _TOKEN_RE = re.compile(r"[\wёЁ]+", re.UNICODE)
+DEFAULT_EMBEDDING_MODEL = "intfloat/multilingual-e5-small"
 
 
 class HashEmbedder:
@@ -21,8 +23,8 @@ class HashEmbedder:
     Uses word unigrams/bigrams and character trigrams, hashed into a fixed
     dimension with signed accumulation and L2 normalisation. It is stable
     across processes, needs no network and no model download, which keeps
-    offline tests reproducible. For production quality set
-    EMBEDDING_PROVIDER=sentence-transformers (see README).
+    offline unit tests fast. The deployment uses the real semantic
+    SentenceTransformerEmbedder (EMBEDDING_PROVIDER=sentence-transformers).
     """
 
     def __init__(self, dim: int = 256):
@@ -58,6 +60,76 @@ class HashEmbedder:
 
     def embed_many(self, texts: Iterable[str]) -> list[list[float]]:
         return [self.embed(t) for t in texts]
+
+    def embed_query(self, text: str) -> list[float]:
+        return self.embed(text)
+
+    def embed_documents(self, texts: Iterable[str]) -> list[list[float]]:
+        return self.embed_many(texts)
+
+
+class SentenceTransformerEmbedder:
+    """Real multilingual semantic embedder (intfloat/multilingual-e5-small).
+
+    Runs on CPU (~470 MB, 384 dims), is pre-downloaded into the image at build
+    time so deployment is offline. E5 is trained with asymmetric prefixes:
+    `query: ` for search queries and `passage: ` for indexed texts.
+    """
+
+    def __init__(self, model_name: str = DEFAULT_EMBEDDING_MODEL, cache_dir: str | None = None):
+        from sentence_transformers import SentenceTransformer
+
+        self.model_name = model_name
+        self.name = f"st:{model_name}"
+        self._is_e5 = "e5" in model_name.lower()
+        cache = cache_dir or os.environ.get("EMBEDDING_CACHE_DIR") or None
+        kwargs = {"cache_folder": cache} if cache else {}
+        self._model = SentenceTransformer(model_name, **kwargs)
+        self.dim = int(self._model.get_sentence_embedding_dimension())
+
+    def _encode(self, texts: Iterable[str], prefix: str) -> list[list[float]]:
+        items = [str(t) for t in texts]
+        if not items:
+            return []
+        if self._is_e5:
+            items = [f"{prefix}: {t}" for t in items]
+        vectors = self._model.encode(items, normalize_embeddings=True, batch_size=32)
+        return [[float(x) for x in vec] for vec in vectors]
+
+    def embed(self, text: str) -> list[float]:
+        return self._encode([text], "passage")[0]
+
+    def embed_many(self, texts: Iterable[str]) -> list[list[float]]:
+        return self._encode(texts, "passage")
+
+    def embed_query(self, text: str) -> list[float]:
+        return self._encode([text], "query")[0]
+
+    def embed_documents(self, texts: Iterable[str]) -> list[list[float]]:
+        return self._encode(texts, "passage")
+
+
+_embedder_lock = threading.Lock()
+_embedder_cache: dict[tuple[str, str, int], Any] = {}
+
+
+def get_embedder(provider: str, model: str, dim: int):
+    provider = (provider or "hash").strip().lower()
+    key = (provider, model, int(dim))
+    with _embedder_lock:
+        if key not in _embedder_cache:
+            if provider in {"sentence-transformers", "st", "semantic", "e5", "auto"}:
+                _embedder_cache[key] = SentenceTransformerEmbedder(model)
+            else:
+                _embedder_cache[key] = HashEmbedder(int(dim))
+        return _embedder_cache[key]
+
+
+def embedder_from_config(config) -> Any:
+    provider = str(config.get("retrieval.embedding_provider", "hash"))
+    model = str(config.get("retrieval.embedding_model", DEFAULT_EMBEDDING_MODEL))
+    dim = int(config.get("retrieval.embed_dim", 384))
+    return get_embedder(provider, model, dim)
 
 
 @dataclass
@@ -197,6 +269,17 @@ class QdrantVectorStore:
     def _ensure(self, collection: str, dim: int) -> None:
         from qdrant_client import models
         existing = {c.name for c in self.client.get_collections().collections}
+        if collection in existing:
+            try:
+                info = self.client.get_collection(collection)
+                current_dim = int(info.config.params.vectors.size)
+            except Exception:
+                current_dim = dim
+            if current_dim != dim:
+                # Vector collections are rebuildable indexes (Postgres/corpus is
+                # the source of truth); recreate on embedder/dimension change.
+                self.client.delete_collection(collection)
+                existing.discard(collection)
         if collection not in existing:
             self.client.create_collection(
                 collection_name=collection,

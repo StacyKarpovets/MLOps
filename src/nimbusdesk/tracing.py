@@ -6,11 +6,17 @@ import threading
 import time
 import uuid
 from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from .settings import get_settings
+
+# Current active span per async task, so nested stages get parent_id and a real
+# OpenTelemetry parent context (Jaeger shows a tree, not a flat list).
+_current_span_ctx: ContextVar[tuple[str, str] | None] = ContextVar("current_span_ctx", default=None)
+_current_otel_ctx: ContextVar[tuple[str, Any] | None] = ContextVar("current_otel_ctx", default=None)
 
 
 class Tracer:
@@ -59,19 +65,35 @@ class Tracer:
     def span(self, trace_id: str, name: str, **attrs: Any):
         span_id = uuid.uuid4().hex[:16]
         started = time.time()
+        parent_ctx = _current_span_ctx.get()
+        parent_id = parent_ctx[1] if parent_ctx and parent_ctx[0] == trace_id else None
+        otel_parent = None
+        otel_ctx = _current_otel_ctx.get()
+        if otel_ctx and otel_ctx[0] == trace_id:
+            otel_parent = otel_ctx[1]
         otel_span = None
         if self._otel is not None:
             try:
-                otel_span = self._otel.start_span(name, attributes=_otel_attrs(attrs))
+                parent_context = None
+                if otel_parent is not None:
+                    from opentelemetry import trace as otel_trace
+
+                    parent_context = otel_trace.set_span_in_context(otel_parent)
+                otel_span = self._otel.start_span(
+                    name, context=parent_context, attributes=_otel_attrs(attrs)
+                )
             except Exception:
                 otel_span = None
         record = {
             "trace_id": trace_id,
             "span_id": span_id,
+            "parent_id": parent_id,
             "name": name,
             "start": started,
             "attributes": attrs,
         }
+        span_token = _current_span_ctx.set((trace_id, span_id))
+        otel_token = _current_otel_ctx.set((trace_id, otel_span))
         try:
             yield record
         except Exception as exc:
@@ -95,6 +117,8 @@ class Tracer:
                     otel_span.end()
                 except Exception:
                     pass
+            _current_span_ctx.reset(span_token)
+            _current_otel_ctx.reset(otel_token)
 
     def record(self, trace_id: str, name: str, duration_ms: float = 0.0, status: str = "ok", **attrs: Any) -> None:
         now = time.time()
@@ -102,6 +126,7 @@ class Tracer:
             {
                 "trace_id": trace_id,
                 "span_id": uuid.uuid4().hex[:16],
+                "parent_id": None,
                 "name": name,
                 "start": now - duration_ms / 1000,
                 "end": now,

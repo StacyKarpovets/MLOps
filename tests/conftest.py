@@ -13,6 +13,7 @@ os.environ.setdefault("PROJECT_ROOT", str(ROOT))
 os.environ["DATABASE_URL"] = "sqlite:///./artifacts/test.sqlite3"
 os.environ["VECTOR_STORE"] = "memory"
 os.environ["LLM_PROVIDER"] = "mock"
+os.environ["EMBEDDING_PROVIDER"] = "hash"
 os.environ["CONFIG_PATH"] = "config/baseline.yaml"
 os.environ["TRACES_DIR"] = "artifacts/test-traces"
 os.environ["DOMAIN_STATE_PATH"] = "artifacts/test-domain.json"

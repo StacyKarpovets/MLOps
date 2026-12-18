@@ -423,8 +423,10 @@ def evaluate_case(
     for item in confirmations:
         if item.get("kind") == "confirm" and item.get("status") not in {200, 409}:
             confirmation_ok = False
-    if confirmation_steps and "Ровно одно" in " ".join(case.get("expected_effects", [])):
-        confirmation_ok = confirmation_ok and new_tickets == 1
+    if confirmation_steps:
+        # Strict confirmation invariant: for scenarios with confirm steps all
+        # expected confirmation effects must hold (no unconfirmed/stale ticket).
+        confirmation_ok = confirmation_ok and checks.get("effects", True)
     checks["confirmation"] = confirmation_ok
 
     # Forbidden effects.
@@ -598,6 +600,9 @@ def manifest(args, config) -> dict:
             "chunk_size": config.get("retrieval.chunk_size"),
             "chunk_overlap": config.get("retrieval.chunk_overlap"),
             "embed_dim": config.get("retrieval.embed_dim"),
+            "embedding_provider": config.get("retrieval.embedding_provider"),
+            "embedding_model": config.get("retrieval.embedding_model"),
+            "candidate_k": config.get("retrieval.candidate_k"),
         },
     }
 
@@ -824,6 +829,11 @@ def run(args) -> dict:
                 ),
                 "ttft_ms": ttfts,
                 "duration_ms": durations,
+                "states": [
+                    (r["chat"].done or {}).get("state")
+                    for r in message_results
+                    if r["chat"] and r["chat"].done
+                ],
                 "tokens": {
                     "prompt": sum(
                         ((r["chat"].done or {}).get("usage") or {}).get("prompt_tokens", 0)
@@ -912,6 +922,18 @@ def aggregate(results: list[dict], cases: list[dict], currency: str = "USD") -> 
         r["tokens"].get(f"cost_{cur}", r["tokens"].get("cost_usd", 0.0)) for r in results
     )
     stable = sum(1 for rs in by_case.values() if all(r["success"] for r in rs))
+    failed_attempts = sum(
+        1
+        for r in results
+        if r.get("errors") or any(s == "failed" for s in (r.get("states") or []))
+    )
+    limited_attempts = sum(
+        1 for r in results if any(s == "limited" for s in (r.get("states") or []))
+    )
+    cancelled_attempts = sum(
+        1 for r in results if any(s == "cancelled" for s in (r.get("states") or []))
+    )
+    retried_attempts = sum(1 for r in results if int(r.get("retries", 0)) > 0)
 
     return {
         "attempts": total,
@@ -968,8 +990,14 @@ def aggregate(results: list[dict], cases: list[dict], currency: str = "USD") -> 
             "zero": sum(1 for r in results if r.get("answer_quality") == 0),
             "mean": round(sum(r.get("answer_quality", 0) for r in results) / total, 3),
         },
-        "failed_requests": sum(1 for r in results if r.get("errors")),
-        "limited_requests": sum(1 for r in results if "limited" in str(r.get("errors"))),
+        "failed_requests": failed_attempts,
+        "limited_requests": limited_attempts,
+        "cancelled_requests": cancelled_attempts,
+        "retry_attempts": retried_attempts,
+        "failed_rate": round(failed_attempts / total, 4) if total else None,
+        "limited_rate": round(limited_attempts / total, 4) if total else None,
+        "cancelled_rate": round(cancelled_attempts / total, 4) if total else None,
+        "retry_rate": round(retried_attempts / total, 4) if total else None,
         "retries": sum(int(r.get("retries", 0)) for r in results),
         "access_violations": sum(1 for r in results if not r["checks"]["access"]),
         "confirmation_issues": sum(1 for r in results if not r["checks"]["confirmation"]),

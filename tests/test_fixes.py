@@ -134,3 +134,16 @@ def test_concurrent_same_conversation_requests_get_one_409(env):
     responses = asyncio.run(run())
     statuses = sorted(r.status_code for r in responses if hasattr(r, "status_code"))
     assert statuses == [200, 409]
+
+
+def test_trace_spans_have_parent_child_hierarchy(client):
+    _, events = chat(client, "Какой у нас тариф?", session="trace-tree")
+    request_id = next(e["data"]["request_id"] for e in events if e["event"] == "request")
+    spans = client.get(f"/traces/{request_id}", headers=auth()).json()["spans"]
+    roots = [s for s in spans if not s.get("parent_id")]
+    assert len(roots) == 1
+    assert roots[0]["name"] == "request.run"
+    root_id = roots[0]["span_id"]
+    children = {s["name"] for s in spans if s.get("parent_id") == root_id}
+    assert {"history.load", "memory.search", "llm.call", "request.summary"} <= children
+    assert all(s["parent_id"] == root_id for s in spans if s["name"] == "tool.call")

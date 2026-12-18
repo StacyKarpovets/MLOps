@@ -12,7 +12,7 @@ from .fixtures import load_knowledge
 from .orm import Chunk, Document
 from .security import Identity
 from .settings import get_settings
-from .vectors import HashEmbedder, get_vector_store, point_id
+from .vectors import embedder_from_config, get_vector_store, point_id
 
 KNOWLEDGE_COLLECTION = "knowledge_chunks"
 _SENTENCE_RE = re.compile(r"(?<=[.!?])\s+")
@@ -86,7 +86,16 @@ def index_corpus(verbose: bool = True, documents: list[dict] | None = None) -> d
     `documents` allows a controlled copy for the version-update experiment
     without touching the supplied corpus on disk.
     """
-    embedder = HashEmbedder(int(_config_dim()))
+    from .config import load_config
+
+    cfg = load_config()
+    embedder = embedder_from_config(cfg)
+    chunk_size = int(cfg.get("retrieval.chunk_size", 600))
+    chunk_overlap = int(cfg.get("retrieval.chunk_overlap", 80))
+    index_version = (
+        f"cs{chunk_size}-ov{chunk_overlap}-d{embedder.dim}-"
+        f"e{getattr(embedder, 'name', type(embedder).__name__)}"
+    )
     store = get_vector_store()
     documents = documents if documents is not None else load_knowledge()
     stats = {"documents": 0, "chunks": 0, "skipped": 0, "deindexed": 0}
@@ -140,7 +149,7 @@ def index_corpus(verbose: bool = True, documents: list[dict] | None = None) -> d
             if not doc:
                 stats["deindexed"] += 1
                 continue
-            pieces = chunk_text(doc["text"], int(_config_chunk_size()), int(_config_chunk_overlap()))
+            pieces = chunk_text(doc["text"], chunk_size, chunk_overlap)
             points: list[tuple[str, list[float], dict]] = []
             for i, piece in enumerate(pieces):
                 chunk_id = f"{doc_id}:v{doc['version']}:{i}"
@@ -168,9 +177,9 @@ def index_corpus(verbose: bool = True, documents: list[dict] | None = None) -> d
                     "tenant_id": doc.get("tenant_id"),
                     "status": "current",
                     "source_kind": doc.get("source_kind", "manual"),
-                    "index_version": f"cs{_config_chunk_size()}-ov{_config_chunk_overlap()}-d{_config_dim()}",
+                    "index_version": index_version,
                 }
-                points.append((point_id(chunk_id), embedder.embed(piece), payload))
+                points.append((point_id(chunk_id), embedder.embed_documents([piece])[0], payload))
             if points:
                 store.upsert(KNOWLEDGE_COLLECTION, points)
             stats["chunks"] += len(points)
@@ -181,24 +190,6 @@ def index_corpus(verbose: bool = True, documents: list[dict] | None = None) -> d
             f"deindexed={stats['deindexed']}"
         )
     return stats
-
-
-def _config_chunk_size() -> int:
-    from .config import load_config
-
-    return int(load_config().get("retrieval.chunk_size", 600))
-
-
-def _config_chunk_overlap() -> int:
-    from .config import load_config
-
-    return int(load_config().get("retrieval.chunk_overlap", 80))
-
-
-def _config_dim() -> int:
-    from .config import load_config
-
-    return int(load_config().get("retrieval.embed_dim", 256))
 
 
 def access_filter(identity: Identity) -> dict:
@@ -266,21 +257,18 @@ def search_knowledge(
     top_k: int | None = None,
     candidate_k: int | None = None,
 ) -> list[RetrievedChunk]:
-    embedder = HashEmbedder(int(config.get("retrieval.embed_dim", 256)))
+    embedder = embedder_from_config(config)
     flt = access_filter(identity)
     effective_query = query
     if config.get("retrieval.query_expansion", False):
         effective_query = expand_query(query)
     top_k = int(top_k or config.get("retrieval.top_k", 4))
-    # The corpus is small; take a wide vector candidate set and rerank it
-    # lexically. This compensates for weak offline hash embeddings and lets
-    # exact terms such as "Aurora" or "version_history" reach the reranker.
-    # Note: with the supplied 22 current chunks this pool covers the whole
-    # corpus, so the top-k metric is saturated and tests lexical reranking
-    # rather than semantic embedding quality (documented in REPORT.md).
-    candidate_k = max(int(candidate_k or config.get("retrieval.candidate_k", 20)), 64)
+    # Semantic vector candidates are reranked with BM25-like lexical overlap.
+    # candidate_k is deliberately smaller than the whole 22-chunk corpus so
+    # the top-k metric measures the embedding recall rather than a full scan.
+    candidate_k = int(candidate_k or config.get("retrieval.candidate_k", 12))
     hits = get_vector_store().search(
-        KNOWLEDGE_COLLECTION, embedder.embed(effective_query), candidate_k, flt
+        KNOWLEDGE_COLLECTION, embedder.embed_query(effective_query), candidate_k, flt
     )
     q_tokens = _tokens(effective_query)
     # BM25-like lexical reranking over the wide candidate set. IDF prevents

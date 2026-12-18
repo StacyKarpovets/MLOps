@@ -23,16 +23,19 @@ agent:
 
 retrieval:
   top_k: 4
-  candidate_k: 20
+  candidate_k: 12
   min_score: 0.0
   query_expansion: true
   chunk_size: 600
   chunk_overlap: 80
-  embed_dim: 256
+  embedding_provider: ${EMBEDDING_PROVIDER:-sentence-transformers}
+  embedding_model: ${EMBEDDING_MODEL:-intfloat/multilingual-e5-small}
+  embed_dim: 384
 
 memory:
   top_k: 3
-  min_score: 0.02
+  min_score: 0.77
+  min_score_hash: 0.04
 
 prompt: config/prompts/candidate/system.md
 

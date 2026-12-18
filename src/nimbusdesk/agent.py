@@ -435,6 +435,21 @@ async def run_agent(
             continue
 
         answer = response.content.strip()
+        if not answer and step + 1 < max_steps and result.llm_calls < max_llm_calls:
+            # The model occasionally returns an empty completion after tool
+            # results (no text, no tool_calls). Ask once more within the step
+            # budget instead of falling back to a generic failure message.
+            messages.append(
+                {
+                    "role": "system",
+                    "content": (
+                        "Предыдущий ответ был пустым. Сформируй финальный ответ пользователю "
+                        "по-русски, кратко и по существу, опираясь на уже полученные результаты "
+                        "инструментов. Не повторяй вызовы инструментов без необходимости."
+                    ),
+                }
+            )
+            continue
         break
     else:
         result.status = "limited"
