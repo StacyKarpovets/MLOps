@@ -16,3 +16,5 @@ jobs:
       - run: python -m compileall -q src scripts tests
       - run: pytest -q
       - run: docker compose config >/dev/null
+      - name: Check final artifact provenance (hashes/code versions)
+        run: pytest -q tests/test_artifacts_integrity.py

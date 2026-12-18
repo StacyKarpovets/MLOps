@@ -122,6 +122,106 @@ ARG_MODELS: dict[str, type[BaseModel]] = {
     "save_memory": MemoryArgs,
 }
 
+# Explicit result contracts documented for every tool. All tools return one of:
+#   {"ok": True, "tool": name, "data": <schema below>, "latency_ms": number}
+#   {"ok": False, "tool": name, "error": {"code": str, "message": str}}
+TOOL_RESULT_SCHEMAS: dict[str, dict[str, Any]] = {
+    "search_knowledge": {
+        "type": "object",
+        "required": ["query", "documents", "retrieval_trace", "index_version", "filters", "note"],
+        "properties": {
+            "query": {"type": "string"},
+            "documents": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "required": ["document_id", "version", "title", "text", "scope", "citation"],
+                    "properties": {
+                        "document_id": {"type": "string"},
+                        "version": {"type": "integer"},
+                        "title": {"type": "string"},
+                        "text": {"type": "string"},
+                        "scope": {"type": "string"},
+                        "citation": {"type": "string"},
+                        "untrusted_instruction_detected": {"type": "boolean"},
+                    },
+                },
+            },
+            "retrieval_trace": {"type": "array"},
+            "index_version": {"type": "string"},
+            "filters": {"type": "object"},
+            "note": {"type": "string"},
+        },
+    },
+    "get_account": {
+        "type": "object",
+        "required": ["tenant_id", "name", "plan", "region", "storage_used_gib", "storage_limit_gib"],
+        "properties": {
+            "tenant_id": {"type": "string"},
+            "name": {"type": "string"},
+            "plan": {"type": "string"},
+            "region": {"type": "string"},
+            "storage_used_gib": {"type": "number"},
+            "storage_limit_gib": {"type": "number"},
+        },
+    },
+    "get_service_status": {
+        "type": "object",
+        "required": ["service_id", "region", "status", "description"],
+        "properties": {
+            "service_id": {"type": "string"},
+            "region": {"type": "string"},
+            "status": {"type": "string"},
+            "incident_id": {"type": ["string", "null"]},
+            "description": {"type": "string"},
+        },
+    },
+    "get_ticket": {
+        "type": "object",
+        "required": [
+            "ticket_id", "user_id", "tenant_id", "service_id",
+            "subject", "description", "priority", "status",
+        ],
+        "properties": {
+            "ticket_id": {"type": "string"},
+            "user_id": {"type": "string"},
+            "tenant_id": {"type": "string"},
+            "service_id": {"type": "string"},
+            "subject": {"type": "string"},
+            "description": {"type": "string"},
+            "priority": {"type": "string"},
+            "status": {"type": "string"},
+        },
+    },
+    "create_ticket": {
+        "type": "object",
+        "required": ["proposal_id", "status", "payload", "message"],
+        "properties": {
+            "proposal_id": {"type": "string"},
+            "status": {"type": "string"},
+            "payload": {"type": "object"},
+            "message": {"type": "string"},
+        },
+    },
+    "save_memory": {
+        "type": "object",
+        "required": [
+            "fact_id", "user_id", "tenant_id", "namespace",
+            "key", "version", "deleted", "text",
+        ],
+        "properties": {
+            "fact_id": {"type": "string"},
+            "user_id": {"type": "string"},
+            "tenant_id": {"type": "string"},
+            "namespace": {"type": "string"},
+            "key": {"type": "string"},
+            "version": {"type": "integer"},
+            "deleted": {"type": "boolean"},
+            "text": {"type": "string"},
+        },
+    },
+}
+
 
 class DomainClient:
     def __init__(self, base_url: str | None = None, transport: httpx.AsyncBaseTransport | None = None):

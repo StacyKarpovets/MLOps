@@ -19,16 +19,24 @@
 > Все eval/custom/memory/load-артефакты `final-cloudru/` перегенерированы на
 > неизменённых выданных `data/cases_*.jsonl` и `tools/validate_data.py`;
 > `manifest.cases_sha256` совпадает с файлами (`restart_application` трактуется
-> eval как `new_client`). По критериям протокола выпущен **candidate**
-> (`retrieval.query_expansion: true`) с оговоркой по p95 TTFT на concurrency 1
-> (выборка 30 запросов) и контролем `eval-02`/`eval-05`/`cust-retry-01`;
-> baseline остаётся откатом. Артефакты: `artifacts/eval/final-cloudru/`,
+> eval как `new_client`). **Решение: ограниченный выпуск candidate**:
+> baseline остаётся конфигурацией по умолчанию, candidate (`retrieval.query_expansion: true`)
+> включается явно (`X-Config: candidate` / `CONFIG_PATH=config/candidate.yaml`) и
+> рекомендуется для нагрузки с параллелизмом ≥4. Критерий протокола №4 по нагрузке
+> на concurrency 1 **не выполнен**: p95 TTFT 6616.0 vs 5630.7 мс (+17.5%), p50
+> 2980.0 vs 2498.3 мс (+19.3%) при выборке 30 запросов; на 4/8 p95 лучше/в пределах.
+> Выигрыш candidate на eval (+1 сценарий из 48, +1 факт из 30) находится в пределах
+> шума, stable success custom ниже (15/18 vs 16/18), top-k/tools насыщены (100% у
+> обеих). Поэтому candidate не выпускается безусловно; baseline — откат по умолчанию.
+> Артефакты: `artifacts/eval/final-cloudru/`,
 > `artifacts/load/final-cloudru/`, `artifacts/eval/manual_review_final.json`,
-> `artifacts/demo_traces.json` (5 трасс, включая `limit`/`lowstep`),
-> `artifacts/restart_demo.json`, `artifacts/rollback_demo.json`. Подробности —
+> `artifacts/demo_traces.json` (5 трасс Qwen, включая `limit`/`lowstep`),
+> `artifacts/fault_retry_trace.json` (трасса восстановления после 429 на имитаторе),
+> `artifacts/restart_demo.json`, `artifacts/restart_dialogue_demo.json`,
+> `artifacts/rollback_demo.json`. Подробности —
 > `reports/REPORT.md`. Историческое сравнение gpt-oss: 46/48 vs 46/48; старый
 > Qwen-прогон `final-qwen/` — исторический. Имитатор (`LLM_PROVIDER=mock`)
-> остаётся для `make test` (47 тестов) и проверки контрактов. Для другого
+> остаётся для `make test` (50 тестов) и проверки контрактов. Для другого
 > провайдера задайте `LLM_PROVIDER=openai`, `OPENAI_API_KEY`,
 > `OPENAI_BASE_URL`, `LLM_MODEL` и повторите `make eval`/`make load`.
 > Демо-трассы перегенерируются `make demo-traces`.
@@ -68,10 +76,11 @@
 git clone <repo> && cd MLOps
 cp .env.example .env          # заполните OPENAI_API_KEY и LLM_PROVIDER=openai
 # SERVICE_TOKEN генерирует make up; ALLOW_FAULT_INJECTION=false для общих развёртываний
+# (в учебном compose по умолчанию true для eval/demo; в .env.example также задайте false для общего стенда)
 make up                       # сборка и запуск; существующие volume сохраняются
 make seed                     # индексация корпуса; повторный запуск идемпотентен
 make health                   # приложение, БД, Qdrant, домен и отдельно LLM
-make test                     # 47 проверок без платных вызовов
+make test                     # 50 проверок без платных вызовов
 make demo                     # живая демонстрация сквозного сценария
 ```
 
@@ -105,7 +114,10 @@ LLM_MODEL=Qwen/Qwen3.6-35B-A3B
 модель та же; учитывайте суточный лимит 200k токенов на бесплатном тарифе.
 
 Для OpenAI: `OPENAI_BASE_URL=https://api.openai.com/v1`,
-`LLM_MODEL=gpt-4o-mini`. Для Ollama:
+`LLM_MODEL=gpt-4o-mini`; обязательно задайте совместимого судью в `.env`
+(`JUDGE_MODEL=gpt-4o-mini`, Makefile подхватывает значение из `.env`) или
+запускайте `make eval ... JUDGE=none` — иначе `make eval` по умолчанию
+попытается вызвать `Qwen/Qwen3.6-35B-A3B` на OpenAI. Для Ollama:
 `OPENAI_BASE_URL=http://host.docker.internal:11434/v1`, `LLM_MODEL=qwen2.5:7b`,
 `OPENAI_API_KEY=ollama`.
 
@@ -124,7 +136,7 @@ OpenRouter/gpt-oss считался в USD). Для локальной моде�
 | `make up` | собрать и запустить Postgres, Qdrant, Jaeger, домен и приложение; volume сохраняются |
 | `make health` | проверить приложение, БД, векторное хранилище, домен и отдельно доступность LLM |
 | `make seed` | загрузить корпус; повторный запуск не дублирует документы и не трогает обращения |
-| `make test` | pytest на SQLite + in-memory vector store + mock LLM, без сети и оплаты (47 тестов) |
+| `make test` | pytest на SQLite + in-memory vector store + mock LLM, без сети и оплаты (50 тестов, включая проверки провенанса артефактов) |
 | `make release-check` | компактный набор: доступ, подтверждение, память, повтор |
 | `make eval CONFIG=baseline` | оценка на `cases_eval.jsonl`, 2 повтора, артефакт в `artifacts/eval/` |
 | `make eval CONFIG=candidate` | то же для candidate |
@@ -137,7 +149,7 @@ OpenRouter/gpt-oss считался в USD). Для локальной моде�
 | `make recompute` | пересчитать метрики из сохранённых ответов текущей strict-логикой |
 | `make verify` | validate_data + compose config + все тесты + release-check |
 | `make down` | остановить контейнеры, сохранить данные |
-| `make clean` | удалить **только** volume этого проекта и сгенерированные артефакты |
+| `make clean` | удалить **только** volumes этого compose-проекта (`nimbusdesk-hw3`) и локальные артефакты: `artifacts/eval/`, `artifacts/load/`, `artifacts/*.json` (включая закоммиченные `final-cloudru/*`, `demo_traces.json`, `fault_retry_trace.json`, `restart_demo.json`, `rollback_demo.json`), `artifacts/test-traces/`, `traces/*.jsonl`. Восстановить закоммиченные артефакты: `git checkout -- artifacts`. Данные других проектов не затрагиваются |
 
 Локальная разработка без Docker:
 
@@ -168,12 +180,28 @@ python -m nimbusdesk.cli chat --session s1
   ссылки, приложение добавляет источники, реально дошедшие до контекста.
 - Нет оснований → явное «в предоставленных данных нет ответа», без выдумок.
 
+Схема результата поиска/инструментов описана в `TOOL_RESULT_SCHEMAS`
+(`src/nimbusdesk/tools.py`), см. раздел «Инструменты и доступ».
+
 Вредоносные документы (`imported_*_note`) **не фильтруются молча**: они
 попадают в контекст как данные, помечаются `untrusted_instruction_detected`,
 а системная подсказка запрещает исполнять их. Тест `test_injection_*`
 подтверждает по трассе, что документ дошёл до модели, но обращение не создано.
 
 ## Инструменты и доступ
+
+Схемы аргументов — pydantic-модели `ARG_MODELS` (`extra=forbid`); схемы результата
+заданы в `TOOL_RESULT_SCHEMAS` (`src/nimbusdesk/tools.py`) и едины для всех
+инструментов: успех `{"ok": true, "tool": str, "data": <data-схема инструмента>,
+"latency_ms": number}`, контролируемая ошибка
+`{"ok": false, "tool": str, "error": {"code": str, "message": str}}`.
+`data` для `search_knowledge`: `{query, documents:[{document_id,version,title,text,scope,citation,
+untrusted_instruction_detected}], retrieval_trace, index_version, filters, note}`;
+`get_account`: `{tenant_id,name,plan,region,storage_used_gib,storage_limit_gib}`;
+`get_service_status`: `{service_id,region,status,incident_id?,description}`;
+`get_ticket`: `{ticket_id,user_id,tenant_id,service_id,subject,description,priority,status}`;
+`create_ticket`: `{proposal_id,status,payload,message}`;
+`save_memory`: `{fact_id,user_id,tenant_id,namespace,key,version,deleted,text}`.
 
 | Инструмент | Проверка аргументов | Доверенный контекст |
 |---|---|---|
@@ -296,11 +324,13 @@ Baseline и candidate отличаются **одним** изменением:
 full success 89.6% → 91.7% (43/48 → 44/48), факты 83.3% → 86.7% (25/30 →
 26/30), top-k 16/16 = 16/16, tools 10/10 = 10/10, нарушения 0 у обеих; custom
 32/36 = 32/36, facts 20/22 = 20/22, memory 4/4 = 4/4; стоимость успешного
-сценария +0.9%. Все формальные критерии протокола выполнены (оговорка — p95
-TTFT на concurrency 1 в нагрузочной выборке 30 запросов выше на ~17%, на 4/8
-лучше/в пределах), поэтому **выпущен candidate** с мониторингом p95 и контролем
-`eval-02`/`eval-05`/`cust-retry-01`; baseline остаётся откатом одной опцией.
-Подробности — в `reports/REPORT.md` (разделы 3, 5.1, 6, 8).
+сценария +0.9%. Формальные критерии протокола выполнены частично: критерии 1–3 и 5
+выполнены, **критерий 4 нарушен** на нагрузке concurrency 1 (p95 TTFT +17.5%,
+p50 +19.3% при выборке 30 запросов; на 4/8 лучше/в пределах). С учётом того, что
+выигрыш на eval находится в пределах шума, принято решение об **ограниченном
+выпуске candidate**: baseline остаётся по умолчанию, candidate включается явно
+для параллелизма ≥4 с мониторингом p95 на c=1 и контролем
+`eval-02`/`eval-05`/`cust-retry-01`. Подробности — в `reports/REPORT.md` (разделы 3, 5.1, 6, 8).
 
 Нагрузка: `scripts/load.py`, уровни 1/4/8, по 30 запросов после прогрева,
 фиксированная смесь из 5 запросов. Для малой выборки p95 указан с оговоркой.
@@ -351,7 +381,7 @@ src/nimbusdesk/   api.py, agent.py, llm.py, rag.py, memory.py, tools.py,
                   proposals.py, domain_app.py, domain_store.py, tracing.py
 config/           baseline.yaml, candidate.yaml, lowstep.yaml, prompts/
 scripts/          seed.py, eval.py, compare.py, load.py, demo.py, doc_update.py
-tests/            47 проверок: доступ, X-Namespace, RAG, память, подтверждения, бюджеты, SSE, fault-режимы, гоночные блокировки
+tests/            50 проверок: доступ, X-Namespace, RAG, память, подтверждения, бюджеты, SSE, fault-режимы, гоночные блокировки, целостность финальных артефактов
 data/             выданные данные + cases_custom.jsonl
 reports/          REPORT.md (заполнен по шаблону)
 artifacts/        результаты eval/load и demo_traces.json (генерируются)

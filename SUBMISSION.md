@@ -15,7 +15,8 @@ make up && make seed && make health && make test
 - `reports/REPORT.md` — отчёт по ДЗ 3, финальные метрики и ограничения;
 - `reports/EXPERIMENT_PROTOCOL.md` — гипотеза и критерии эксперимента;
 - `reports/RUBRIC.md` — карта соответствия критериям;
-- `artifacts/eval/final-cloudru/` — финальные eval/custom/memory артефакты (`f88b317`, чистый прогон на неизменённых данных; выпущен candidate);
+- `artifacts/eval/final-cloudru/` — финальные eval/custom/memory артефакты (`f88b317`, чистый прогон на неизменённых данных; ограниченный выпуск candidate, baseline по умолчанию, критерий 4 по load c=1 не выполнен);
+- `artifacts/fault_retry_trace.json` — трасса восстановления после 429 (контролируемый сбой, имитатор);
 - `artifacts/load/final-cloudru/` — финальная нагрузка baseline и candidate (30/30 на 1/4/8);
 - `src/`, `config/`, `tests/`, `scripts/`, `data/`, `compose.yaml`, `Makefile` — код, конфиги, тесты, сценарии и запуск.
 

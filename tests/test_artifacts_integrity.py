@@ -1,0 +1,74 @@
+"""Provenance checks for the committed final evaluation/load artifacts.
+
+These tests are skipped if artifacts were removed by `make clean`.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+FINAL_EVAL = ROOT / "artifacts" / "eval" / "final-cloudru"
+FINAL_LOAD = ROOT / "artifacts" / "load" / "final-cloudru"
+PROMPT_FILES = {
+    "baseline": ROOT / "config" / "prompts" / "baseline" / "system.md",
+    "candidate": ROOT / "config" / "prompts" / "candidate" / "system.md",
+}
+SPLIT_FILES = {
+    "eval": ROOT / "data" / "cases_eval.jsonl",
+    "custom": ROOT / "data" / "cases_custom.jsonl",
+    "memory": ROOT / "data" / "cases_memory.jsonl",
+}
+
+
+def _final_eval_files() -> list[Path]:
+    files = sorted(FINAL_EVAL.glob("*.json")) if FINAL_EVAL.exists() else []
+    if not files:
+        pytest.skip("final eval artifacts are not present (removed by make clean?)")
+    return files
+
+
+def _load_files() -> list[Path]:
+    files = sorted(FINAL_LOAD.glob("*.json")) if FINAL_LOAD.exists() else []
+    if not files:
+        pytest.skip("final load artifacts are not present (removed by make clean?)")
+    return files
+
+
+def test_final_artifact_cases_sha256_match_issued_data():
+    for path in _final_eval_files():
+        data = json.loads(path.read_text(encoding="utf-8"))
+        split = data["split"]
+        expected = hashlib.sha256(SPLIT_FILES[split].read_bytes()).hexdigest()
+        assert data["manifest"]["cases_sha256"] == expected, path.name
+
+
+def test_final_artifact_prompt_version_matches_prompt_file():
+    for path in _final_eval_files() + _load_files():
+        data = json.loads(path.read_text(encoding="utf-8"))
+        manifest = data["manifest"]
+        prompt_key = manifest.get("config_version") or data.get("config")
+        prompt_sha = hashlib.sha256(PROMPT_FILES[prompt_key].read_bytes()).hexdigest()[:12]
+        assert manifest["prompt_version"] == prompt_sha, path.name
+
+
+def test_final_artifacts_share_one_code_version_and_config_fingerprints():
+    versions = set()
+    fingerprints: dict[tuple[str, str], set[str]] = {}
+    for path in _final_eval_files() + _load_files():
+        data = json.loads(path.read_text(encoding="utf-8"))
+        manifest = data["manifest"]
+        versions.add(manifest["code_version"])
+        kind = "load" if "levels" in data else data.get("split", "eval")
+        fingerprints.setdefault((manifest["config_version"], kind), set()).add(
+            manifest["config_fingerprint"]
+        )
+        if manifest.get("postprocess"):
+            assert manifest["postprocess"].get("recompute_code_version") == manifest["code_version"]
+    assert len(versions) == 1
+    assert versions != {"unknown"}
+    for key, values in fingerprints.items():
+        assert len(values) == 1, f"multiple fingerprints for {key}: {values}"

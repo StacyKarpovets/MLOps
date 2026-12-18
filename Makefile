@@ -9,7 +9,7 @@ WARMUP ?= 2
 JUDGE ?= openai
 FILES ?= artifacts/eval/latest-baseline-eval.json artifacts/eval/latest-candidate-eval.json
 JUDGE_MAX ?= 30
-JUDGE_MODEL ?= Qwen/Qwen3.6-35B-A3B
+JUDGE_MODEL ?= $(shell v=$$(sed -n 's/^JUDGE_MODEL=//p' .env 2>/dev/null | tail -1); printf '%s' "$${v:-Qwen/Qwen3.6-35B-A3B}")
 STAMP_COMMIT ?= $(shell git rev-parse --short HEAD)
 DELAY ?= 0
 CONCURRENCY ?=

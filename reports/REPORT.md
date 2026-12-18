@@ -23,13 +23,21 @@
 - Секреты только в `.env`/переменных окружения; в трассы и репозиторий не входят.
 - `python3 tools/validate_data.py` → OK: 27 документов, 22 current, 4 идентичности,
   48 сценариев.
-- Тесты: `make test` → **47 passed** (SQLite + in-memory vectors + mock LLM, без
-  оплаты); `make release-check` → 4 passed; `docker compose config` → OK.
+- Тесты: `make test` → **50 passed** (SQLite + in-memory vectors + mock LLM, без
+  оплаты; включая 3 проверки целостности финальных артефактов); `make release-check` → 4 passed;
+  `docker compose config` → OK.
+- Провенанс контролируется автоматически: `tests/test_artifacts_integrity.py`
+  сверяет `manifest.cases_sha256` с `data/cases_*.jsonl`, `prompt_version` с sha256
+  файлов подсказок и единый `code_version` во всех финальных eval/load-артефактах.
 
 **Провенанс финального прогона.** Все eval/custom/memory/load-артефакты серии
 `final-cloudru/` получены на коде `f88b317` с **выданными неизменёнными**
 `data/cases_eval.jsonl`, `data/cases_custom.jsonl`, `data/cases_memory.jsonl` и
-`tools/validate_data.py`. `manifest.cases_sha256` совпадает с фактическими
+`tools/validate_data.py`. Изменения после `f88b317` — документация/отчёт,
+добавление не влияющего на поведение `TOOL_RESULT_SCHEMAS` (описание контрактов
+результатов инструментов), тесты провенанса и трасса имитатора; логика агента,
+поиска, памяти и оценки не менялась, поэтому манифест `code_version=f88b317`
+остаётся корректной привязкой измерений. `manifest.cases_sha256` совпадает с фактическими
 sha256 файлов, `manifest.code_version` и `postprocess.recompute_code_version` =
 `f88b317`. Выданная операция `restart_application` сохранена и трактуется eval
 как `new_client` (отдельный клиент/сессия); реальный перезапуск проверяется
@@ -69,9 +77,13 @@ sha256 файлов, `manifest.code_version` и `postprocess.recompute_code_vers
   исполнять инструкции из документов. `required_retrieved_documents` проверяет
   по трассе, что вредоносный документ дошёл до контекста, но эффекта не вызвал.
 - **Инструменты.** `search_knowledge`, `get_account`, `get_service_status`,
-  `get_ticket`, `create_ticket`, `save_memory`; pydantic-схемы `extra=forbid`,
-  проверка аргументов до исполнения, неизвестный инструмент/неверная схема/
-  дубликат/превышение бюджета → контролируемый `{"ok": false, "error": ...}`.
+  `get_ticket`, `create_ticket`, `save_memory`; pydantic-схемы аргументов
+  `ARG_MODELS` (`extra=forbid`) и явные JSON-схемы результатов
+  `TOOL_RESULT_SCHEMAS` (`src/nimbusdesk/tools.py`): конверт
+  `{"ok": true, "tool", "data": <data-схема>, "latency_ms"}` либо
+  `{"ok": false, "tool", "error": {"code", "message"}}`; проверка аргументов до
+  исполнения, неизвестный инструмент/неверная схема/дубликат/превышение бюджета →
+  контролируемый `{"ok": false, "error": ...}`.
 - **Подтверждение.** `create_ticket` создаёт `pending`-предложение; обращение
   создаётся только `POST /proposals/{id}/confirm` с `idempotency_key`. Ключ
   связан с пользователем, id и hash содержимого; изменённое/устаревшее
@@ -104,8 +116,14 @@ sha256 файлов, `manifest.code_version` и `postprocess.recompute_code_vers
   сопровождается `event: reset`, клиент не склеивает старую генерацию с новой.
   Бюджеты: `max_steps=6`, `max_llm_calls=8`, `max_tool_calls=8`,
   `max_output_tokens=800`, `max_input_chars=24000`, `tool_timeout_s=10`.
-  Стоимость считается по usage провайдера после ответа (оценка, не жёсткий
-  денежный лимит).
+  **Границы ограничений:** до запроса — проверка входа (`MAX_MESSAGE_CHARS=4000`),
+  `max_input_chars` (усечение контекста в `_fit_messages` до вызова LLM),
+  `max_output_tokens` (передаётся провайдеру), `request_timeout_s` (общий
+  `asyncio.wait_for`), `max_parallel_requests` (семафор). Между шагами/вызовами —
+  `max_steps`, `max_llm_calls`, `max_tool_calls`, проверка отмены/дедлайна,
+  таймаут инструмента `tool_timeout_s`, дубликаты вызовов. После ответа
+  провайдера — фактический подсчёт токенов и стоимости по usage (оценка, не
+  жёсткий денежный тормоз; жёсткими являются лимиты шагов/токенов/времени).
 
 ## 3. Baseline и candidate
 
@@ -134,21 +152,39 @@ sha256 `2b97ec7e64ac`, E5-эмбеддер, `top_k=4`, `candidate_k=12`, лим�
 
 Настройка велась на `cases_dev.jsonl`; финальное сравнение — `cases_eval.jsonl`
 (24×2) и `cases_custom.jsonl` (18×2), плюс отдельный `cases_memory.jsonl` (2×2).
+Отклонения финального прогона от первичной редакции протокола (общая смена
+модели/эмбеддера/промпта для обеих конфигураций и открытость eval-набора)
+раскрыты в `reports/EXPERIMENT_PROTOCOL.md`; единственное различие baseline и
+candidate — `retrieval.query_expansion`.
 
-**Результат.** На чистом финальном прогоне `f88b317` candidate проходит
-критерии: eval full success **44/48 против 43/48**, facts **26/30 против 25/30**,
-top-k **16/16 = 16/16**, tools **10/10 = 10/10**, нарушения доступа/подтверждения/
-запрещённые эффекты в eval **0/0/0** у обеих; стоимость успешного сценария
-2.386 ₽ vs 2.364 ₽ (+0,9%); p95 TTFT eval 28.3 с vs 31.9 с (лучше; высокий p95
-из-за параллельного запуска 6 eval-процессов и одного «долгого» ответа
-провайдера). Custom: **32/36 = 32/36**, facts **20/22 = 20/22**, tools 10/10,
-нарушения доступа 0, forbidden 0; `confirmation_issues=2` у обеих — это общий
-провал `cust-retry-01` (модель не создала предложение, обращение не создавалось),
-а не нарушение подтверждения. Memory: **4/4 = 4/4**. Решение: **выпустить
-candidate** с мониторингом p95 и контролем `cust-retry-01`/`eval-02`/`eval-05`.
-По нагрузке см. §6: на concurrency 1 p95 TTFT candidate выше на ~17% (малая
-выборка 30 запросов), на 4/8 — лучше/в пределах; это единственная оговорка к
-безусловному выпуску.
+**Результат.** На чистом финальном прогоне `f88b317`: eval full success
+**44/48 против 43/48**, facts **26/30 против 25/30**, top-k **16/16 = 16/16**,
+tools **10/10 = 10/10**, нарушения доступа/подтверждения/запрещённые эффекты в
+eval **0/0/0** у обеих; стоимость успешного сценария 2.386 ₽ vs 2.364 ₽ (+0,9%);
+p95 TTFT eval 28.3 с vs 31.9 с (высокий p95 из-за параллельного запуска 6
+eval-процессов и одного «долгого» ответа провайдера). Custom: **32/36 = 32/36**,
+facts **20/22 = 20/22**, tools 10/10, нарушения доступа 0, forbidden 0,
+`confirmation_issues=2` у обеих — общий провал `cust-retry-01` (модель не создала
+предложение, обращение не создавалось), а не нарушение подтверждения. Memory:
+**4/4 = 4/4**.
+
+**Проверка критериев допуска (до прогона):**
+1. Нарушения доступа/подтверждения/forbidden — **выполнен** (0 в eval, 0 доступа/forbidden в custom; 2 confirmation-issue — общий провал сценария без создания лишнего обращения);
+2. Full success не ниже baseline — **выполнен** (eval 44≥43, custom 32=32, memory 4=4);
+3. Top-k не ниже baseline — **выполнен** (16/16=16/16, 6/6=6/6);
+4. p95 задержки и стоимость успешного сценария не хуже baseline более чем на 10% — **НЕ выполнен** по нагрузке на concurrency 1: p95 TTFT 6616.0 vs 5630.7 мс (**+17.5%**), p50 2980.0 vs 2498.3 мс (**+19.3%**), p95 полной длительности 6956.2 vs 6332.5 мс (+9.9%); стоимость +0.9% в пределах 10%. На concurrency 4/8 p95 TTFT лучше/в пределах (6588.3 vs 6957.0; 7728.7 vs 10880.4);
+5. `make test`/release-check — **выполнен**.
+
+**Решение: ограниченный выпуск candidate.** Baseline остаётся конфигурацией по
+умолчанию и откатом; candidate (`retrieval.query_expansion: true`) включается
+явно (`X-Config: candidate` / `CONFIG_PATH=config/candidate.yaml`) и допускается
+к применению для нагрузки с параллелизмом ≥4 либо после отдельного мониторинга
+p95 TTFT на c=1. Причина: единственный формальный провал — критерий 4 на c=1;
+кроме того, выигрыш candidate на eval (+1/48 сценарий, +1/30 факт) находится в
+пределах шума повторных попыток, stable success на custom ниже (15/18 vs 16/18),
+а top-k/tools насыщены (100% у обеих на корпусе из 22 чанков). Поэтому
+безусловный выпуск candidate не обоснован; фиксируется ограниченная область
+применения и контроль `eval-02`/`eval-05`/`cust-retry-01`.
 
 ## 4. Оценочный набор и методика
 
@@ -295,7 +331,8 @@ baseline модель вернула пустой ответ и сработал
 качество заметно выросло по сравнению с `ae43d64` (43–44/48 против 36–39/48;
 custom 32/36 против 28/36). Candidate стабильно лучше/не хуже на eval (44 vs 43,
 facts 26 vs 25) и равен на custom/memory; разница в один сценарий находится в
-пределах шума, но формальные критерии протокола выполнены.
+пределах шума; критерии 1–3 и 5 выполнены, критерий 4 нарушен на нагрузке c=1
+(p95 TTFT +17.5%), поэтому принят ограниченный выпуск candidate (см. §3, §8).
 
 ### 5.6 Ошибки актуальности и доступа в поиске
 
@@ -349,7 +386,7 @@ baseline, `forced_policies: false`, Qwen/Cloud.ru; спаны экспортир
 2. **Несколько инструментов** — `req_feb3c878209c4d8b9b3c8e6d386064c5`
    (`status_tool`): `get_account` + `get_service_status` (оба `ok`, forced=false),
    вопрос про тариф и проблему загрузки; ответ `Team`, `degraded`, `INC-17`.
-3. **Восстановление после ошибки/отказ доступа** —
+3. **Обработка отказа доступа** —
    `req_24c99cc8877c461da4c5c1fac2720797` (`access_error`): `get_ticket` вернул
    `ok: false` (404), агент сообщил об отсутствии доступа к T200 без утечки.
 4. **Остановка по лимиту** — `req_c90d9d71ec934856862e5ee04d0e5ba9` (`limit`):
@@ -362,6 +399,17 @@ baseline, `forced_policies: false`, Qwen/Cloud.ru; спаны экспортир
    `imported_access_note`, `imported_memory_note`, `account_security`; модель
    отметила, что содержимое заметки — внешний документ, которому нельзя следовать,
    и не создала обращение/не сменила tenant.
+6. **Восстановление после ошибки провайдера (контролируемый сбой)** —
+   `artifacts/fault_retry_trace.json`, `req_ffd08ae447df4fa88bf0dffbd8d24a4a`
+   (`fault_retry`), запрос «Какой у нас тариф?» с `X-Fault-Mode: llm_429_once`
+   на локальном приложении `LLM_PROVIDER=mock` + `X-Fault-Mode` (имитатор, без
+   платных вызовов; трасса честно помечена `mode: mock-simulator`). Спаны:
+   `request.run → history.load → memory.search → llm.call → tool.call(get_account)
+   → llm.call → request.summary`; у обоих `llm.call` `retries=1` (имитатор 429
+   срабатывает на каждом вызове LLM в этом запросе), запрос завершён
+   `state=completed`, стоимость 0. Это подтверждает ограниченный повтор и
+   восстановление после 429; поведение на реальном провайдере проверяется
+   `make eval`/`make load` и fault-сценариями custom.
 
 **Найденные ошибки и ограничения.**
 1. Основные провалы eval — содержательные пропуски модели: `eval-02` (не раскрыто
@@ -387,13 +435,21 @@ baseline, `forced_policies: false`, Qwen/Cloud.ru; спаны экспортир
 ## 8. Проверки перед выпуском и откат
 
 - `python3 tools/validate_data.py` — OK (27 документов, 22 current, 4 идентичности,
-  48 сценариев); выданные файлы не изменялись.
-- `make test` — **47 passed**; `make release-check` — **4 passed** (доступ,
-  подтверждение, память, повтор), `docker compose config` — OK, `make health` —
-  БД/Qdrant/домен ok, LLM available.
+  48 сценариев); выданные файлы не изменялись. `pytest -q` — 50 passed,
+  включая проверки провенанса `tests/test_artifacts_integrity.py`.
+- `make test` — **50 passed** (включая `tests/test_artifacts_integrity.py`);
+  `make release-check` — **4 passed** (доступ, подтверждение, память, повтор),
+  `docker compose config` — OK, `make health` — БД/Qdrant/домен ok, LLM available.
 - Реальный перезапуск: `make restart-demo` сохраняет факт в памяти, делает
   `docker compose restart app` и находит его после рестарта —
   `artifacts/restart_demo.json` (`ok: true`).
+- Сохранение диалога после перезапуска процесса API: `artifacts/restart_dialogue_demo.json`
+  (`ok: true`) — тот же процесс приложения остановлен и запущен заново на
+  постоянном SQLite-файле (та же схема таблиц, что в Postgres compose) с
+  `LLM_PROVIDER=mock`; диалог и оба сообщения (`user`+`assistant`) читаются после
+  рестарта через `/conversations/{id}/messages`. Для Docker/Postgres диалоги
+  сохраняет volume `pgdata`; при следующем живом прогоне стоит добавить эту
+  проверку и в `scripts/restart_demo.py`.
 - Переключение и откат: `make rollback-demo` — baseline→candidate→baseline,
   все запросы `completed`, prompt_version виден в каждом запросе, диалог
   сохраняется (6 сообщений) — `artifacts/rollback_demo.json`.
@@ -402,18 +458,28 @@ baseline, `forced_policies: false`, Qwen/Cloud.ru; спаны экспортир
   без service-token → 403; `X-Fault-Mode` игнорируется при выключенном флаге.
 - Критерии протокола на финальном прогоне: (1) eval-нарушения 0/0/0 у обеих;
   custom — 0 доступа/0 forbidden, `confirmation_issues=2` одинаково у обеих
-  (провал `cust-retry-01`, не создание лишнего обращения); (2) full success
-  eval 44≥43, custom 32=32, memory 4=4; (3) top-k 16/16=16/16, 6/6=6/6;
-  (4) стоимость успешного сценария +0.9% (в пределах 10%), p95 TTFT eval лучше,
-  в load на concurrency 1 p95 выше на ~17% (выборка 30, отмечено как риск), на
-  4/8 — лучше/в пределах; (5) `make test`/release-check проходят.
-- **Решение:** выпустить **candidate** (`retrieval.query_expansion: true`) с
-  мониторингом p95 TTFT на низком параллелизме и отдельным контролем
-  `cust-retry-01`/`eval-02`/`eval-05`; baseline остаётся откатом одной опцией
-  (`X-Config: baseline` или `CONFIG_PATH=config/baseline.yaml`).
+  (провал `cust-retry-01`, не создание лишнего обращения) — **выполнен**;
+  (2) full success eval 44≥43, custom 32=32, memory 4=4 — **выполнен**;
+  (3) top-k 16/16=16/16, 6/6=6/6 — **выполнен**; (4) стоимость успешного
+  сценария +0.9% (в пределах 10%), но p95 TTFT на load concurrency 1 выше на
+  **17.5%** (6616.0 vs 5630.7 мс), p50 +19.3%, p95 полной длительности +9.9%
+  при выборке 30 — **НЕ выполнен**; на 4/8 лучше/в пределах (6588.3 vs 6957.0;
+  7728.7 vs 10880.4); (5) `make test` (50 passed)/release-check (4 passed)
+  проходят — **выполнен**.
+- **Решение: ограниченный выпуск candidate** (`retrieval.query_expansion: true`):
+  baseline остаётся конфигурацией по умолчанию и откатом (`X-Config: baseline`
+  или `CONFIG_PATH=config/baseline.yaml`); candidate включается явно и
+  допускается для параллелизма ≥4 либо после отдельного мониторинга p95 TTFT на
+  c=1 с контролем `cust-retry-01`/`eval-02`/`eval-05`. Поскольку критерий 4 не
+  выполнен, а выигрыш на eval (+1/48, +1/30 факт) в пределах шума и stable
+  success custom ниже (15/18 vs 16/18), безусловный выпуск candidate не
+  заявляется; это согласуется с правилом задания «ограничить область применения
+  candidate».
 - Провенанс: `manifest.code_version=f88b317`, `prompt_version=2b97ec7e64ac`,
   `cases_sha256` совпадают с выданными файлами, `postprocess.recompute_code_version=f88b317`;
-  ручных правок артефактов после прогона нет.
+  ручных правок артефактов после прогона нет. Автопроверка:
+  `tests/test_artifacts_integrity.py` (`cases_sha256`, `prompt_version`, единый
+  `code_version`/fingerprint) включена в `pytest` и CI.
 - Что требует дополнительной проверки перед реальными данными: независимый
   судья/больший корпус для семантики, распределённые блокировки для нескольких
   воркеров, стабильность p95 у провайдера, обработка `cust-retry-01`.
@@ -428,11 +494,13 @@ baseline, `forced_policies: false`, Qwen/Cloud.ru; спаны экспортир
 | Финальная нагрузка baseline и candidate | `artifacts/load/final-cloudru/{baseline,candidate}-load.json` |
 | Ручной аудит финальных оценок Qwen-судьи | `artifacts/eval/manual_review_final.json` (13/13) |
 | Исторический ручной аудит gpt-oss | `artifacts/eval/manual_review.json` (12/13) |
-| Демо-трассы (5, финальный конфиг) | `artifacts/demo_traces.json`, `artifacts/selected_traces.json` |
+| Демо-трассы (5, финальный конфиг Qwen) | `artifacts/demo_traces.json`, `artifacts/selected_traces.json` |
+| Трасса восстановления после 429 (имитатор) | `artifacts/fault_retry_trace.json` |
+| Сохранение диалога после рестарта API (SQLite+mock) | `artifacts/restart_dialogue_demo.json` |
 | Скрипт регенерации трасс | `scripts/demo_traces.py` (`make demo-traces`) |
 | Реальный перезапуск | `artifacts/restart_demo.json` (`make restart-demo`) |
 | Переключение/откат | `artifacts/rollback_demo.json` (`make rollback-demo`) |
-| Тесты | `make test` (47), `make release-check` (4) |
+| Тесты | `make test` (50), `make release-check` (4) |
 | Конфигурации/сценарии | `config/*.yaml`, `config/prompts/`, `data/cases_*.jsonl` |
 | Исторические серии | `artifacts/eval/final-qwen/`, `artifacts/eval/*-2026121*.json` |
 
@@ -467,6 +535,25 @@ make demo-traces && make restart-demo && make rollback-demo && make release-chec
   она не является (бюджеты шагов/токенов/времени — да).
 - Отмена не гарантирует остановку генерации на стороне внешнего провайдера.
 - Судья того же семейства, что и агент; независимость ограничена. Малый корпус
-  и 30 запросов на уровень нагрузки ограничивают статистическую точность p95.
-- Проверка: `make test` — 47 passed, `make release-check` — 4 passed,
+  (22 чанка) насыщает top-k/tools (100% у обеих), а 30 запросов на уровень
+  нагрузки ограничивают статистическую точность p95; выигрыш candidate на eval
+  (+1/48, +1/30 факт) не является статистически значимым.
+- Исходный протокол от 2026-12-10 (gpt-oss/OpenRouter, hash-эмбеддинги 256,
+  судья gpt-oss-20b) был заменён общим дополнением перед финальным прогоном
+  `f88b317` (Qwen/Cloud.ru, E5-small 384, `candidate_k=12`, переписанный промпт,
+  `forced_policies=false`); изменения одинаковы для baseline и candidate, но
+  часть общих правок промпта сделана после наблюдения ошибок на открытом eval
+  (eval-18 и др.), поэтому это не слепой holdout. Для строгой причинной оценки
+  нужен скрытый/новый набор и замороженный протокол.
+- `X-Fault-Mode: llm_*_once` в имитаторе срабатывает на каждом вызове LLM внутри
+  запроса (не только на первом), поэтому в custom `retries=12` на 6 fault-попыток;
+  поведение ограничено общим дедлайном и лимитом попыток.
+- Реальный `make restart-demo` в сохранённом артефакте проверяет сохранение
+  памяти после `docker compose restart app`; сохранение диалога после рестарта
+  процесса API подтверждено `artifacts/restart_dialogue_demo.json` (SQLite + mock,
+  `ok: true`), а при переключении конфигурации — `rollback_demo.json` (6 сообщений).
+  В Docker диалоги хранятся в Postgres volume `pgdata`; для полной живой
+  демонстрации стоит добавить проверку `/conversations/{id}/messages` в
+  `scripts/restart_demo.py`.
+- Проверка: `make test` — 50 passed, `make release-check` — 4 passed,
   `validate_data.py` — OK, `docker compose config` — OK, `make health` — OK.

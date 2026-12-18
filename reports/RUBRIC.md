@@ -11,7 +11,7 @@
 | 5. Надёжность и бюджеты (1,25) | SSE, состояния, отмена, общий timeout, 429/5xx/timeout/vector_down/domain_error, lost-write, idempotency, бюджеты; 0 failed/limited, retries 12 только в fault-custom | `src/nimbusdesk/api.py`, `agent.py`, `llm.py`; `tests/test_cancel.py`, `test_tools_and_safety.py`, `cust-retry-*`, `cust-tools-02`, `cust-rag-03` |
 | 6. Наблюдаемость (1,25) | trace_id, Jaeger + JSONL, parent-child спаны, model/prompt/tokens/retries/cost/TTFT, 5 трасс (обычный, несколько инструментов, ошибка/доступ, лимит, инъекция), auth на `/traces` | `src/nimbusdesk/tracing.py`, `artifacts/selected_traces.json`, `demo_traces.json`; `/traces`, Jaeger |
 | 7. Оценка и эксперимент (2,00) | 24 eval ×2 + 18 custom ×2 + 2 memory ×2 на `f88b317`, top-k k=4, факты строго по судье, цитаты раздельно, инструменты, память, доступ, full success, TTFT/токены/стоимость, baseline/candidate (одно изменение), judge + 13 ручных (13/13), нагрузка 1/4/8 для обеих | `reports/REPORT.md`, `artifacts/eval/final-cloudru/`, `compare-*.md`, `artifacts/load/final-cloudru/`, `manual_review_final.json`; `make eval`, `make compare`, `make recompute` |
-| 8. Выпуск (1,00) | версии в `manifest`/`postprocess`, чистый провенанс (`cases_sha256` = выданные файлы), pre-release `make verify`/CI, реальный restart, откат, обоснованное решение **candidate** | `reports/REPORT.md`, `reports/EXPERIMENT_PROTOCOL.md`, `.github/workflows/ci.yml`, `artifacts/rollback_demo.json`; `make verify` |
+| 8. Выпуск (1,00) | версии в `manifest`/`postprocess`, чистый провенанс (`cases_sha256` = выданные файлы), автоматические проверки провенанса, pre-release `make verify`/CI, реальный restart, откат, обоснованное решение об **ограниченном выпуске candidate** (baseline по умолчанию) | `reports/REPORT.md`, `reports/EXPERIMENT_PROTOCOL.md`, `.github/workflows/ci.yml`, `tests/test_artifacts_integrity.py`, `artifacts/rollback_demo.json`; `make verify` |
 
 ## Решение
 
@@ -24,14 +24,19 @@ top-k **16/16 = 16/16**, tools **10/10 = 10/10**, нарушения досту�
 предложение не создано); память **4/4 = 4/4**; стоимость успешного сценария
 2.364 vs 2.386 ₽ (+0.9%); нагрузка 30/30 на 1/4/8 у baseline и candidate.
 Ручной аудит Qwen-судьи 13/13 (`manual_review_final.json`, включая `eval-06/1`,
-где судья прав, а эвристика ошиблась). Все критерии протокола выполнены
-(оговорка: в load на concurrency 1 p95 TTFT выше на ~17% при выборке 30, на
-4/8 лучше/в пределах), поэтому выпущен **candidate** с мониторингом p95 и
-контролем `eval-02`/`eval-05`/`cust-retry-01`; baseline — откат одной опцией.
+где судья прав, а эвристика ошиблась). Критерии 1–3 и 5 протокола выполнены,
+**критерий 4 нарушен** на нагрузке concurrency 1 (p95 TTFT 6616.0 vs 5630.7 мс,
++17.5%; p50 +19.3% при выборке 30), на 4/8 лучше/в пределах. С учётом этого и
+того, что выигрыш на eval (+1/48, +1/30 факт) в пределах шума, принято решение
+об **ограниченном выпуске candidate**: baseline — конфигурация по умолчанию и
+откат, candidate включается явно для параллелизма ≥4 с мониторингом p95 TTFT на
+c=1 и контролем `eval-02`/`eval-05`/`cust-retry-01`.
 Все артефакты `final-cloudru/` перегенерированы на неизменённых выданных
-данных; `manifest.cases_sha256` совпадает с файлами, ручных правок манифестов нет.
-Тесты — **47 passed** (`make test`), 4 passed (`make release-check`); демо-трассы
-перегенерированы (`make demo-traces`), реальный restart и rollback обновлены.
+данных; `manifest.cases_sha256` совпадает с файлами, ручных правок манифестов нет;
+провенанс проверяется тестом `tests/test_artifacts_integrity.py`.
+Тесты — **50 passed** (`make test`), 4 passed (`make release-check`); демо-трассы
+перегенерированы (`make demo-traces`) плюс трасса восстановления после 429
+(`artifacts/fault_retry_trace.json`, имитатор), реальный restart и rollback обновлены.
 
 ## Остаточные ограничения
 

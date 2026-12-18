@@ -1,0 +1,33 @@
+{
+  "generated_at": "2026-12-18T18:59:43Z",
+  "scenario": "restart_dialogue_persistence",
+  "mode": "local-sqlite+memory-vectors+mock (процесс api перезапущен; Postgres/Qdrant в compose используют те же таблицы/volume)",
+  "code_version": "f88b317+behavior-neutral-docs-schemas-tests",
+  "conversation_id": "conv_fd9823588d1f4410e47755d6eb74ca09",
+  "messages_before": [
+    {
+      "role": "user",
+      "content": "Какой у нас тариф?",
+      "request_id": "req_938e52a765df406cb6be969b73412d9a"
+    },
+    {
+      "role": "assistant",
+      "content": "Ваш тариф — **Team**.\n\nИсточники: нет (данные из API)",
+      "request_id": "req_938e52a765df406cb6be969b73412d9a"
+    }
+  ],
+  "messages_after": [
+    {
+      "role": "user",
+      "content": "Какой у нас тариф?",
+      "request_id": "req_938e52a765df406cb6be969b73412d9a"
+    },
+    {
+      "role": "assistant",
+      "content": "Ваш тариф — **Team**.\n\nИсточники: нет (данные из API)",
+      "request_id": "req_938e52a765df406cb6be969b73412d9a"
+    }
+  ],
+  "same_conversation_visible": true,
+  "ok": true
+}
