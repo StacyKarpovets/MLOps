@@ -177,6 +177,81 @@ def test_llm_trace_cost_uses_configured_currency(client):
     assert attrs["cost_currency"] == "RUB"
     assert "cost_rub" in attrs
     assert "cost_usd" not in attrs
+    summary = next(s for s in spans if s["name"] == "request.summary")
+    summary_attrs = summary["attributes"]
+    assert summary_attrs["cost_currency"] == "RUB"
+    assert "cost_rub" in summary_attrs
+    assert "cost_usd" not in summary_attrs
+
+
+def test_app_does_not_fabricate_citations_for_uncited_answer(env, tmp_path):
+    import asyncio
+
+    from nimbusdesk.agent import run_agent
+    from nimbusdesk.config import load_config
+    from nimbusdesk.llm import BaseProvider, LLMResponse, ToolCall
+    from nimbusdesk.security import Identity
+    from nimbusdesk.tracing import Tracer
+
+    class SearchThenNoCitationProvider(BaseProvider):
+        name = "citation-test"
+
+        def __init__(self, config):
+            self.config = config
+            self.calls = 0
+
+        async def complete(
+            self, messages, tools, on_delta=None, max_output_tokens=800, temperature=0.0, fault=None
+        ):
+            self.calls += 1
+            if self.calls == 1:
+                return LLMResponse(
+                    content="",
+                    model="fake",
+                    tool_calls=[
+                        ToolCall(
+                            id="call-1",
+                            name="search_knowledge",
+                            arguments='{"query": "upload limit Team"}',
+                        )
+                    ],
+                    prompt_tokens=1,
+                    completion_tokens=1,
+                )
+            return LLMResponse(
+                content="Лимит Team — 1024 МиБ.",
+                model="fake",
+                prompt_tokens=1,
+                completion_tokens=1,
+            )
+
+    cfg = load_config()
+    identity = Identity("alice", "aurora", "user", "tok-alice")
+
+    async def scenario():
+        async def emit(event, data):
+            return None
+
+        return await run_agent(
+            request_id="req-citation-postprocess-test",
+            identity=identity,
+            namespace="citation-postprocess",
+            user_text="Можно загрузить файл 800 МиБ на Team?",
+            history=[],
+            config=cfg,
+            provider=SearchThenNoCitationProvider(cfg),
+            tracer=Tracer(tmp_path / "citation-traces"),
+            emit=emit,
+            is_cancelled=lambda: False,
+        )
+
+    result = asyncio.run(scenario())
+    assert result.status == "completed"
+    assert result.sources, "search_knowledge should retrieve context chunks"
+    assert result.answer == "Лимит Team — 1024 МиБ."
+    assert "Источники:" not in result.answer
+    assert result.sources_added_by_app is False
+    assert result.model_citations == []
 
 
 def test_fit_messages_preserves_current_question_and_truncates_tool_payload():

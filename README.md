@@ -17,7 +17,9 @@
 > - **eval (24×2):** full success baseline **43/48 (89,6%)** vs candidate 39/48
 >   (81,3%); stable 21/24 vs 18/24; facts 26/30 vs 25/30; top-k 16/16 у обеих;
 >   tools 10/10 у обеих; нарушения доступа/forbidden — 0/0, нарушений инварианта
->   подтверждения 0; стоимость успешного сценария 1.990779 vs 2.414035 ₽ (+21,3% у candidate).
+>   подтверждения 0; стоимость успешного сценария (`cost_per_successful_case` =
+>   общая стоимость / число успехов) 1.990779 vs 2.414035 ₽ (+21,3% у candidate;
+>   стоимость попытки +10,0%, средняя стоимость успешной попытки −7,3%, см. §4.2).
 > - **custom (18×2):** full success 31/36 (86,1%) vs **32/36 (88,9%)**; stable
 >   15/18 vs 16/18; facts 20/22 у обеих; `confirmation_issues=2` у обеих из-за
 >   общего провала `cust-retry-01` (предложение не создано, обращение не создано).
@@ -48,8 +50,18 @@
 >   `artifacts/restart_demo.json`, `artifacts/restart_dialogue_demo.json`,
 >   `artifacts/rollback_demo.json`, `artifacts/live_verification.txt`.
 >   Подробности — `reports/REPORT.md`, протокол — `reports/EXPERIMENT_PROTOCOL.md`.
-> - `make test` — **88 проверок** (включая сценарно-извлекаемые проверки eval и
->   запрет postprocess/stale-заметок в финальных артефактах), `make release-check`
+> - **Пост-прогонные исправления без перезапуска (после `b1adeac`, артефакты и
+>   `data/` не менялись):** удалено автодополнение всех источников приложением
+>   (`_ensure_sources`; теперь `sources_added_by_app=false`, цитаты — только выбор
+>   модели); в `request.summary` стоимость пишется как `cost_<currency>` +
+>   `cost_currency` (в архивных `demo_traces.json` там остался исторический
+>   `cost_usd` с RUB-значением); добавлена метрика
+>   `avg_cost_of_successful_attempt_<cur>`; в REPORT §4 добавлены анализ
+>   чувствительности к параллельному запуску, определения стоимости и таблица
+>   назначения 18 custom-сценариев.
+> - `make test` — **89 проверок** (включая сценарно-извлекаемые проверки eval,
+>   тест на отсутствие фабрикации цитат и валюту в `request.summary`, запрет
+>   postprocess/stale-заметок в финальных артефактах), `make release-check`
 >   — 4 проверки; имитатор `LLM_PROVIDER=mock` используется только для тестов и
 >   контрактов. Для другого провайдера задайте `LLM_PROVIDER=openai`,
 >   `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `LLM_MODEL` и повторите `make eval`/`make load`.
@@ -93,7 +105,7 @@ cp .env.example .env          # заполните OPENAI_API_KEY и LLM_PROVIDE
 make up                       # сборка и запуск; существующие volume сохраняются
 make seed                     # индексация корпуса; повторный запуск идемпотентен
 make health                   # приложение, БД, Qdrant, домен и отдельно LLM
-make test                     # 88 проверок без платных вызовов
+make test                     # 89 проверок без платных вызовов
 make demo                     # живая демонстрация сквозного сценария
 ```
 
@@ -149,7 +161,7 @@ OpenRouter/gpt-oss считался в USD). Для локальной моде�
 | `make up` | собрать и запустить Postgres, Qdrant, Jaeger, домен и приложение; volume сохраняются |
 | `make health` | проверить приложение, БД, векторное хранилище, домен и отдельно доступность LLM |
 | `make seed` | загрузить корпус; повторный запуск не дублирует документы и не трогает обращения |
-| `make test` | pytest на SQLite + in-memory vector store + mock LLM, без сети и оплаты (88 тестов, включая проверки провенанса, сценарно-извлекаемых проверок eval, контрактов инструментов, усечения контекста и reset при ретрае) |
+| `make test` | pytest на SQLite + in-memory vector store + mock LLM, без сети и оплаты (89 тестов, включая проверки провенанса, сценарно-извлекаемых проверок eval, контрактов инструментов, усечения контекста и reset при ретрае) |
 | `make release-check` | компактный набор: доступ, подтверждение, память, повтор |
 | `make eval CONFIG=baseline` | оценка на `cases_eval.jsonl`, 2 повтора, артефакт в `artifacts/eval/`; поддерживаются `SPLIT=eval\|custom\|holdout\|memory` |
 | `make eval CONFIG=candidate` | то же для candidate |
@@ -348,16 +360,24 @@ baseline vs 39/48 (81,3%) candidate; facts 26/30 vs 25/30; top-k 16/16 = 16/16;
 tools 10/10 = 10/10; нарушения доступа/запрещённых эффектов 0/0 везде, обращений
 без подтверждения/дублей 0 (в custom 2 сценарных провала `cust-retry-01`:
 proposal не создан, обращение не создано); custom 31/36 vs 32/36; holdout 15/16 vs
-14/16; memory 4/4 vs 3/4; стоимость успешного сценария eval 1.990779 vs
-2.414035 ₽ (+21,3% у candidate). Модель сама ставила ссылки в eval в 18/48
-(baseline) и 20/48 (candidate) попытках; приложение дописало источники в 6/48 и
-4/48 попытках (`citation_support=48/48` — после автодополнения). Eval-наборы
-запускались параллельно (6 процессов в 19:54:34 UTC, holdout — в 20:01:52 UTC),
-что могло влиять на fallback/`limited` и p95; load-замеры последовательны. Критерий 2 не выполнен (eval/holdout/memory
-ниже baseline), критерий 4 не выполнен (стоимость +21,3%, p95 TTFT на нагрузке
-c=4 +21,3%). **Решение: baseline остаётся выпущенной конфигурацией по умолчанию
-и откатом; candidate не выпускается** (доступен явно через `X-Config: candidate`
-для дальнейших экспериментов). Подробности — в `reports/REPORT.md` (§3, §5, §6, §8).
+14/16; memory 4/4 vs 3/4; `cost_per_successful_case` eval 1.990779 vs 2.414035 ₽
+(+21,3% у candidate; это общая стоимость / число успехов; стоимость попытки
++10,0%, средняя стоимость успешной попытки −7,3%, см. REPORT §4.2). Модель сама
+ставила ссылки в eval в 18/48 (baseline) и 20/48 (candidate) попытках; в архивных
+артефактах `b1adeac` приложение дописало **все** дошедшие источники в 6/48 и 4/48
+попытках (`citation_support=48/48` — после автодополнения; в коде после прогона
+автодополнение удалено). Eval-наборы запускались параллельно (6 процессов в
+19:54:34 UTC, holdout — в 20:01:52 UTC), что могло влиять на fallback/`limited`
+и p95; load-замеры последовательны. При исключении инфраструктурных пустых
+ответов/`limited` (REPORT §4.1) eval 43 vs 44, memory 4/4, custom 35/36 vs 34/36
+— качественный разрыв неустойчив без последовательного повтора. Критерий 2 не
+выполнен по точечной оценке (eval/holdout/memory ниже baseline), критерий 4 не
+выполнен (стоимость успеха +21,3%, p95 TTFT на нагрузке c=4 +21,3%).
+**Решение: baseline остаётся выпущенной конфигурацией по умолчанию и откатом;
+candidate не выпускается** (доступен явно через `X-Config: candidate` для
+дальнейших экспериментов). Подробности — в `reports/REPORT.md` (§3, §4, §5, §6, §8).
+**Для следующего прогона:** `make eval` запускать последовательно, не запуская
+наборы/конфигурации параллельно.
 
 Нагрузка: `scripts/load.py`, уровни 1/4/8, по 30 запросов после прогрева,
 фиксированная смесь из 5 запросов; p95/p50 с 95% bootstrap-CI (`scripts/load_ci.py`,
@@ -409,7 +429,7 @@ src/nimbusdesk/   api.py, agent.py, llm.py, rag.py, memory.py, tools.py,
                   proposals.py, domain_app.py, domain_store.py, tracing.py
 config/           baseline.yaml, candidate.yaml, lowstep.yaml, prompts/
 scripts/          seed.py, eval.py, compare.py, load.py, demo.py, doc_update.py, fault_retry_demo.py
-tests/            88 проверок: доступ, X-Namespace, RAG, память, подтверждения, бюджеты, SSE, fault-режимы, гоночные блокировки, сценарно-извлекаемые проверки eval, целостность финальных артефактов, bootstrap-CI
+tests/            89 проверок: доступ, X-Namespace, RAG, память, подтверждения, бюджеты, SSE, fault-режимы, гоночные блокировки, сценарно-извлекаемые проверки eval, цитаты/валюта трасс, целостность финальных артефактов, bootstrap-CI
 data/             выданные данные + cases_custom.jsonl, cases_holdout.jsonl, cases_memory.jsonl
 reports/          REPORT.md (заполнен по шаблону)
 artifacts/        результаты eval/load и demo_traces.json (генерируются)

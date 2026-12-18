@@ -1587,6 +1587,15 @@ def aggregate(results: list[dict], cases: list[dict], currency: str = "USD") -> 
         f"cost_per_successful_case_{cur}": round(
             cost / max(1, sum(1 for r in results if r["success"])), 6
         ),
+        f"avg_cost_of_successful_attempt_{cur}": round(
+            sum(
+                r["tokens"].get(f"cost_{cur}", r["tokens"].get("cost_usd", 0.0))
+                for r in results
+                if r["success"]
+            )
+            / max(1, sum(1 for r in results if r["success"])),
+            6,
+        ),
         "cost_currency": currency,
     }
 

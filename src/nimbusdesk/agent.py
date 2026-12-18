@@ -533,9 +533,12 @@ async def run_agent(
         answer = _sanitize_citations(answer, ctx.sources)
         answer = _guard_tool_error_answer(answer, ctx.tool_trace)
         answer = _confirmation_note(answer, ctx.proposals)
-        ensured = _ensure_sources(answer, ctx.sources)
-        result.sources_added_by_app = ensured != answer
-        result.answer = ensured
+        # Never fabricate a citation footer from every retrieved chunk: sources
+        # must be chosen by the model and point to documents that support the
+        # answer. `sources_added_by_app` is kept in the API/metrics schema for
+        # backward compatibility with archived artifacts and is always False.
+        result.sources_added_by_app = False
+        result.answer = answer
         if result.answer != raw_answer:
             # The streamed text is already in the client buffer. Replace it with
             # the post-processed answer (tool-error guard / citations / note).
@@ -546,19 +549,19 @@ async def run_agent(
     result.tool_calls = ctx.tool_calls
     result.tool_trace = ctx.tool_trace
 
-    with tracer.span(
-        request_id,
-        "request.summary",
-        status=result.status,
-        llm_calls=result.llm_calls,
-        tool_calls=result.tool_calls,
-        prompt_tokens=result.prompt_tokens,
-        completion_tokens=result.completion_tokens,
-        cost_usd=round(result.cost_usd, 8),
-        sources=[f"{s['document_id']}@{s['version']}" for s in result.sources],
-        retrieved_documents=sorted(set(ctx.retrieved_documents)),
-        tool_trace=[t["name"] for t in result.tool_trace],
-    ):
+    summary_attributes = {
+        "status": result.status,
+        "llm_calls": result.llm_calls,
+        "tool_calls": result.tool_calls,
+        "prompt_tokens": result.prompt_tokens,
+        "completion_tokens": result.completion_tokens,
+        f"cost_{cur}": round(result.cost_usd, 8),
+        "cost_currency": currency,
+        "sources": [f"{s['document_id']}@{s['version']}" for s in result.sources],
+        "retrieved_documents": sorted(set(ctx.retrieved_documents)),
+        "tool_trace": [t["name"] for t in result.tool_trace],
+    }
+    with tracer.span(request_id, "request.summary", **summary_attributes):
         pass
     return result
 
@@ -626,13 +629,3 @@ def _confirmation_note(answer: str, proposals: list[dict]) -> str:
             "с idempotency_key (кнопка в интерфейсе)."
         )
     return answer
-
-
-def _ensure_sources(answer: str, sources: list[dict]) -> str:
-    unique = _dedupe_sources(sources)
-    if not unique:
-        return answer
-    if re.search(r"\[[A-Za-z0-9_.-]+@\d+\]", answer):
-        return answer
-    footer = ", ".join(f"[{s['document_id']}@{s['version']}]" for s in unique)
-    return answer.rstrip() + f"\n\nИсточники: {footer}"
