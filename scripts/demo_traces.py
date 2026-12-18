@@ -35,6 +35,9 @@ SCENARIOS = [
 ]
 
 
+LIMIT_SCENARIO = ("limit", "alice", "demo-limit", "Какой у нас тариф?")
+
+
 def parse_sse(text: str) -> list[dict]:
     events: list[dict] = []
     event = None
@@ -60,6 +63,11 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Generate demo traces on the final config.")
     parser.add_argument("--base-url", default="http://127.0.0.1:8000")
     parser.add_argument("--config", default="baseline")
+    parser.add_argument(
+        "--limit-base-url",
+        default="",
+        help="optional app started with CONFIG_PATH=config/lowstep.yaml for the limit trace",
+    )
     parser.add_argument("--out-dir", default="artifacts")
     args = parser.parse_args(argv)
 
@@ -120,6 +128,61 @@ def main(argv: list[str] | None = None) -> int:
                 "request_id": request_id,
                 "message": message,
                 "state": done.get("state"),
+                "tools": [
+                    {"name": t.get("name"), "ok": t.get("ok"), "forced": t.get("forced", False)}
+                    for t in tool_events
+                ],
+                "sources": [s.get("document_id") for s in source_events],
+                "citations": done.get("citations"),
+                "answer_preview": answer[:500],
+                "span_names": [s.get("name") for s in spans],
+            }
+            print(
+                f"{label}: {request_id} state={done.get('state')} "
+                f"tools={[t.get('name') for t in tool_events]} "
+                f"sources={[s.get('document_id') for s in source_events]}"
+            )
+
+        if args.limit_base_url:
+            label, user, session, message = LIMIT_SCENARIO
+            token = next((tok for tok, uid in settings.tokens.items() if uid == user), "")
+            if not token:
+                raise SystemExit(f"no token for user {user}")
+            limit_base = args.limit_base_url.rstrip("/")
+            limit_headers = {
+                "Authorization": f"Bearer {token}",
+                "X-Namespace": namespace,
+                "X-Service-Token": settings.service_token,
+            }
+            response = client.post(
+                f"{limit_base}/chat",
+                json={"message": message, "session": session},
+                headers=limit_headers,
+            )
+            response.raise_for_status()
+            events = parse_sse(response.text)
+            request_id = next(
+                (e["data"].get("request_id") for e in events if e["event"] == "request"),
+                None,
+            )
+            if not request_id:
+                raise SystemExit(f"no request id for limit: {response.text[:300]}")
+            done = next((e["data"] for e in events if e["event"] == "done"), {})
+            answer = "".join(
+                e["data"].get("text", "") for e in events if e["event"] == "token"
+            )
+            tool_events = [e["data"] for e in events if e["event"] == "tool"]
+            source_events = [e["data"] for e in events if e["event"] == "source"]
+            trace_response = client.get(f"{limit_base}/traces/{request_id}", headers=limit_headers)
+            trace_response.raise_for_status()
+            spans = trace_response.json().get("spans", [])
+            requests[label] = request_id
+            traces[request_id] = spans
+            summary[label] = {
+                "request_id": request_id,
+                "message": message,
+                "state": done.get("state"),
+                "config": "lowstep",
                 "tools": [
                     {"name": t.get("name"), "ok": t.get("ok"), "forced": t.get("forced", False)}
                     for t in tool_events

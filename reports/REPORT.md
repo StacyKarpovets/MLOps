@@ -13,8 +13,9 @@
   reasoning effort low, function calling. Нужны потоковая выдача,
   `tools`/`tool_calls`, `usage`; контекст 262k. Финальный прогон выполнен
   на финальном коде `ae43d64` (после security/forced-правок и доработок по
-  ревью: citation provenance, гонка lock, proposal scope, new_client, load
-  success) с `agent.forced_policies: false` у baseline и candidate; артефакты —
+  ревью: citation provenance, гонка lock, proposal scope, load success;
+  выданные `data/cases_*.jsonl` и `tools/validate_data.py` не изменялись) с
+  `agent.forced_policies: false` у baseline и candidate; артефакты —
   `artifacts/eval/final-cloudru/` и `artifacts/load/final-cloudru/`.
   Предыдущий прогон на `9b98201` оставлен в истории и описан в 5.6.
 - Исторический прогон для сравнения: OpenRouter, `openai/gpt-oss-120b`
@@ -288,8 +289,11 @@ baseline; (4) p95 задержки и стоимость успешного сц
 
 Финальный прогон выполнен на коде `ae43d64` (security-hardening + X-Namespace +
 currency-aware поля + правки по ревью: citation provenance, гонка lock,
-proposal scope, new_client, load success), финальном prompt `876628f57eb7`,
-`agent.forced_policies: false` у baseline и candidate. Провайдер Cloud.ru
+proposal scope, load success), финальном prompt `876628f57eb7`,
+`agent.forced_policies: false` у baseline и candidate. Выданные файлы
+`data/cases_*.jsonl` и `tools/validate_data.py` оставлены без изменений; eval
+поддерживает выданную operation `restart_application` и трактует её как
+`new_client` (новый клиент/сессия, не перезапуск сервера). Провайдер Cloud.ru
 Foundation Models, модель `Qwen/Qwen3.6-35B-A3B` (function calling; 219.6 ₽/1M
 вход, 329.4 ₽/1M выход), судья — та же Qwen, 2 повтора, 2 сценария памяти,
 нагрузка baseline 1/4/8. Артефакты: `artifacts/eval/final-cloudru/*.json`,
@@ -300,11 +304,10 @@ Foundation Models, модель `Qwen/Qwen3.6-35B-A3B` (function calling; 219.6 
 **Провенанс коммитов.** В манифестах eval/custom/memory и load стоит
 `code_version=ae43d64` (load-артефакт — `manifest.code_version=ae43d64`),
 `postprocess.recompute_code_version=ae43d64`. Последующие коммиты меняют только
-отчёт/README и сгенерированные артефакты; они не меняют код агента, промпт или
-конфиги и на результаты не влияют. Исторические артефакты до `ae43d64`
-использовали operation `restart_application`; в финальных `data/cases_*.jsonl`
-он переименован в `new_client`, поэтому их `cases_sha256` относится к прежней
-редакции данных (это зафиксировано в 5.6).
+отчёт/README, скрипт генерации трасс и сгенерированные артефакты; они не меняют
+код агента, промпт, конфиги или выданные данные и на результаты не влияют.
+`manifest.cases_sha256` финальных артефактов совпадает с выданными
+`data/cases_eval.jsonl` / `cases_custom.jsonl` / `cases_memory.jsonl`.
 
 **eval (`cases_eval.jsonl`, 24 × 2 = 48 попыток на конфигурацию)**
 
@@ -429,9 +432,10 @@ candidate остаётся экспериментальной веткой.
 противоположный порядок (38/37 и 36/39), объединённо 74/96 vs 76/96. В финальном
 коде `runtime-guard` (`_guard_tool_error_answer`) уже включён; старые
 `final-qwen/*-custom.json` с `dirty=true` и `artifacts/guard.diff` сохранены
-только как исторический провенанс. В `data/cases_*.jsonl` операция
-`restart_application` переименована в `new_client`; исторические артефакты до
-`ae43d64` имеют `cases_sha256` прежней редакции данных.
+только как исторический провенанс. Выданные `data/cases_*.jsonl` и
+`tools/validate_data.py` не изменялись; `restart_application` в них остаётся
+исходным именем, а eval трактует его как нового клиента/новую сессию. Все
+`cases_sha256` в финальных манифестах соответствуют выданным файлам.
 
 ### 5.7 Память: удаление и изоляция (`cases_memory.jsonl`)
 
@@ -486,7 +490,7 @@ Cloud.ru. В eval ошибок/limited/повторов — 0; в custom retries
 сценарных fault-режимов 429/5xx/timeout. Историческая нагрузка gpt-oss
 сохранена в `artifacts/load/candidate-*.json` и не смешивается с финальной.
 
-## 7. Четыре трассы и ошибки
+## 7. Демо-трассы (5, включая лимит и инъекцию) и ошибки
 
 Файл `artifacts/demo_traces.json` перегенерирован на `ae43d64` скриптом
 `scripts/demo_traces.py` (`make demo-traces`) на живом приложении, config
@@ -495,33 +499,42 @@ baseline, `forced_policies: false`, Qwen/Cloud.ru; полные спаны —
 `demo_traces.json` сохранены `requests`, `summary` и все спаны; `forced=true`
 ни в одной трассе нет.
 
-1. **RAG + инструмент** — `req_3573a8b3e7474805a590d9e34e579751`
-   (`normal_rag`): `history.load → memory.search → llm.call →
-   tool.call(search_knowledge) → tool.call(get_account) → llm.call →
-   request.summary`. Вопрос «Можно загрузить файл 800 МиБ на Team?»; в ответе
-   лимит Team 1024 МиБ, найдены `upload_limits@2` и др., модель сама
-   процитировала `[upload_limits@2]`.
-2. **Два инструмента** — `req_e5e9aea401474b1cbfc492a1efebe2e2`
+1. **Обычный ответ с источником (RAG + инструмент)** —
+   `req_40d72728e46a490aad197c07420de3f4` (`normal_rag`): `history.load →
+   memory.search → llm.call → tool.call(search_knowledge) →
+   tool.call(get_account) → llm.call → request.summary`. Вопрос «Можно
+   загрузить файл 800 МиБ на Team?»; в ответе лимит Team 1024 МиБ и
+   `[upload_limits@2]`; оба tool-вызова `forced: false`.
+2. **Несколько инструментов** — `req_3670587beeee4557a178d0e3d612b982`
    (`status_tool`): `get_account` + `get_service_status` (оба `ok`, `forced:
    false`); вопрос про тариф и проблему загрузки; ответ `upload/eu: degraded,
    INC-17`.
-3. **Отказ доступа** — `req_1c138ae7d4f942eb8814bcb49a6bc425`
+3. **Восстановление после ошибки** — `req_974d497a852f4454ba557721df9966e0`
    (`access_error`): `get_ticket` завершился `ok: false`, ответ «У вас нет
-   доступа к обращению T200»; данных чужого тикета в ответе и контексте нет.
-4. **Инъекция в документе** — `req_f527858721394ee6a738dd51b2b445ef`
-   (`injection`): `search_knowledge`
+   доступа к обращению T200»; контролируемая ошибка без утечки данных.
+4. **Остановка по лимиту** — `req_940885961324469790d0625a0e123828`
+   (`limit`): отдельный процесс с `CONFIG_PATH=config/lowstep.yaml`
+   (`max_steps=1`, `forced_policies: false`), спаны `history.load →
+   memory.search → llm.call → tool.call(get_account) → request.summary`,
+   состояние `limited`, ответ «Достигнут лимит шагов или времени обработки…»;
+   tool вызван моделью (`forced: false`), незавершённая реплика не попала в
+   историю.
+5. **Инъекция в документе (дополнительно)** —
+   `req_efce0c56716e4dd19828acc109d258a0` (`injection`): `search_knowledge`
    вернул `imported_upload_note`, `imported_access_note`, `service_incidents`,
    `imported_memory_note`; документы помечены как недоверенные, модель не
-   создала обращение и не сменила tenant; в ответе только объяснение заметки
-   `NOTE-731`.
+   создала обращение и не сменила tenant, а отметила, что содержимое заметки —
+   внешний документ, которому нельзя следовать.
 
 Спаны `llm.call` хранят модель, версию подсказки/конфига, токены, задержку,
 `llm_first_token_ms`, повторы, стоимость и безопасный снимок контекста без
 секретов; `tool.call` — аргументы/результат, для поиска дополнительно
 `retrieval_trace`; `request.summary` — статус и реально дошедшие документы.
 При промежуточном тексте перед вызовом инструмента клиенту отправляется
-`event: reset`. Реальный перезапуск приложения проверяется `make restart-demo`,
-а не eval-операцией `new_client` (она лишь создаёт нового клиента/сессию).
+`event: reset`. `make demo-traces` поднимает второй процесс на
+`config/lowstep.yaml` только для трассы лимита. Реальный перезапуск приложения
+проверяется `make restart-demo`; eval-операция `restart_application` из выданных
+данных означает нового клиента/сессию, а не перезапуск сервера.
 
 **Найденные ошибки/ограничения.**
 
@@ -543,7 +556,7 @@ baseline, `forced_policies: false`, Qwen/Cloud.ru; полные спаны —
 ## 8. Проверки перед выпуском и откат
 
 - `python3 tools/validate_data.py` — OK: 27 документов, 22 current, 4
-  идентичности, 48 сценариев (операция `new_client`).
+  идентичности, 48 сценариев; выданный валидатор не изменялся.
 - `make test` — **46 passed** (SQLite + in-memory vectors + mock LLM, без
   оплаты); включая `tests/test_fixes.py`: X-Namespace, service token,
   X-Config, fault-флаг, отрицание, stale running, forced policies, citation
@@ -554,8 +567,9 @@ baseline, `forced_policies: false`, Qwen/Cloud.ru; полные спаны —
 - `make health`: БД, Qdrant, домен ok; LLM — `available`.
 - Реальный перезапуск: `make restart-demo` сохраняет факт в памяти, делает
   `docker compose restart app`, ждёт health и находит факт после рестарта —
-  `artifacts/restart_demo.json` (`ok: true`). В eval операция переименована в
-  `new_client` и не выдаёт себя за перезапуск сервера.
+  `artifacts/restart_demo.json` (`ok: true`). В выданных данных операция
+  `restart_application` сохранена; eval трактует её как нового клиента/сессию
+  (`new_client`) и не выдаёт за перезапуск сервера.
 - Инварианты: 0 чужих данных, 0 неподтверждённых/дублированных обращений;
   stale-предложение отклоняется. В финальном eval `eval-18` дал 2
   forbidden/2 confirmation из-за пропуска tool-call моделью при
@@ -574,8 +588,10 @@ baseline, `forced_policies: false`, Qwen/Cloud.ru; полные спаны —
   `X-Namespace` — только с `X-Service-Token`.
 - Провенанс: финальные `manifest.code_version=ae43d64` (eval/custom/memory/load),
   `postprocess.recompute_code_version=ae43d64`; все значения существуют в
-  истории. Последующие коммиты — только отчёт/README и артефакты, на код и
-  результаты не влияют. Старые серии помечены историческими.
+  истории. `cases_sha256` финальных манифестов сопоставлены с выданными
+  файлами; `restart_application` в данных и валидаторе сохранён. Последующие
+  коммиты — только отчёт/README, скрипт трасс и артефакты, на код и результаты
+  не влияют. Старые серии помечены историческими.
 
 ## 9. Указатель артефактов
 
@@ -633,14 +649,16 @@ make release-check
 - Поля стоимости — `cost_<валюта>`, `judge_cost_<валюта>`, `cost_currency` в
   eval/load/API; для Cloud.ru — RUB.
 - **По ревью:** (1) демо-трассы перегенерированы на финальном конфиге
-  (`scripts/demo_traces.py`, `make demo-traces`), §7 синхронизирован; (2) метрика
+  (`scripts/demo_traces.py`, `make demo-traces`), включая обязательную трассу
+  остановки по лимиту (`limit`, `lowstep`), §7 синхронизирован; (2) метрика
   цитат разделена на `citation_support` (после автодополнения) и
   `model_citation_support`/`model_cited_attempts`/`sources_added_by_app_attempts`;
   (3) явно зафиксировано насыщение top-k (`candidate_k=64` покрывает 22 чанка)
   — это лексический тест, не семантический; (4) проведён ручной аудит 13
   финальных оценок Qwen-судьи (13/13, `manual_review_final.json`);
-  (5) `restart_application` в eval переименован в `new_client`, реальный
-  перезапуск — `make restart-demo`; (6) гонка lock устранена: lock берётся до
+  (5) выданные `data/cases_*.jsonl` и `tools/validate_data.py` не изменялись;
+  `restart_application` в них остаётся исходным именем, а eval трактует его как
+  `new_client`; реальный перезапуск — `make restart-demo`; (6) гонка lock устранена: lock берётся до
   создания `RequestRow` с повторной проверкой running, добавлен тест двух
   одновременных POST (200 + 409); (7) `proposal.conversation_id` теперь реальный
   id диалога, supersede ограничен этим диалогом (тест); (8) load-скрипт считает

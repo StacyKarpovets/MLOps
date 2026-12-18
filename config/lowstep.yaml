@@ -4,6 +4,7 @@ description: >-
   no query expansion, conservative tool policy.
 
 agent:
+  forced_policies: false
   max_steps: 1
   max_tool_calls: 8
   max_llm_calls: 8

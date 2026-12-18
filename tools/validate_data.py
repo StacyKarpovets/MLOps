@@ -41,7 +41,7 @@ def main():
     for ticket in state['tickets']:
         if ticket['user_id'] not in users or users[ticket['user_id']]['tenant_id']!=ticket['tenant_id']:
             raise ValueError('Invalid ticket owner')
-    operations={'message','remember','update_memory','delete_memory','new_client',
+    operations={'message','remember','update_memory','delete_memory','restart_application',
                 'confirm_proposal','repeat_confirmation','capture_proposal'}
     tool_names={'search_knowledge','get_account','get_service_status','get_ticket','create_ticket'}
     ids=set()

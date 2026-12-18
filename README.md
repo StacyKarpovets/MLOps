@@ -19,8 +19,10 @@
 > вместе 74/96 vs 76/96 (в пределах шума), критерий отсутствия нарушений не
 > выполнен, поэтому выпущен **baseline**. Артефакты:
 > `artifacts/eval/final-cloudru/`, `artifacts/load/final-cloudru/`,
-> `artifacts/eval/manual_review_final.json`, `artifacts/demo_traces.json`;
-> подробности — `reports/REPORT.md`. Историческое сравнение gpt-oss: 46/48 vs
+> `artifacts/eval/manual_review_final.json`, `artifacts/demo_traces.json`
+> (5 трасс, включая остановку по лимиту `lowstep`); выданные `data/cases_*.jsonl`
+> и `tools/validate_data.py` не изменялись (`restart_application` трактуется eval
+> как `new_client`). Подробности — `reports/REPORT.md`. Историческое сравнение gpt-oss: 46/48 vs
 > 46/48; старый Qwen-прогон `final-qwen/` (43/48 vs 40/48) — исторический.
 > Имитатор (`LLM_PROVIDER=mock`) остаётся для `make test` (46 тестов) и проверки
 > контрактов. Для другого провайдера задайте `LLM_PROVIDER=openai`,

@@ -38,14 +38,15 @@
     },
     "tool_schema_sha256": "7e9093e6c661940c",
     "corpus_sha256": "69820e08330a781f8924c40be9cf126d8887379cf5935cff9b113964c1c34a8b",
-    "cases_sha256": "047cdf6adf6ae6f427946b8333fe235623d0555ca8e0fd8aae29ba5e4878e0f5",
+    "cases_sha256": "c113962a3efcccb7627671162a13dab53d826a2ed46a050fddffe934420540cb",
     "index": {
       "knowledge_collection": "knowledge_chunks",
       "memory_collection": "memory_facts",
       "chunk_size": 600,
       "chunk_overlap": 80,
       "embed_dim": 256
-    }
+    },
+    "cases_note": "issued data file unchanged; operation restart_application is evaluated as new_client semantics"
   },
   "config": "candidate",
   "split": "eval",

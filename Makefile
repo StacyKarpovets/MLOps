@@ -80,7 +80,7 @@ demo:
 	$(COMPOSE) exec -T app python scripts/demo.py --config $(CONFIG)
 
 demo-traces:
-	$(COMPOSE) exec -T app python scripts/demo_traces.py --config $(CONFIG)
+	@$(COMPOSE) exec -T app sh -c 'CONFIG_PATH=config/lowstep.yaml uvicorn nimbusdesk.api:app --host 127.0.0.1 --port 8002 >/tmp/lowstep-demo.log 2>&1 & pid=$$!; trap "kill $$pid 2>/dev/null || true" EXIT; for i in $$(seq 1 30); do curl -sf http://127.0.0.1:8002/health >/dev/null && break; sleep 0.5; done; python scripts/demo_traces.py --config $(CONFIG) --limit-base-url http://127.0.0.1:8002'
 
 reload:
 	@curl -s -X POST http://127.0.0.1:8000/admin/reload -H "X-Service-Token: $${SERVICE_TOKEN}" | python3 -m json.tool

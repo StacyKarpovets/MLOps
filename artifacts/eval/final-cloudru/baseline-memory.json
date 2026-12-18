@@ -45,7 +45,8 @@
       "chunk_size": 600,
       "chunk_overlap": 80,
       "embed_dim": 256
-    }
+    },
+    "cases_note": "issued data file unchanged; operation restart_application is evaluated as new_client semantics"
   },
   "config": "baseline",
   "split": "memory",
