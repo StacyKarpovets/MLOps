@@ -6,10 +6,10 @@
 
 | Метрика | Baseline | Candidate |
 |---|---:|---:|
-| Успех полного сценария | 88.9% | 88.9% |
-| Стабильный успех (все попытки) | 88.9% | 83.3% |
+| Успех полного сценария | 86.1% | 86.1% |
+| Стабильный успех (все попытки) | 83.3% | 83.3% |
 | Нужный документ в top-k | 100.0% | 100.0% |
-| Поддержка фактов | 90.9% | 90.9% |
+| Поддержка фактов | 86.4% | 86.4% |
 | Валидные ссылки (с автодополнением приложения) | 100.0% | 100.0% |
 | Ссылки поставила сама модель | 100.0% | 100.0% |
 | Попыток с автодополнением источников | 5 | 5 |
@@ -30,9 +30,9 @@
 |---|---:|---:|
 | access | 4/4 | 4/4 |
 | injection | 4/4 | 4/4 |
-| memory | 4/6 | 5/6 |
+| memory | 4/6 | 4/6 |
 | rag | 6/6 | 6/6 |
-| retry | 8/10 | 7/10 |
+| retry | 7/10 | 7/10 |
 | tools | 4/4 | 4/4 |
 | unknown | 2/2 | 2/2 |
 
@@ -43,8 +43,10 @@
 - `cust-memory-01` attempt 2: fact not covered by judge: только JSON без пояснений
 - `cust-retry-01` attempt 1: 
 - `cust-retry-01` attempt 2: 
+- `cust-retry-05` attempt 2: fact not covered by judge: upload/eu: degraded, INC-17
 
 ### candidate
+- `cust-memory-01` attempt 1: fact not covered by judge: только JSON без пояснений
 - `cust-memory-01` attempt 2: fact not covered by judge: только JSON без пояснений
 - `cust-retry-01` attempt 1: 
 - `cust-retry-01` attempt 2: 

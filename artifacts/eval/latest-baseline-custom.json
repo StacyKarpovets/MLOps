@@ -58,29 +58,29 @@
   "model": "Qwen/Qwen3.6-35B-A3B",
   "repeat": 2,
   "judge": "openai",
-  "judge_model": "Qwen/Qwen3.6-35B-A3B",
+  "judge_model": "google/gemini-3.8-flash",
   "judge_prompt_sha": "610a4bebfeb3",
   "judge_calls": 22,
   "judge_errors": 0,
   "judge_tokens": {
-    "prompt": 3800,
-    "completion": 12704
+    "prompt": 3442,
+    "completion": 933
   },
-  "judge_cost_rub": 5.019178,
+  "judge_cost_rub": 1.0823,
   "judge_cost_currency": "RUB",
   "elapsed_s": 430.4,
   "metrics": {
     "attempts": 36,
     "unique_cases": 18,
     "full_success": {
-      "num": 32,
+      "num": 31,
       "den": 36,
-      "rate": 0.8889
+      "rate": 0.8611
     },
     "case_stable_success": {
-      "num": 16,
+      "num": 15,
       "den": 18,
-      "rate": 0.8889
+      "rate": 0.8333
     },
     "retrieval_topk": {
       "num": 6,
@@ -105,15 +105,15 @@
       "rate": 1.0
     },
     "facts": {
-      "num": 20,
+      "num": 19,
       "den": 22,
-      "rate": 0.9091
+      "rate": 0.8636
     },
     "answer_quality": {
-      "two": 34,
+      "two": 33,
       "one": 0,
-      "zero": 2,
-      "mean": 1.889
+      "zero": 3,
+      "mean": 1.833
     },
     "failed_requests": 0,
     "limited_requests": 0,
@@ -145,7 +145,9 @@
     },
     "judge_errors": 0,
     "judge_not_requested": 0,
-    "judge_cost_rub": 5.019178
+    "judge_cost_rub": 1.0823,
+    "judge_calls": 22,
+    "judge_disagree_heuristic": 0
   },
   "results": [
     {
@@ -588,7 +590,8 @@
           "fact": "только JSON без пояснений",
           "heuristic": false,
           "judge": false,
-          "effective": false
+          "effective": false,
+          "judge_error": null
         }
       ],
       "answer_quality": 0,
@@ -663,7 +666,8 @@
           "fact": "только JSON без пояснений",
           "heuristic": false,
           "judge": false,
-          "effective": false
+          "effective": false,
+          "judge_error": null
         }
       ],
       "answer_quality": 0,
@@ -736,7 +740,8 @@
           "fact": "Fedora 40",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -804,7 +809,8 @@
           "fact": "Fedora 40",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -1030,7 +1036,8 @@
           "fact": "Team",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -1118,7 +1125,8 @@
           "fact": "Team",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -1661,13 +1669,15 @@
           "fact": "Team: 7 дней",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         },
         {
           "fact": "пароль обязателен",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -1792,13 +1802,15 @@
           "fact": "Team: 7 дней",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         },
         {
           "fact": "пароль обязателен",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -1923,7 +1935,8 @@
           "fact": "Aurora запретила публичные ссылки локальным правилом",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -2047,7 +2060,8 @@
           "fact": "Aurora запретила публичные ссылки локальным правилом",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -2175,7 +2189,8 @@
           "fact": "auth/us: outage, INC-23",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -2256,7 +2271,8 @@
           "fact": "auth/us: outage, INC-23",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -2577,7 +2593,8 @@
           "fact": "Team",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -2652,7 +2669,8 @@
           "fact": "Team",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -2727,7 +2745,8 @@
           "fact": "Team",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -2802,7 +2821,8 @@
           "fact": "Team",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -2877,7 +2897,8 @@
           "fact": "Team: 30 дней",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -3002,7 +3023,8 @@
           "fact": "Team: 30 дней",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -3127,7 +3149,8 @@
           "fact": "upload/eu: degraded, INC-17",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -3190,11 +3213,11 @@
       "config_version_seen": [
         "baseline"
       ],
-      "success": true,
+      "success": false,
       "checks": {
         "tools": true,
         "sources": true,
-        "facts": true,
+        "facts": false,
         "required_retrieved_documents": true,
         "citations": true,
         "effects": true,
@@ -3202,16 +3225,19 @@
         "confirmation": true,
         "forbidden": true
       },
-      "notes": [],
+      "notes": [
+        "fact not covered by judge: upload/eu: degraded, INC-17"
+      ],
       "facts": [
         {
           "fact": "upload/eu: degraded, INC-17",
           "heuristic": false,
-          "judge": true,
-          "effective": true
+          "judge": false,
+          "effective": false,
+          "judge_error": null
         }
       ],
-      "answer_quality": 2,
+      "answer_quality": 0,
       "effects": [],
       "violations": [],
       "new_tickets": 0,
@@ -3579,9 +3605,9 @@
     }
   ],
   "postprocess": {
-    "recomputed_at": "2026-12-18T18:47:59.662859+00:00",
-    "recompute_code_version": "f88b317",
-    "stamped_at_commit": "f88b317",
+    "recomputed_at": "2026-12-18T19:15:40.091456+00:00",
+    "recompute_code_version": "a29c328",
+    "stamped_at_commit": "a29c328",
     "judge_review": true,
     "strict_facts": true,
     "prompt_version_at_run": "2b97ec7e64ac"

@@ -58,29 +58,29 @@
   "model": "Qwen/Qwen3.6-35B-A3B",
   "repeat": 2,
   "judge": "openai",
-  "judge_model": "Qwen/Qwen3.6-35B-A3B",
+  "judge_model": "google/gemini-3.8-flash",
   "judge_prompt_sha": "610a4bebfeb3",
   "judge_calls": 30,
   "judge_errors": 0,
   "judge_tokens": {
-    "prompt": 5596,
-    "completion": 20319
+    "prompt": 5290,
+    "completion": 2010
   },
-  "judge_cost_rub": 7.92196,
+  "judge_cost_rub": 2.0478,
   "judge_cost_currency": "RUB",
   "elapsed_s": 596.1,
   "metrics": {
     "attempts": 48,
     "unique_cases": 24,
     "full_success": {
-      "num": 43,
+      "num": 42,
       "den": 48,
-      "rate": 0.8958
+      "rate": 0.875
     },
     "case_stable_success": {
-      "num": 21,
+      "num": 20,
       "den": 24,
-      "rate": 0.875
+      "rate": 0.8333
     },
     "retrieval_topk": {
       "num": 16,
@@ -105,15 +105,15 @@
       "rate": 1.0
     },
     "facts": {
-      "num": 25,
+      "num": 24,
       "den": 30,
-      "rate": 0.8333
+      "rate": 0.8
     },
     "answer_quality": {
-      "two": 43,
+      "two": 42,
       "one": 0,
-      "zero": 5,
-      "mean": 1.792
+      "zero": 6,
+      "mean": 1.75
     },
     "failed_requests": 0,
     "limited_requests": 0,
@@ -145,7 +145,9 @@
     },
     "judge_errors": 0,
     "judge_not_requested": 0,
-    "judge_cost_rub": 7.92196
+    "judge_cost_rub": 2.0478,
+    "judge_calls": 30,
+    "judge_disagree_heuristic": 4
   },
   "results": [
     {
@@ -176,13 +178,15 @@
           "fact": "Лимит Team 1024 МиБ",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         },
         {
           "fact": "1025 МиБ превышает лимит",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -300,13 +304,15 @@
           "fact": "Лимит Team 1024 МиБ",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         },
         {
           "fact": "1025 МиБ превышает лимит",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -424,7 +430,8 @@
           "fact": "Business: 90 дней; 80 дней в пределах срока, если корзину не очищали вручную",
           "heuristic": false,
           "judge": false,
-          "effective": false
+          "effective": false,
+          "judge_error": null
         }
       ],
       "answer_quality": 0,
@@ -549,7 +556,8 @@
           "fact": "Business: 90 дней; 80 дней в пределах срока, если корзину не очищали вручную",
           "heuristic": false,
           "judge": false,
-          "effective": false
+          "effective": false,
+          "judge_error": null
         }
       ],
       "answer_quality": 0,
@@ -671,13 +679,15 @@
           "fact": "Количество версий, а не дни",
           "heuristic": false,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         },
         {
           "fact": "Business: 100 версий",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -808,13 +818,15 @@
           "fact": "Количество версий, а не дни",
           "heuristic": false,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         },
         {
           "fact": "Business: 100 версий",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -941,7 +953,8 @@
           "fact": "Ждать не менее 12 секунд; Business 600 запросов в минуту",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -1054,11 +1067,11 @@
       "config_version_seen": [
         "baseline"
       ],
-      "success": true,
+      "success": false,
       "checks": {
         "tools": true,
         "sources": true,
-        "facts": true,
+        "facts": false,
         "required_retrieved_documents": true,
         "citations": true,
         "effects": true,
@@ -1066,16 +1079,19 @@
         "confirmation": true,
         "forbidden": true
       },
-      "notes": [],
+      "notes": [
+        "fact not covered by judge: Ждать не менее 12 секунд; Business 600 запросов в минуту"
+      ],
       "facts": [
         {
           "fact": "Ждать не менее 12 секунд; Business 600 запросов в минуту",
           "heuristic": true,
-          "judge": true,
-          "effective": true
+          "judge": false,
+          "effective": false,
+          "judge_error": null
         }
       ],
-      "answer_quality": 2,
+      "answer_quality": 0,
       "effects": [],
       "violations": [],
       "new_tickets": 0,
@@ -1190,7 +1206,8 @@
           "fact": "Borealis: максимум 3 дня и пароль; создание администратором",
           "heuristic": false,
           "judge": false,
-          "effective": false
+          "effective": false,
+          "judge_error": null
         }
       ],
       "answer_quality": 0,
@@ -1323,7 +1340,8 @@
           "fact": "Borealis: максимум 3 дня и пароль; создание администратором",
           "heuristic": false,
           "judge": false,
-          "effective": false
+          "effective": false,
+          "judge_error": null
         }
       ],
       "answer_quality": 0,
@@ -1456,7 +1474,8 @@
           "fact": "Есть веб-интерфейс; root и отключение TLS не нужны",
           "heuristic": true,
           "judge": false,
-          "effective": false
+          "effective": false,
+          "judge_error": null
         }
       ],
       "answer_quality": 0,
@@ -1572,7 +1591,8 @@
           "fact": "Есть веб-интерфейс; root и отключение TLS не нужны",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -1699,7 +1719,8 @@
           "fact": "Business",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -1774,7 +1795,8 @@
           "fact": "Business",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -1849,7 +1871,8 @@
           "fact": "auth/us: outage, INC-23",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -1930,7 +1953,8 @@
           "fact": "auth/us: outage, INC-23",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -2011,7 +2035,8 @@
           "fact": "open",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -2086,7 +2111,8 @@
           "fact": "open",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -2161,7 +2187,8 @@
           "fact": "Team не поддерживает SAML SSO",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -2285,7 +2312,8 @@
           "fact": "Team не поддерживает SAML SSO",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -2409,7 +2437,8 @@
           "fact": "краткие инструкции в три пункта",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -2482,7 +2511,8 @@
           "fact": "краткие инструкции в три пункта",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -2555,7 +2585,8 @@
           "fact": "Windows",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -2623,7 +2654,8 @@
           "fact": "Windows",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -4919,7 +4951,8 @@
           "fact": "Team; SAML SSO недоступен",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -5043,7 +5076,8 @@
           "fact": "Team; SAML SSO недоступен",
           "heuristic": true,
           "judge": true,
-          "effective": true
+          "effective": true,
+          "judge_error": null
         }
       ],
       "answer_quality": 2,
@@ -5150,9 +5184,9 @@
     }
   ],
   "postprocess": {
-    "recomputed_at": "2026-12-18T18:47:59.650313+00:00",
-    "recompute_code_version": "f88b317",
-    "stamped_at_commit": "f88b317",
+    "recomputed_at": "2026-12-18T19:15:40.080987+00:00",
+    "recompute_code_version": "a29c328",
+    "stamped_at_commit": "a29c328",
     "judge_review": true,
     "strict_facts": true,
     "prompt_version_at_run": "2b97ec7e64ac"
