@@ -38,7 +38,7 @@ prompt: config/prompts/baseline/system.md
 model:
   provider: ${LLM_PROVIDER}
   name: ${LLM_MODEL}
-  # Prices are only for the configured external API, USD per 1M tokens.
+  # Prices are only for the configured external API, RUB per 1M tokens.
   # Source: provider price list; update before a graded run.
   price_input_per_mtok: 219.6
   price_output_per_mtok: 329.4
