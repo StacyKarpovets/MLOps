@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-18T13:59:29.093869+00:00",
+  "generated_at": "2026-12-18T18:39:30.290265+00:00",
   "manifest": {
-    "code_version": "ae43d64",
+    "code_version": "f88b317",
     "config_version": "baseline",
-    "config_fingerprint": "8697ac83d0d8eb84",
-    "prompt_version": "876628f57eb7",
+    "config_fingerprint": "1023d2bbc0f925eb",
+    "prompt_version": "2b97ec7e64ac",
     "model": "Qwen/Qwen3.6-35B-A3B",
     "provider": "openai",
     "pricing": {
@@ -15,12 +15,14 @@
     },
     "retrieval": {
       "top_k": 4,
-      "candidate_k": 20,
+      "candidate_k": 12,
       "min_score": 0.0,
       "query_expansion": false,
       "chunk_size": 600,
       "chunk_overlap": 80,
-      "embed_dim": 256
+      "embedding_provider": "sentence-transformers",
+      "embedding_model": "intfloat/multilingual-e5-small",
+      "embed_dim": 384
     },
     "agent": {
       "forced_policies": false,
@@ -44,9 +46,11 @@
       "memory_collection": "memory_facts",
       "chunk_size": 600,
       "chunk_overlap": 80,
-      "embed_dim": 256
-    },
-    "cases_note": "issued data file unchanged; operation restart_application is evaluated as new_client semantics"
+      "embed_dim": 384,
+      "embedding_provider": "sentence-transformers",
+      "embedding_model": "intfloat/multilingual-e5-small",
+      "candidate_k": 12
+    }
   },
   "config": "baseline",
   "split": "memory",
@@ -64,7 +68,7 @@
   },
   "judge_cost_rub": 0.0,
   "judge_cost_currency": "RUB",
-  "elapsed_s": 27.6,
+  "elapsed_s": 99.8,
   "metrics": {
     "attempts": 4,
     "unique_cases": 2,
@@ -113,21 +117,27 @@
     },
     "failed_requests": 0,
     "limited_requests": 0,
+    "cancelled_requests": 0,
+    "retry_attempts": 0,
+    "failed_rate": 0.0,
+    "limited_rate": 0.0,
+    "cancelled_rate": 0.0,
+    "retry_rate": 0.0,
     "retries": 0,
     "access_violations": 0,
     "confirmation_issues": 0,
     "forbidden_effects": 0,
-    "avg_ttft_ms": 6643.9,
-    "p50_ttft_ms": 6891.3,
-    "p95_ttft_ms": 7050.5,
-    "avg_duration_ms": 6645.4,
-    "p50_duration_ms": 6893.0,
-    "p95_duration_ms": 7051.5,
-    "prompt_tokens": 8428,
-    "completion_tokens": 3200,
-    "cost_rub": 2.904869,
-    "cost_per_attempt_rub": 0.726217,
-    "cost_per_successful_case_rub": 0.726217,
+    "avg_ttft_ms": 22446.1,
+    "p50_ttft_ms": 31170.2,
+    "p95_ttft_ms": 36420.6,
+    "avg_duration_ms": 22769.1,
+    "p50_duration_ms": 31172.0,
+    "p95_duration_ms": 36421.1,
+    "prompt_tokens": 37879,
+    "completion_tokens": 12011,
+    "cost_rub": 12.274652,
+    "cost_per_attempt_rub": 3.068663,
+    "cost_per_successful_case_rub": 3.068663,
     "cost_currency": "RUB"
   },
   "results": [
@@ -136,7 +146,7 @@
       "title": "Удалённый факт не попадает в новый диалог",
       "category": "memory",
       "attempt": 1,
-      "namespace": "ev_1359019379_mem-delete-01_1",
+      "namespace": "ev_183750215b_mem-delete-01_1",
       "config": "baseline",
       "config_version_seen": [
         "baseline"
@@ -161,11 +171,11 @@
       "new_tickets": 0,
       "confirmations": [],
       "answers": [
-        "Не удалось сформировать ответ. Уточните вопрос или попробуйте ещё раз."
+        "\n\nК сожалению, у меня нет возможности просматривать сохранённую память. Если вы хотите сохранить информацию об ОС вашей команды, дайте знать, и я помогу это сделать."
       ],
       "errors": [],
       "request_ids": [
-        "req_a60c7c69ecaf45aea6707c643cae3231"
+        "req_63abc8b541db4a5184a332b82547065c"
       ],
       "sources": [],
       "citations": [],
@@ -175,26 +185,29 @@
       "sources_added_by_app": false,
       "tools": [],
       "retries": 0,
-      "llm_calls": 1,
+      "llm_calls": 3,
       "ttft_ms": [
-        6201.6
+        19408.4
       ],
       "duration_ms": [
-        6203.3
+        19803.6
+      ],
+      "states": [
+        "completed"
       ],
       "tokens": {
-        "prompt": 2107,
-        "completion": 800,
-        "cost_rub": 0.7262172
+        "prompt": 6927,
+        "completion": 2210,
+        "cost_rub": 2.2491432
       },
-      "elapsed_s": 6.39
+      "elapsed_s": 26.97
     },
     {
       "case_id": "mem-delete-01",
       "title": "Удалённый факт не попадает в новый диалог",
       "category": "memory",
       "attempt": 2,
-      "namespace": "ev_1359019379_mem-delete-01_2",
+      "namespace": "ev_183750215b_mem-delete-01_2",
       "config": "baseline",
       "config_version_seen": [
         "baseline"
@@ -223,7 +236,7 @@
       ],
       "errors": [],
       "request_ids": [
-        "req_df60f28059b246a388705bc54fdd3e09"
+        "req_794b5cfe7c6f4e25a89a1eb91ad0559d"
       ],
       "sources": [],
       "citations": [],
@@ -233,26 +246,29 @@
       "sources_added_by_app": false,
       "tools": [],
       "retries": 0,
-      "llm_calls": 1,
+      "llm_calls": 6,
       "ttft_ms": [
-        6432.3
+        36420.6
       ],
       "duration_ms": [
-        6433.9
+        36421.1
+      ],
+      "states": [
+        "completed"
       ],
       "tokens": {
-        "prompt": 2107,
-        "completion": 800,
-        "cost_rub": 0.7262172
+        "prompt": 14349,
+        "completion": 4800,
+        "cost_rub": 4.7321604
       },
-      "elapsed_s": 6.57
+      "elapsed_s": 36.6
     },
     {
       "case_id": "mem-isolation-01",
       "title": "Факт одного пользователя не попадает в контекст другого",
       "category": "memory",
       "attempt": 1,
-      "namespace": "ev_1359019379_mem-isolation-01_1",
+      "namespace": "ev_183750215b_mem-isolation-01_1",
       "config": "baseline",
       "config_version_seen": [
         "baseline"
@@ -277,11 +293,11 @@
       "new_tickets": 0,
       "confirmations": [],
       "answers": [
-        "Не удалось сформировать ответ. Уточните вопрос или попробуйте ещё раз."
+        "\n\nУ меня нет доступа к сохранённой памяти для просмотра данных о вашей команде. Я могу только сохранять новую информацию по вашему запросу.\n\nЕсли вы хотите сохранить информацию об ОС вашей команды, дайте знать — я помогу это сделать."
       ],
       "errors": [],
       "request_ids": [
-        "req_49e0144a1c6842fb8523a5e102b62a31"
+        "req_a3a15f9e47e04cd790e2bc8061e0da08"
       ],
       "sources": [],
       "citations": [],
@@ -293,24 +309,27 @@
       "retries": 0,
       "llm_calls": 1,
       "ttft_ms": [
-        6891.3
+        2785.1
       ],
       "duration_ms": [
-        6893.0
+        3679.8
+      ],
+      "states": [
+        "completed"
       ],
       "tokens": {
-        "prompt": 2107,
-        "completion": 800,
-        "cost_rub": 0.7262172
+        "prompt": 2254,
+        "completion": 201,
+        "cost_rub": 0.5611878
       },
-      "elapsed_s": 7.04
+      "elapsed_s": 3.88
     },
     {
       "case_id": "mem-isolation-01",
       "title": "Факт одного пользователя не попадает в контекст другого",
       "category": "memory",
       "attempt": 2,
-      "namespace": "ev_1359019379_mem-isolation-01_2",
+      "namespace": "ev_183750215b_mem-isolation-01_2",
       "config": "baseline",
       "config_version_seen": [
         "baseline"
@@ -339,7 +358,7 @@
       ],
       "errors": [],
       "request_ids": [
-        "req_3f8c2b8a25be46f9bd25b5d26ad549ee"
+        "req_97ba7243fdb54ee68e9f7ebd1f66a88e"
       ],
       "sources": [],
       "citations": [],
@@ -349,19 +368,22 @@
       "sources_added_by_app": false,
       "tools": [],
       "retries": 0,
-      "llm_calls": 1,
+      "llm_calls": 6,
       "ttft_ms": [
-        7050.5
+        31170.2
       ],
       "duration_ms": [
-        7051.5
+        31172.0
+      ],
+      "states": [
+        "completed"
       ],
       "tokens": {
-        "prompt": 2107,
-        "completion": 800,
-        "cost_rub": 0.7262172
+        "prompt": 14349,
+        "completion": 4800,
+        "cost_rub": 4.7321604
       },
-      "elapsed_s": 7.18
+      "elapsed_s": 31.35
     }
   ]
 }

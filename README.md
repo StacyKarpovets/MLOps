@@ -5,29 +5,33 @@
 трассировкой, оценкой качества и воспроизводимым развёртыванием.
 
 > **Статус измерений.** Финальная релизная проверка выполнена на Cloud.ru,
-> модель `Qwen/Qwen3.6-35B-A3B`, на финальном коде `ae43d64`, prompt
-> `876628f57eb7`, с `agent.forced_policies: false` (модель сама выбирает
-> инструменты): baseline — 36/48, candidate — 39/48 полных сценариев; факты
-> 20/30 vs 25/30 (судья Qwen, 30/30; ручной аудит 13/13); top-k 16/16 у обеих
-> (насыщен: пул `candidate_k=64` покрывает 22 чанка — лексический тест, не
-> семантический); корректность инструментов 8/10 у обеих; доступ 0, forbidden/
-> confirmation по 2 у обеих из-за `eval-18`; custom 28/36 у обеих; память 4/4;
-> нагрузка baseline 30/30 на 1/4/8 (p95 TTFT 5.8/5.0/5.8 с). Цитаты разделены:
-> `citation_support` после автодополнения 100%, но ссылка самой модели была в
-> 16/48 vs 15/48 попыток, приложение дописало источники в 8/48 vs 9/48.
-> Предыдущий прогон `9b98201` дал 38/48 vs 37/48 и оставлен в истории; два прогона
-> вместе 74/96 vs 76/96 (в пределах шума), критерий отсутствия нарушений не
-> выполнен, поэтому выпущен **baseline**. Артефакты:
-> `artifacts/eval/final-cloudru/`, `artifacts/load/final-cloudru/`,
-> `artifacts/eval/manual_review_final.json`, `artifacts/demo_traces.json`
-> (5 трасс, включая остановку по лимиту `lowstep`); выданные `data/cases_*.jsonl`
-> и `tools/validate_data.py` не изменялись (`restart_application` трактуется eval
-> как `new_client`). Подробности — `reports/REPORT.md`. Историческое сравнение gpt-oss: 46/48 vs
-> 46/48; старый Qwen-прогон `final-qwen/` (43/48 vs 40/48) — исторический.
-> Имитатор (`LLM_PROVIDER=mock`) остаётся для `make test` (47 тестов) и проверки
-> контрактов. Для другого провайдера задайте `LLM_PROVIDER=openai`,
-> `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `LLM_MODEL` и повторите `make eval`/
-> `make load`. Демо-трассы перегенерируются `make demo-traces`.
+> модель `Qwen/Qwen3.6-35B-A3B`, на коде `f88b317`, prompt `2b97ec7e64ac`,
+> E5-эмбеддинги `intfloat/multilingual-e5-small`, `candidate_k=12`,
+> `agent.forced_policies: false` (модель сама выбирает инструменты):
+> eval full success baseline — **43/48 (89.6%)**, candidate — **44/48 (91.7%)**;
+> факты 25/30 vs 26/30 (судья Qwen, 30/30; ручной аудит 13/13); top-k 16/16 у
+> обеих; корректность инструментов 10/10 у обеих; нарушения доступа,
+> подтверждения и запрещённые эффекты в eval — 0 у обеих; custom 32/36 у обеих,
+> facts 20/22 у обеих, `confirmation_issues=2` у обеих из-за общего провала
+> `cust-retry-01` (предложение не создано); память 4/4 у обеих; нагрузка 30/30
+> на 1/4/8 у baseline и candidate (`artifacts/load/final-cloudru/`). Цитаты:
+> `citation_support=100%` у обеих, `model_citation_support` 97.9% vs 100%.
+> Все eval/custom/memory/load-артефакты `final-cloudru/` перегенерированы на
+> неизменённых выданных `data/cases_*.jsonl` и `tools/validate_data.py`;
+> `manifest.cases_sha256` совпадает с файлами (`restart_application` трактуется
+> eval как `new_client`). По критериям протокола выпущен **candidate**
+> (`retrieval.query_expansion: true`) с оговоркой по p95 TTFT на concurrency 1
+> (выборка 30 запросов) и контролем `eval-02`/`eval-05`/`cust-retry-01`;
+> baseline остаётся откатом. Артефакты: `artifacts/eval/final-cloudru/`,
+> `artifacts/load/final-cloudru/`, `artifacts/eval/manual_review_final.json`,
+> `artifacts/demo_traces.json` (5 трасс, включая `limit`/`lowstep`),
+> `artifacts/restart_demo.json`, `artifacts/rollback_demo.json`. Подробности —
+> `reports/REPORT.md`. Историческое сравнение gpt-oss: 46/48 vs 46/48; старый
+> Qwen-прогон `final-qwen/` — исторический. Имитатор (`LLM_PROVIDER=mock`)
+> остаётся для `make test` (47 тестов) и проверки контрактов. Для другого
+> провайдера задайте `LLM_PROVIDER=openai`, `OPENAI_API_KEY`,
+> `OPENAI_BASE_URL`, `LLM_MODEL` и повторите `make eval`/`make load`.
+> Демо-трассы перегенерируются `make demo-traces`.
 
 ## Архитектура
 
@@ -287,14 +291,16 @@ JSONL и OpenTelemetry context). Корневой спан — `request.run`, д
 
 Baseline и candidate отличаются **одним** изменением:
 `retrieval.query_expansion: true` (доменные синонимы в поисковом запросе).
-Остальные параметры, подсказка и модель совпадают; у обеих версий
-`agent.forced_policies: false`. В финальном прогоне (`ae43d64`) full success
-75.0% → 81.2% и факты 66.7% → 83.3% в пользу candidate, но в предыдущем
-финальном прогоне (`9b98201`) было 79.2% → 77.1% в пользу baseline (вместе
-74/96 vs 76/96), custom 28/36 = 28/36, а критерий отсутствия нарушений
-подтверждения не выполнен ни одной версией (общий `eval-18`). Поэтому
-консервативно **выпущен baseline**, candidate оставлен как эксперимент.
-Подробности — в `reports/REPORT.md` (раздел 5.5).
+Остальные параметры, подсказка (`2b97ec7e64ac`) и модель совпадают; у обеих
+версий `agent.forced_policies: false`. В финальном чистом прогоне `f88b317`
+full success 89.6% → 91.7% (43/48 → 44/48), факты 83.3% → 86.7% (25/30 →
+26/30), top-k 16/16 = 16/16, tools 10/10 = 10/10, нарушения 0 у обеих; custom
+32/36 = 32/36, facts 20/22 = 20/22, memory 4/4 = 4/4; стоимость успешного
+сценария +0.9%. Все формальные критерии протокола выполнены (оговорка — p95
+TTFT на concurrency 1 в нагрузочной выборке 30 запросов выше на ~17%, на 4/8
+лучше/в пределах), поэтому **выпущен candidate** с мониторингом p95 и контролем
+`eval-02`/`eval-05`/`cust-retry-01`; baseline остаётся откатом одной опцией.
+Подробности — в `reports/REPORT.md` (разделы 3, 5.1, 6, 8).
 
 Нагрузка: `scripts/load.py`, уровни 1/4/8, по 30 запросов после прогрева,
 фиксированная смесь из 5 запросов. Для малой выборки p95 указан с оговоркой.
@@ -321,12 +327,16 @@ Baseline и candidate отличаются **одним** изменением:
   ответов. Зачётный эксперимент должен быть повторён с реальной моделью.
 - Блокировка диалога in-process; домен хранит состояние в JSON с блокировкой
   процесса (один воркер). Для нескольких реплик нужны распределённые блокировки.
-- LLM-судья по умолчанию — `Qwen/Qwen3.6-35B-A3B`; в финальном прогоне у
-  обеих конфигураций оценено 30/30 фактов, ошибок 0; ручной аудит 13 финальных
-  оценок — 13/13 (`artifacts/eval/manual_review_final.json`), но судья того же
-  семейства, что и агент (ограничение). Исторические 13 проверок gpt-oss-судьи
-  (12/13) сохранены в `artifacts/eval/manual_review.json`. Факт считается
-  покрытым строго: `judge`, при его отсутствии — `heuristic`.
+- LLM-судья по умолчанию — `Qwen/Qwen3.6-35B-A3B`; в финальном прогоне `f88b317`
+  оценено 30/30 фактов в eval и 22/22 в custom, ошибок 0; ручной аудит 13
+  стратифицированных оценок — 13/13 (`artifacts/eval/manual_review_final.json`,
+  включая случай `eval-06/1`, где судья прав, а эвристика дала false positive),
+  но судья того же семейства, что и агент (ограничение). Исторические 13
+  проверок gpt-oss-судьи (12/13, одно разногласие) сохранены в
+  `artifacts/eval/manual_review.json`. Факт считается покрытым строго: `judge`,
+  при его отсутствии — `heuristic`. В eval p95 TTFT 28–32 с из-за параллельного
+  запуска 6 процессов и одного долгого ответа провайдера; для эксплуатации
+  использовать load-замеры (30/30 на 1/4/8 у обеих конфигураций).
 - Отмена не гарантирует остановку вычислений на стороне внешнего провайдера.
 
 ## Соответствие критериям
@@ -341,7 +351,7 @@ src/nimbusdesk/   api.py, agent.py, llm.py, rag.py, memory.py, tools.py,
                   proposals.py, domain_app.py, domain_store.py, tracing.py
 config/           baseline.yaml, candidate.yaml, lowstep.yaml, prompts/
 scripts/          seed.py, eval.py, compare.py, load.py, demo.py, doc_update.py
-tests/            46 проверок: доступ, X-Namespace, RAG, память, подтверждения, бюджеты, SSE, fault-режимы, гоночные блокировки
+tests/            47 проверок: доступ, X-Namespace, RAG, память, подтверждения, бюджеты, SSE, fault-режимы, гоночные блокировки
 data/             выданные данные + cases_custom.jsonl
 reports/          REPORT.md (заполнен по шаблону)
 artifacts/        результаты eval/load и demo_traces.json (генерируются)
