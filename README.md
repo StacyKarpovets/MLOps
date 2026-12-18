@@ -24,7 +24,7 @@
 > и `tools/validate_data.py` не изменялись (`restart_application` трактуется eval
 > как `new_client`). Подробности — `reports/REPORT.md`. Историческое сравнение gpt-oss: 46/48 vs
 > 46/48; старый Qwen-прогон `final-qwen/` (43/48 vs 40/48) — исторический.
-> Имитатор (`LLM_PROVIDER=mock`) остаётся для `make test` (46 тестов) и проверки
+> Имитатор (`LLM_PROVIDER=mock`) остаётся для `make test` (47 тестов) и проверки
 > контрактов. Для другого провайдера задайте `LLM_PROVIDER=openai`,
 > `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `LLM_MODEL` и повторите `make eval`/
 > `make load`. Демо-трассы перегенерируются `make demo-traces`.
@@ -67,7 +67,7 @@ cp .env.example .env          # заполните OPENAI_API_KEY и LLM_PROVIDE
 make up                       # сборка и запуск; существующие volume сохраняются
 make seed                     # индексация корпуса; повторный запуск идемпотентен
 make health                   # приложение, БД, Qdrant, домен и отдельно LLM
-make test                     # 46 проверок без платных вызовов
+make test                     # 47 проверок без платных вызовов
 make demo                     # живая демонстрация сквозного сценария
 ```
 
@@ -120,7 +120,7 @@ OpenRouter/gpt-oss считался в USD). Для локальной моде�
 | `make up` | собрать и запустить Postgres, Qdrant, Jaeger, домен и приложение; volume сохраняются |
 | `make health` | проверить приложение, БД, векторное хранилище, домен и отдельно доступность LLM |
 | `make seed` | загрузить корпус; повторный запуск не дублирует документы и не трогает обращения |
-| `make test` | pytest на SQLite + in-memory vector store + mock LLM, без сети и оплаты (46 тестов) |
+| `make test` | pytest на SQLite + in-memory vector store + mock LLM, без сети и оплаты (47 тестов) |
 | `make release-check` | компактный набор: доступ, подтверждение, память, повтор |
 | `make eval CONFIG=baseline` | оценка на `cases_eval.jsonl`, 2 повтора, артефакт в `artifacts/eval/` |
 | `make eval CONFIG=candidate` | то же для candidate |
@@ -128,6 +128,7 @@ OpenRouter/gpt-oss считался в USD). Для локальной моде�
 | `make load CONFIG=baseline LEVELS=1,4,8 REQUESTS=30` | нагрузка после прогрева |
 | `make demo` | ответ с источником, API-статус, память, подтверждение, повтор, чужое обращение, обновление документа; сценарий — [`reports/DEMO.md`](reports/DEMO.md) |
 | `make restart-demo` | реальный `docker compose restart app` и проверка памяти после него |
+| `make rollback-demo` | живое переключение baseline → candidate → baseline через `X-Config` с проверкой сохранения истории |
 | `make judge-review FILES=...` | повторно прогнать судью по сохранённым ответам |
 | `make recompute` | пересчитать метрики из сохранённых ответов текущей strict-логикой |
 | `make verify` | validate_data + compose config + все тесты + release-check |
@@ -139,7 +140,7 @@ OpenRouter/gpt-oss считался в USD). Для локальной моде�
 ```bash
 uv venv --python 3.12 .venv && uv pip install -r requirements.txt -e .
 export DATABASE_URL=sqlite:///./artifacts/dev.sqlite3 VECTOR_STORE=local \
-       LLM_PROVIDER=mock PYTHONPATH=src PROJECT_ROOT=.
+       LLM_PROVIDER=mock EMBEDDING_PROVIDER=hash PYTHONPATH=src PROJECT_ROOT=.
 python scripts/seed.py
 uvicorn nimbusdesk.domain_app:app --port 8081 &
 uvicorn nimbusdesk.api:app --port 8000 &
@@ -154,8 +155,11 @@ python -m nimbusdesk.cli chat --session s1
   версии удаляются, ID точки — стабильный UUIDv5 от `document_id:version:chunk`.
 - Фильтр доступа применяется **до** передачи текста модели: `public` + свой
   `tenant` + `operator` только для роли оператора. Чужая организация не видна.
-- Гибридный поиск: косинус по детерминированным hash-эмбеддингам + лексическое
-  пересечение; `top_k`, `candidate_k` и бюджет контекста — в конфиге.
+- Гибридный поиск: семантический косинус по `intfloat/multilingual-e5-small`
+  (sentence-transformers, 384 измерения, модель предзагружена в образ) +
+  BM25-подобное лексическое переранжирование; `top_k=4`, `candidate_k=12` и
+  бюджет контекста — в конфиге. Для быстрых unit-тестов/CI предусмотрен
+  детерминированный hash-бэкенд (`EMBEDDING_PROVIDER=hash`).
 - Ответ обязан ссылаться на `[document_id@version]`; если модель не поставила
   ссылки, приложение добавляет источники, реально дошедшие до контекста.
 - Нет оснований → явное «в предоставленных данных нет ответа», без выдумок.
@@ -211,6 +215,9 @@ python -m nimbusdesk.cli chat --session s1
   воскресить удалённый факт (тест с `X-Fault-Mode: stale_vector_memory`).
 - Операции: `POST /memory`, `GET /memory`, `GET /memory/search`, `PATCH /memory/{key}`,
   `DELETE /memory/{key}`; пересборка `rebuild_index()` только из неудалённых строк.
+- Векторный поиск памяти использует ту же семантическую модель E5-small
+  (`embedding_provider` в конфиге); порог сходства `memory.min_score=0.77`
+  откалиброван для E5, для hash-бэкенда — `memory.min_score_hash=0.04`.
 - Память вставляется в системный блок как предпочтения, а не как факты о тарифе
   или статусе сервиса. Конфликт «память говорит Business» vs API Team решается
   в пользу API (`cust-memory-03`, `eval-24`).
@@ -255,8 +262,10 @@ in-process; для нескольких воркеров нужен DB-advisory 
 
 Каждый запрос — один `trace_id` (= `request_id`); спаны пишутся в
 `traces/spans-YYYY-MM-DD.jsonl` и, при заданном `OTEL_EXPORTER_OTLP_ENDPOINT`,
-экспортируются в Jaeger. Спаны: `history.load`, `memory.search`, `llm.call`,
-`tool.call`, `proposal.confirm`, `request.summary`.
+экспортируются в Jaeger с настоящей иерархией parent-child (`parent_id` в
+JSONL и OpenTelemetry context). Корневой спан — `request.run`, дочерние —
+`history.load`, `memory.search`, `llm.call`, `tool.call`, `request.summary`;
+подтверждение предложения — отдельный спан `proposal.confirm`.
 
 Для LLM сохраняются модель, версия подсказки/конфига, параметры, токены,
 задержка, повторы, стоимость и безопасный снимок контекста. Токены и заголовки
@@ -304,11 +313,10 @@ Baseline и candidate отличаются **одним** изменением:
 
 ## Ограничения
 
-- Hash-эмбеддинги офлайн и не заменяют качественную семантику (парафразы без
-  общих слов не находятся); в зачётном прогоне качественный эмбеддер не
-  подключался. При `candidate_k=max(...,64)` пул покрывает все 22 актуальных
-  чанка, поэтому top-k=100% — насыщенный лексический тест, а не семантическая
-  метрика; для честного сравнения нужен больший корпус/меньший пул.
+- Семантический эмбеддер E5-small работает на CPU и предзагружается в образ
+  (~470 МБ, увеличивает время сборки/размер образа); для быстрых тестов/CI
+  используется hash-бэкенд. `candidate_k=12` меньше корпуса из 22 чанков,
+  поэтому top-k измеряет реальный отбор кандидатов, а не полный перебор.
 - `make test` использует имитатор LLM; он проверяет контракты, а не качество
   ответов. Зачётный эксперимент должен быть повторён с реальной моделью.
 - Блокировка диалога in-process; домен хранит состояние в JSON с блокировкой
