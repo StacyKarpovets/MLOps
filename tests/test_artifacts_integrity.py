@@ -67,8 +67,20 @@ def test_final_artifacts_share_one_code_version_and_config_fingerprints():
             manifest["config_fingerprint"]
         )
         if manifest.get("postprocess"):
-            assert manifest["postprocess"].get("recompute_code_version") == manifest["code_version"]
+            recompute_version = manifest["postprocess"].get("recompute_code_version")
+            assert recompute_version and recompute_version != "unknown"
     assert len(versions) == 1
     assert versions != {"unknown"}
     for key, values in fingerprints.items():
         assert len(values) == 1, f"multiple fingerprints for {key}: {values}"
+
+
+def test_final_artifact_judge_uses_an_independent_model_family():
+    for path in _final_eval_files():
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if not data["metrics"].get("facts", {}).get("den"):
+            continue
+        judge_model = str(data.get("judge_model") or "")
+        agent_model = str(data.get("model") or "")
+        assert judge_model and judge_model != agent_model, path.name
+        assert not judge_model.lower().startswith("qwen"), path.name

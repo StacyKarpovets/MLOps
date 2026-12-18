@@ -824,21 +824,26 @@ input,button{font:inherit;padding:.5rem}#msg{width:72%}.meta{color:#666;font-siz
 <p><input id="msg" placeholder="Вопрос..."><button onclick="send()">Отправить</button></p>
 <script>
 let lastProposal=null;
-function add(t){const l=document.getElementById('log');l.textContent+=t+"\\n";l.scrollTop=l.scrollHeight}
+let baseText='', streamText='';
+function render(){const l=document.getElementById('log');l.textContent=baseText+streamText;l.scrollTop=l.scrollHeight}
+function commitStream(){if(streamText){baseText+=streamText;streamText=''}}
+function add(t){commitStream();baseText+=t+"\\n";render()}
 async function send(){
   const msg=document.getElementById('msg').value; if(!msg) return;
   const token=document.getElementById('token').value, session=document.getElementById('session').value;
-  add('> '+msg); document.getElementById('msg').value='';
+  add('> '+msg); streamText=''; document.getElementById('msg').value='';
   const res=await fetch('/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({message:msg,session})});
   if(!res.ok){add('HTTP '+res.status+': '+await res.text());return}
   const reader=res.body.getReader(); const dec=new TextDecoder(); let buf='';
   while(true){const {done,value}=await reader.read(); if(done)break; buf+=dec.decode(value,{stream:true});
     let i; while((i=buf.indexOf('\\n\\n'))>=0){const raw=buf.slice(0,i);buf=buf.slice(i+2);
       const ev=(raw.match(/^event: (.*)$/m)||[])[1]; const data=JSON.parse((raw.match(/^data: (.*)$/m)||[])[1]||'{}');
-      if(ev==='token') add(data.text); else if(ev==='proposal'){lastProposal=data.proposal_id; add('\\n[proposal '+data.proposal_id+'] '+(data.message||''));}
+      if(ev==='token'){streamText+=data.text;render()}
+      else if(ev==='reset'){streamText='';baseText+='[промежуточный текст отброшен]\\n';render()}
+      else if(ev==='proposal'){lastProposal=data.proposal_id; add('[proposal '+data.proposal_id+'] '+(data.message||''));}
       else if(ev==='source') add('  source: '+data.document_id+'@'+data.version);
-      else if(ev==='done') add('\\n[done '+data.state+']');
-      else if(ev==='error') add('\\n[error '+data.code+'] '+data.message);
+      else if(ev==='done') add('[done '+data.state+']');
+      else if(ev==='error') add('[error '+data.code+'] '+data.message);
     }}
 }
 async function confirmProposal(){

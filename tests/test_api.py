@@ -88,3 +88,10 @@ def test_second_concurrent_request_in_same_dialogue_conflicts(client):
 def test_traces_require_authentication(client):
     assert client.get("/traces").status_code == 401
     assert client.get("/traces/req-does-not-exist").status_code == 401
+
+
+def test_web_client_discards_partial_generation_on_reset(client):
+    page = client.get("/")
+    assert page.status_code == 200
+    assert "ev==='reset'" in page.text
+    assert "streamText=''" in page.text
