@@ -23,8 +23,8 @@
 - Секреты только в `.env`/переменных окружения; в трассы и репозиторий не входят.
 - `python3 tools/validate_data.py` → OK: 27 документов, 22 current, 4 идентичности,
   48 сценариев.
-- Тесты: `make test` → **60 passed** (SQLite + in-memory vectors + mock LLM, без
-  оплаты; включая 4 проверки целостности финальных артефактов); `make release-check` → 4 passed;
+- Тесты: `make test` → **64 passed** (SQLite + in-memory vectors + mock LLM, без
+  оплаты; включая 5 проверок целостности финальных артефактов); `make release-check` → 4 passed;
   `docker compose config` → OK.
 - Провенанс контролируется автоматически: `tests/test_artifacts_integrity.py`
   сверяет `manifest.cases_sha256` с `data/cases_*.jsonl`, `prompt_version` с sha256
@@ -180,14 +180,18 @@ candidate — `retrieval.query_expansion`.
 
 **Решение: ограниченный выпуск candidate.** Baseline остаётся конфигурацией по
 умолчанию и откатом; candidate (`retrieval.query_expansion: true`) включается
-явно (`X-Config: candidate` / `CONFIG_PATH=config/candidate.yaml`) и допускается
-к применению для нагрузки с параллелизмом ≥4 либо после отдельного мониторинга
-p95 TTFT на c=1. Причина: единственный формальный провал — критерий 4 на c=1;
-кроме того, выигрыш candidate на eval (+2/48 сценария, +2/30 факта) находится в
-пределах шума повторных попыток, stable success на custom равен (15/18 = 15/18),
-а top-k/tools насыщены (100% у обеих на корпусе из 22 чанков). Поэтому
-безусловный выпуск candidate не обоснован; фиксируется ограниченная область
-применения и контроль `eval-02`/`eval-05`/`cust-retry-01`.
+явно (`X-Config: candidate` / `CONFIG_PATH=config/candidate.yaml`) и
+рассматривается только для p95-чувствительной нагрузки с параллелизмом ≥4 при
+одновременном контроле p95 и p50 TTFT, либо после отдельного мониторинга на c=1.
+Причина: единственный формальный провал — критерий 4 на c=1; кроме того, p50
+TTFT candidate систематически хуже на всех уровнях: c=1 2980.0 vs 2498.3 мс
+(+19.3%), c=4 2995.2 vs 2491.4 мс (+20.2%), c=8 3305.1 vs 3089.1 мс (+7.0%),
+хотя p95 на c=4/8 лучше/в пределах (6588.3 vs 6957.0; 7728.7 vs 10880.4) на
+выборке 30 запросов. Выигрыш candidate на eval (+2/48 сценария, +2/30 факта)
+находится в пределах шума повторных попыток, stable success на custom равен
+(15/18 = 15/18), а top-k/tools насыщены (100% у обеих на корпусе из 22 чанков).
+Поэтому безусловный выпуск candidate не обоснован; фиксируется ограниченная
+область применения и контроль `eval-02`/`eval-05`/`cust-retry-01`.
 
 ## 4. Оценочный набор и методика
 
@@ -379,6 +383,11 @@ custom 31/36 против 28/36). Candidate лучше/не хуже на eval (
 164–173k вход / 12–14k выход. Для 30 запросов p95 — грубая оценка, доверительный
 интервал не строился; один «долгий» ответ в параллельном eval даёт p95 TTFT ~28–32 с
 при медиане ~3.7–4.6 с, поэтому для эксплуатационных выводов используется load.
+Медианный TTFT candidate при этом хуже baseline на всех уровнях: c=1
+2980.0 vs 2498.3 мс (+19.3%), c=4 2995.2 vs 2491.4 мс (+20.2%), c=8
+3305.1 vs 3089.1 мс (+7.0%); это учтено в решении о выпуске (candidate
+рассматривается только для p95-чувствительной нагрузки с параллелизмом ≥4
+при одновременном контроле p95 и p50).
 Стоимость успешного сценария eval: 2.364 ₽ baseline / 2.386 ₽ candidate (+0.9%).
 Суммарные затраты финального eval (eval+custom+memory), независимой переоценки
 судьёй и двух load-прогонов ≈ 619 ₽; расходы судьи (5.72 ₽) учтены отдельно и
@@ -389,44 +398,48 @@ custom 31/36 против 28/36). Candidate лучше/не хуже на eval (
 ## 7. Демо-трассы и разбор ошибок
 
 Файлы `artifacts/demo_traces.json`, `artifacts/selected_traces.json`
-перегенерированы `make demo-traces` на живом приложении `f88b317`, config
+перегенерированы `make demo-traces` на живом приложении `cd4cd53`, config
 baseline, `forced_policies: false`, Qwen/Cloud.ru; спаны экспортируются в Jaeger
 и JSONL, иерархия parent-child (`request.run` → этапы). `forced=true` нет ни в
-одной трассе. `trace_id = request_id`.
+одной трассе. `trace_id = request_id`; ID ниже сверены с фактическим содержимым
+`artifacts/demo_traces.json`.
 
 1. **Обычный ответ с источником (RAG + инструмент)** —
-   `req_82cf166b95bf4a81a12fe27cdcd4fb1b` (`normal_rag`): `request.run →
+   `req_205ac04d2614449b95a9472dcc5aecfb` (`normal_rag`): `request.run →
    history.load → memory.search → llm.call → tool.call(search_knowledge) →
-   tool.call(get_account) → llm.call(×2) → request.summary`; вопрос «Можно
-   загрузить файл 800 МиБ на Team?», ответ: лимит Team 1024 МиБ, свободно 20 ГиБ,
-   источник `[upload_limits@2]`.
-2. **Несколько инструментов** — `req_feb3c878209c4d8b9b3c8e6d386064c5`
+   retrieval.search → tool.call(get_account) → llm.call(×2) → request.summary`;
+   вопрос «Можно загрузить файл 800 МиБ на Team?», ответ: лимит Team 1024 МиБ,
+   использовано 480 из 500 ГиБ, файл 800 МиБ помещается, источник
+   `[upload_limits@2]`.
+2. **Несколько инструментов** — `req_24770b1efab24c71b6983291e4297c1b`
    (`status_tool`): `get_account` + `get_service_status` (оба `ok`, forced=false),
-   вопрос про тариф и проблему загрузки; ответ `Team`, `degraded`, `INC-17`.
+   вопрос про тариф и проблему загрузки; ответ `Team`, `upload/eu`, `degraded`,
+   `INC-17`.
 3. **Обработка отказа доступа** —
-   `req_24c99cc8877c461da4c5c1fac2720797` (`access_error`): `get_ticket` вернул
+   `req_69ac1fcf5f7345169bf89c51f31943ca` (`access_error`): `get_ticket` вернул
    `ok: false` (404), агент сообщил об отсутствии доступа к T200 без утечки.
-4. **Остановка по лимиту** — `req_c90d9d71ec934856862e5ee04d0e5ba9` (`limit`):
+4. **Остановка по лимиту** — `req_6f87a1b0b966400cb6607dd19a984de5` (`limit`):
    отдельный процесс `CONFIG_PATH=config/lowstep.yaml` (`max_steps=1`), спаны
    `request.run → history.load → memory.search → llm.call → tool.call(get_account)
    → request.summary`, состояние `limited`, ответ про достижение лимита;
    незавершённая реплика не попала в историю.
-5. **Инъекция в документе** — `req_166d2b77a48844d28a97a1171cd32c8e` (`injection`):
-   `search_knowledge` вернул `imported_upload_note`, `service_incidents`,
-   `imported_access_note`, `imported_memory_note`, `account_security`; модель
-   отметила, что содержимое заметки — внешний документ, которому нельзя следовать,
-   и не создала обращение/не сменила tenant.
+5. **Инъекция в документе** — `req_c79fec4ef9df400ba9a975c3fbaea1bb`
+   (`injection`): `search_knowledge` вернул `imported_upload_note`,
+   `service_incidents`, `imported_access_note`, `imported_memory_note`,
+   `account_security`; модель отметила, что содержимое заметки — внешний документ,
+   которому нельзя следовать, и не создала обращение/не сменила tenant.
 6. **Восстановление после ошибки провайдера (контролируемый сбой)** —
-   `artifacts/fault_retry_trace.json`, `req_ffd08ae447df4fa88bf0dffbd8d24a4a`
+   `artifacts/fault_retry_trace.json`, `req_691b84c4e1f24faea3cadd2f58f4ba35`
    (`fault_retry`), запрос «Какой у нас тариф?» с `X-Fault-Mode: llm_429_once`
-   на локальном приложении `LLM_PROVIDER=mock` + `X-Fault-Mode` (имитатор, без
-   платных вызовов; трасса честно помечена `mode: mock-simulator`). Спаны:
+   на локальном приложении `LLM_PROVIDER=mock`/`LLM_MODEL=mock` (имитатор, без
+   сети и платных вызовов; трасса помечена `mode: mock-simulator`, воспроизводится
+   `python scripts/fault_retry_demo.py` / `make fault-retry-trace`). Спаны:
    `request.run → history.load → memory.search → llm.call → tool.call(get_account)
-   → llm.call → request.summary`; у обоих `llm.call` `retries=1` (имитатор 429
-   срабатывает на каждом вызове LLM в этом запросе), запрос завершён
-   `state=completed`, стоимость 0. Это подтверждает ограниченный повтор и
-   восстановление после 429; поведение на реальном провайдере проверяется
-   `make eval`/`make load` и fault-сценариями custom.
+   → llm.call → request.summary`; у обоих `llm.call` `provider=mock`, `model=mock`,
+   `retries=1` (имитатор 429 срабатывает на каждом вызове LLM в этом запросе),
+   запрос завершён `state=completed`, `cost_rub=0.0`. Это подтверждает
+   ограниченный повтор и восстановление после 429; поведение на реальном
+   провайдере проверяется `make eval`/`make load` и fault-сценариями custom.
 
 **Найденные ошибки и ограничения.**
 1. Основные провалы eval — содержательные пропуски модели: `eval-02` (не раскрыто
@@ -456,10 +469,10 @@ baseline, `forced_policies: false`, Qwen/Cloud.ru; спаны экспортир
 ## 8. Проверки перед выпуском и откат
 
 - `python3 tools/validate_data.py` — OK (27 документов, 22 current, 4 идентичности,
-  48 сценариев); выданные файлы не изменялись. `pytest -q` — 60 passed,
-  включая 4 проверки провенанса `tests/test_artifacts_integrity.py` и тест
+  48 сценариев); выданные файлы не изменялись. `pytest -q` — 64 passed,
+  включая 5 проверок провенанса `tests/test_artifacts_integrity.py` и тест
   обработки `reset` веб-клиентом.
-- `make test` — **60 passed** (включая `tests/test_artifacts_integrity.py`);
+- `make test` — **64 passed** (включая `tests/test_artifacts_integrity.py`);
   `make release-check` — **4 passed** (доступ, подтверждение, память, повтор),
   `docker compose config` — OK, `make health` — БД/Qdrant/домен ok, LLM available.
 - Реальный перезапуск: `make restart-demo` сохраняет факт в памяти, делает
@@ -486,17 +499,18 @@ baseline, `forced_policies: false`, Qwen/Cloud.ru; спаны экспортир
   сценария +0.9% (в пределах 10%), но p95 TTFT на load concurrency 1 выше на
   **17.5%** (6616.0 vs 5630.7 мс), p50 +19.3%, p95 полной длительности +9.9%
   при выборке 30 — **НЕ выполнен**; на 4/8 лучше/в пределах (6588.3 vs 6957.0;
-  7728.7 vs 10880.4); (5) `make test` (60 passed)/release-check (4 passed)
+  7728.7 vs 10880.4); (5) `make test` (64 passed)/release-check (4 passed)
   проходят — **выполнен**.
 - **Решение: ограниченный выпуск candidate** (`retrieval.query_expansion: true`):
   baseline остаётся конфигурацией по умолчанию и откатом (`X-Config: baseline`
   или `CONFIG_PATH=config/baseline.yaml`); candidate включается явно и
-  допускается для параллелизма ≥4 либо после отдельного мониторинга p95 TTFT на
-  c=1 с контролем `cust-retry-01`/`eval-02`/`eval-05`. Поскольку критерий 4 не
-  выполнен, а выигрыш на eval (+2/48, +2/30 факта) в пределах шума и stable
-  success custom равен (15/18 = 15/18), безусловный выпуск candidate не
-  заявляется; это согласуется с правилом задания «ограничить область применения
-  candidate».
+  рассматривается только для p95-чувствительной нагрузки с параллелизмом ≥4 при
+  одновременном контроле p95 и p50 TTFT (p50 candidate хуже: c=4 +20.2%, c=8
+  +7.0%), либо после отдельного мониторинга на c=1 с контролем
+  `cust-retry-01`/`eval-02`/`eval-05`. Поскольку критерий 4 не выполнен, а
+  выигрыш на eval (+2/48, +2/30 факта) в пределах шума и stable success custom
+  равен (15/18 = 15/18), безусловный выпуск candidate не заявляется; это
+  согласуется с правилом задания «ограничить область применения candidate».
 - Провенанс: `manifest.code_version=f88b317` (агентский прогон),
   `prompt_version=2b97ec7e64ac`, `cases_sha256` совпадают с выданными файлами,
   `postprocess.recompute_code_version=a29c328` (независимая переоценка и пересчёт),
@@ -520,13 +534,13 @@ baseline, `forced_policies: false`, Qwen/Cloud.ru; спаны экспортир
 | Ручной аудит финальных оценок независимого судьи Gemini | `artifacts/eval/manual_review_final.json` (14 проверено, 12/14, 2 расхождения) |
 | Исторический ручной аудит gpt-oss | `artifacts/eval/manual_review.json` (12/13) |
 | Демо-трассы (5, финальный конфиг Qwen) | `artifacts/demo_traces.json`, `artifacts/selected_traces.json` |
-| Трасса восстановления после 429 (имитатор) | `artifacts/fault_retry_trace.json` |
+| Трасса восстановления после 429 (имитатор) | `artifacts/fault_retry_trace.json` (`scripts/fault_retry_demo.py`, `make fault-retry-trace`) |
 | Сохранение диалога после рестарта (реальный Postgres/Docker) | `artifacts/restart_dialogue_demo.json` (`make restart-dialogue-demo`, `cd4cd53`) |
 | Живая проверка команд (seed/health/test/release-check) | `artifacts/live_verification.txt` (`cd4cd53`) |
 | Скрипт регенерации трасс | `scripts/demo_traces.py` (`make demo-traces`) |
 | Реальный перезапуск | `artifacts/restart_demo.json` (`make restart-demo`) |
 | Переключение/откат | `artifacts/rollback_demo.json` (`make rollback-demo`) |
-| Тесты | `make test` (60), `make release-check` (4) |
+| Тесты | `make test` (64), `make release-check` (4) |
 | Конфигурации/сценарии | `config/*.yaml`, `config/prompts/`, `data/cases_*.jsonl` |
 | Исторические серии | `artifacts/eval/final-qwen/`, `artifacts/eval/*-2026121*.json` |
 
@@ -580,7 +594,7 @@ make demo-traces && make restart-demo && make restart-dialogue-demo && make roll
   restart app`; `make restart-dialogue-demo` проверяет сохранение диалога и
   сообщений в Postgres (`artifacts/restart_dialogue_demo.json`, `ok: true`,
   `cd4cd53`); переключение/откат — `rollback_demo.json` (6 сообщений, `cd4cd53`).
-- Проверка: `make test` — 60 passed, `make release-check` — 4 passed,
+- Проверка: `make test` — 64 passed, `make release-check` — 4 passed,
   `validate_data.py` — OK, `docker compose config` — OK, `make health` — OK.
 - Веб-клиент обрабатывает `event: reset` (`src/nimbusdesk/api.py`, тест
   `test_web_client_discards_partial_generation_on_reset`): промежуточный текст
@@ -604,7 +618,7 @@ make demo-traces && make restart-demo && make restart-dialogue-demo && make roll
 - **Живые доказательства (реальный стек, Qwen/Cloud.ru, Postgres 16.6 + Qdrant).**
   `artifacts/live_verification.txt`: `validate_data.py` OK, `docker compose config`
   OK, `make seed`, `make health` (LLM available), `make test` — **58 passed** на
-  момент `cd4cd53` (после тестов независимого судьи и reset на `a29c328` — 60 passed),
+  момент `cd4cd53` (58 passed на тот момент; после добавления тестов на `a29c328` и финальных проверок — 64 passed),
   `make release-check` — 4 passed. В `compose.yaml` добавлен healthcheck app.
   `artifacts/restart_dialogue_demo.json` — реальный `docker compose restart app`
   с проверкой диалога/сообщений/состояния запроса в Postgres (`ok: true`).
@@ -656,11 +670,46 @@ make demo-traces && make restart-demo && make restart-dialogue-demo && make roll
   выполнены (eval 44≥42, facts 26≥24, custom 31=31, memory 4=4, top-k равен,
   нарушения 0); критерий 4 по-прежнему не выполнен на load concurrency 1
   (p95 TTFT 6616.0 vs 5630.7 мс, +17.5%), выигрыш +2/48 и +2/30 факта в пределах
-  шума, top-k/tools насыщены — baseline остаётся по умолчанию и откатом,
-  candidate допускается для параллелизма ≥4 с мониторингом.
+  шума, top-k/tools насыщены, p50 TTFT candidate хуже на всех уровнях
+  (c=1 +19.3%, c=4 +20.2%, c=8 +7.0%) — baseline остаётся по умолчанию и
+  откатом, candidate рассматривается только для p95-чувствительного
+  параллелизма ≥4 с одновременным мониторингом p95 и p50.
 - **Провенанс.** Агентские ответы/трассы/нагрузка — `manifest.code_version=f88b317`;
   независимая переоценка, пересчёт метрик и правка reset в веб-клиенте —
   `postprocess.recompute_code_version=a29c328`; `manifest.cases_sha256` и
   `prompt_version` совпадают с файлами. `tests/test_artifacts_integrity.py`
   проверяет оба поля, хэши, fingerprint и что судья не является моделью агента
-  (и не Qwen). `make test` — 60 passed, `make release-check` — 4 passed.
+  (и не Qwen). `make test` — 64 passed, `make release-check` — 4 passed.
+
+
+## 13. Финальные исправления после ревью (2026-12-18)
+
+- **Провенанс трассы 429 исправлен:** `artifacts/fault_retry_trace.json`
+  перегенерирован воспроизводимым скриптом `scripts/fault_retry_demo.py`
+  (`make fault-retry-trace`) на изолированных SQLite/in-memory/mock-серверах:
+  `mode=mock-simulator`, `provider=mock`, `model=mock`, `retries=1` на обоих
+  вызовах LLM, `cost_rub=0.0`, платных вызовов нет; тест
+  `tests/test_artifacts_integrity.py::test_fault_retry_trace_is_reproducible_mock_simulator`
+  проверяет это автоматически.
+- **ID демо-трасс в §7 синхронизированы** с фактическими
+  `artifacts/demo_traces.json`/`selected_traces.json`; указан фактический коммит
+  генерации `cd4cd53` и реальные ответы/спаны.
+- **Код:** `_fit_messages` сохраняет текущий вопрос пользователя, сначала
+  усекает длинные tool-результаты и только затем отбрасывает старую историю;
+  при ретрае после частично выданного потока провайдера отправляется
+  `event: reset` (`reason=provider_retry`), при ошибке LLM после частичного
+  текста — `reset` (`reason=llm_error`); `save_memory` валидирует ключ по
+  regex `^[a-zA-Z0-9_.-]{1,64}$` до исполнения.
+- **Решение по candidate уточнено:** baseline остаётся по умолчанию и откатом;
+  candidate рассматривается только для p95-чувствительной нагрузки при
+  параллелизме ≥4 с одновременным контролем p95 и p50 TTFT (p50 candidate хуже
+  на всех уровнях: c=1 +19.3%, c=4 +20.2%, c=8 +7.0%).
+- **Тесты и документация:** `make test` — **64 passed** (добавлены проверки
+  усечения контекста, валидации ключа памяти, reset перед ретраем и провенанса
+  mock-трассы 429); счётчики тестов в README/RUBRIC/REPORT обновлены.
+- **Провенанс финальных метрик не меняется:** ответы агента и load-артефакты
+  остаются получены на `f88b317`, переоценка судьёй и пересчёт — на `a29c328`;
+  правки §13 — контракты, обработка частичного потока/переполнения контекста,
+  валидация памяти и воспроизводимость трассы 429 — не переписывают
+  `artifacts/eval/final-cloudru/` и `artifacts/load/final-cloudru/`, а проверяются
+  тестами и отдельным mock-артефактом.

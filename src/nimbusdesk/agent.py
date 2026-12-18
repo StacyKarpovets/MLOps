@@ -116,19 +116,29 @@ def _fit_messages(messages: list[dict], max_chars: int) -> list[dict]:
     if size(messages) <= max_chars:
         return messages
     system = messages[0]
-    rest = messages[1:]
-    # Drop the oldest complete turns first.
-    while rest and size([system] + rest) > max_chars:
-        rest = rest[1:]
-    # Then truncate oversized tool payloads.
-    fitted: list[dict] = [system]
+    rest = [dict(message) for message in messages[1:]]
+    # First cap oversized tool/history payloads so a single long tool result
+    # does not evict the current user question.
     for message in rest:
-        copy = dict(message)
-        content = str(copy.get("content") or "")
+        content = str(message.get("content") or "")
         if len(content) > 4000:
-            copy["content"] = content[:4000] + "\n...[truncated]"
-        fitted.append(copy)
-    return fitted
+            message["content"] = content[:4000] + "\n...[truncated]"
+    if size([system] + rest) <= max_chars:
+        return [system] + rest
+    # Preserve the latest user message (the current question) and drop older
+    # history/tool messages from the front until the budget fits.
+    protected_idx = max(
+        (index for index, message in enumerate(rest) if message.get("role") == "user"),
+        default=None,
+    )
+    while len(rest) > 1 and size([system] + rest) > max_chars:
+        drop_idx = next((i for i in range(len(rest)) if i != protected_idx), None)
+        if drop_idx is None:
+            break
+        rest.pop(drop_idx)
+        if protected_idx is not None and drop_idx < protected_idx:
+            protected_idx -= 1
+    return [system] + rest
 
 
 async def run_agent(
@@ -228,6 +238,12 @@ async def run_agent(
         await emit("status", {"stage": "llm", "step": step + 1})
         call_text: list[str] = []
 
+        async def reset_partial() -> None:
+            call_text.clear()
+            await emit("reset", {"request_id": request_id, "reason": "provider_retry"})
+
+        provider.on_reset = reset_partial
+
         async def on_delta(text: str) -> None:
             if is_cancelled():
                 raise RunCancelled()
@@ -273,6 +289,8 @@ async def run_agent(
             result.status = "cancelled"
             break
         except LLMError as exc:
+            if call_text:
+                await emit("reset", {"request_id": request_id, "reason": "llm_error"})
             result.status = "failed"
             raise
         result.llm_calls += 1

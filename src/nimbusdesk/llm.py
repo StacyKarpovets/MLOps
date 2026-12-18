@@ -62,9 +62,11 @@ def _parse_duration(raw: str | None) -> float | None:
 
 class BaseProvider:
     name = "base"
+    on_reset = None
 
     def __init__(self, config: Config):
         self.config = config
+        self.on_reset = None
 
     async def complete(
         self,
@@ -111,6 +113,15 @@ class OpenAIProvider(BaseProvider):
         started = time.monotonic()
         last_error: LLMError | None = None
         retry_offset = 0
+        emitted = False
+
+        async def tracked_on_delta(text: str) -> None:
+            nonlocal emitted
+            if text:
+                emitted = True
+            if on_delta:
+                await on_delta(text)
+
         for attempt in range(attempts):
             if attempt == 0 and fault in {"llm_429_once", "llm_500_once", "llm_timeout_once"}:
                 # Controlled failure simulator: exercises the same bounded retry
@@ -128,13 +139,19 @@ class OpenAIProvider(BaseProvider):
                     retry_offset = 1
             try:
                 return await self._stream_once(
-                    client, messages, tools, on_delta, max_output_tokens, temperature,
+                    client, messages, tools, tracked_on_delta, max_output_tokens, temperature,
                     time.monotonic() - started, attempt + retry_offset,
                 )
             except LLMError as exc:
                 last_error = exc
                 if not exc.retryable or attempt + 1 >= attempts:
                     raise
+                if emitted:
+                    # A retry after partial streamed text must not be glued to
+                    # the failed generation: tell the client to reset its buffer.
+                    if on_delta and getattr(self, "on_reset", None):
+                        await self.on_reset()
+                    emitted = False
                 delay = max(base_delay * (2**attempt), exc.retry_after or 0.0)
                 await asyncio.sleep(delay + 0.25)
         raise last_error or LLMError("unknown", "LLM call failed")
@@ -246,10 +263,15 @@ class MockProvider(BaseProvider):
     """Deterministic simulator. Used by `make test` and offline demos.
 
     It never calls the network and never pretends to be a quality evaluation:
-    the report and eval tooling mark mock runs as such.
+    the report and eval tooling mark mock runs as such. Token counts are
+    synthetic estimates; monetary cost is always zero because no provider call
+    is made.
     """
 
     name = "mock"
+
+    def cost(self, prompt_tokens: int, completion_tokens: int) -> float:
+        return 0.0
 
     async def complete(
         self,

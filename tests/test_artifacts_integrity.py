@@ -84,3 +84,20 @@ def test_final_artifact_judge_uses_an_independent_model_family():
         agent_model = str(data.get("model") or "")
         assert judge_model and judge_model != agent_model, path.name
         assert not judge_model.lower().startswith("qwen"), path.name
+
+
+def test_fault_retry_trace_is_reproducible_mock_simulator():
+    path = ROOT / "artifacts" / "fault_retry_trace.json"
+    if not path.exists():
+        pytest.skip("fault retry trace is not present (removed by make clean?)")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert data["mode"] == "mock-simulator"
+    assert data["fault"] == "llm_429_once"
+    assert data["state"] == "completed"
+    assert data["done"]["usage"]["cost_rub"] == 0.0
+    spans = data["spans"]
+    llm_spans = [s for s in spans if s["name"] == "llm.call"]
+    assert llm_spans and all(s["attributes"]["provider"] == "mock" for s in llm_spans)
+    assert all(s["attributes"]["model"] == "mock" for s in llm_spans)
+    assert all(s["attributes"]["retries"] >= 1 for s in llm_spans)
+    assert data.get("reproduction") == "python scripts/fault_retry_demo.py"

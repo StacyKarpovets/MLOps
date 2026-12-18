@@ -58,7 +58,7 @@ class CreateTicketArgs(BaseModel):
 
 class MemoryArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    key: str = Field(min_length=1, max_length=64)
+    key: str = Field(min_length=1, max_length=64, pattern=r"^[a-zA-Z0-9_.-]{1,64}$")
     value: str = Field(min_length=1, max_length=2000)
 
 
@@ -577,8 +577,7 @@ def _prepare_proposal(args: dict, ctx: ToolContext) -> dict:
 
 
 def _save_memory(args: dict, ctx: ToolContext) -> dict:
-    key = re.sub(r"[^a-zA-Z0-9_.-]", "_", args["key"])[:64] or "note"
-    fact = save_fact(ctx.identity, ctx.namespace, key, args["value"], ctx.config)
+    fact = save_fact(ctx.identity, ctx.namespace, args["key"], args["value"], ctx.config)
     ctx.memory_saved.append(fact)
     return fact
 

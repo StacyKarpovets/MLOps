@@ -15,7 +15,7 @@ DELAY ?= 0
 CONCURRENCY ?=
 LEVELS_TO_RUN = $(if $(CONCURRENCY),$(CONCURRENCY),$(LEVELS))
 
-.PHONY: help ensure-env up health seed test eval load compare down clean logs ps demo demo-traces reload release-check restart-demo restart-dialogue-demo rollback-demo judge-review recompute verify
+.PHONY: help ensure-env up health seed test eval load compare down clean logs ps demo demo-traces fault-retry-trace reload release-check restart-demo restart-dialogue-demo rollback-demo judge-review recompute verify
 
 help:
 	@echo "make up                          build and start all services (data preserved)"
@@ -30,6 +30,7 @@ help:
 	@echo "make restart-dialogue-demo       real docker compose restart + Postgres dialogue check"
 	@echo "make judge-review FILES=...      re-run judge over saved answers"
 	@echo "make recompute                   rebuild metrics from saved eval answers"
+	@echo "make fault-retry-trace           regenerate reproducible mock 429 retry trace"
 	@echo "make load CONFIG=candidate LEVELS=1,4,8 REQUESTS=30"
 	@echo "make demo                        live end-to-end demonstration"
 	@echo "make down                        stop services, keep volumes"
@@ -79,6 +80,9 @@ load:
 
 demo:
 	$(COMPOSE) exec -T app python scripts/demo.py --config $(CONFIG)
+
+fault-retry-trace:
+	$(COMPOSE) exec -T app python scripts/fault_retry_demo.py
 
 demo-traces:
 	@$(COMPOSE) exec -T app sh -c 'CONFIG_PATH=config/lowstep.yaml uvicorn nimbusdesk.api:app --host 127.0.0.1 --port 8002 >/tmp/lowstep-demo.log 2>&1 & pid=$$!; trap "kill $$pid 2>/dev/null || true" EXIT; for i in $$(seq 1 30); do curl -sf http://127.0.0.1:8002/health >/dev/null && break; sleep 0.5; done; python scripts/demo_traces.py --config $(CONFIG) --limit-base-url http://127.0.0.1:8002'

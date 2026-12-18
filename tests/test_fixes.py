@@ -165,3 +165,76 @@ def test_retrieval_search_span_is_child_of_search_tool_call(client):
     assert isinstance(attrs["scores"], list) and attrs["scores"]
     assert attrs["filters"]["tenant_id"] == "aurora"
     assert attrs["query_expansion"] is False
+
+
+def test_fit_messages_preserves_current_question_and_truncates_tool_payload():
+    from nimbusdesk.agent import _fit_messages
+
+    system = {"role": "system", "content": "s" * 6000}
+    history = [
+        {"role": "user", "content": "old question " * 400},
+        {"role": "assistant", "content": "old answer"},
+    ]
+    current = {"role": "user", "content": "текущий вопрос пользователя"}
+    tool = {"role": "tool", "name": "search_knowledge", "content": "x" * 6000}
+    fitted = _fit_messages([system, *history, current, tool], max_chars=12000)
+    contents = [m.get("content", "") for m in fitted]
+    assert "текущий вопрос пользователя" in contents
+    assert "old question " * 400 not in contents
+    assert any("[truncated]" in c and len(c) <= 4100 for c in contents)
+    assert sum(len(c) for c in contents) <= 12000
+
+
+def test_memory_tool_rejects_invalid_key():
+    import asyncio
+
+    from nimbusdesk.config import load_config
+    from nimbusdesk.security import Identity
+    from nimbusdesk.tools import ToolContext, execute_tool
+
+    ctx = ToolContext(
+        identity=Identity("alice", "aurora", "user", "tok-alice"),
+        namespace="tool-ns",
+        config=load_config(),
+        request_id="req-memory-key-test",
+    )
+    result = asyncio.run(execute_tool("save_memory", {"key": "bad key!", "value": "x"}, ctx))
+    assert result["ok"] is False and result["error"]["code"] == "invalid_arguments"
+
+
+def test_partial_provider_stream_resets_before_retry(env, monkeypatch):
+    import asyncio
+
+    from nimbusdesk.config import load_config
+    from nimbusdesk.llm import LLMError, LLMResponse, OpenAIProvider
+    from nimbusdesk.settings import get_settings
+
+    monkeypatch.setattr(get_settings(), "openai_api_key", "test-key")
+    cfg = load_config()
+    cfg.data["agent"]["retry_base_delay_s"] = 0.0
+    provider = OpenAIProvider(cfg)
+    calls = {"n": 0}
+    events = []
+
+    async def fake_stream_once(client, messages, tools, on_delta, *args, **kwargs):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            await on_delta("partial ")
+            raise LLMError("http_500", "simulated mid-stream failure", retryable=True)
+        await on_delta("final")
+        return LLMResponse(content="final", model="fake", prompt_tokens=1, completion_tokens=1)
+
+    async def on_delta(text):
+        events.append(("token", text))
+
+    async def on_reset():
+        events.append(("reset", ""))
+
+    provider.on_reset = on_reset
+    monkeypatch.setattr(provider, "_stream_once", fake_stream_once)
+    response = asyncio.run(
+        provider.complete([{"role": "user", "content": "hi"}], [], on_delta=on_delta)
+    )
+    assert response.content == "final"
+    assert calls["n"] == 2
+    assert events == [("token", "partial "), ("reset", ""), ("token", "final")]

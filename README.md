@@ -24,23 +24,28 @@
 > eval как `new_client`); `manifest.code_version=f88b317` (агентский прогон),
 > `postprocess.recompute_code_version=a29c328` (судья/постобработка).
 > **Решение: ограниченный выпуск candidate**:
-> baseline остаётся конфигурацией по умолчанию, candidate (`retrieval.query_expansion: true`)
-> включается явно (`X-Config: candidate` / `CONFIG_PATH=config/candidate.yaml`) и
-> рекомендуется для нагрузки с параллелизмом ≥4. Критерий протокола №4 по нагрузке
-> на concurrency 1 **не выполнен**: p95 TTFT 6616.0 vs 5630.7 мс (+17.5%), p50
-> 2980.0 vs 2498.3 мс (+19.3%) при выборке 30 запросов; на 4/8 p95 лучше/в пределах.
-> Выигрыш candidate на eval (+2 сценария из 48, +2 факта из 30) находится в пределах
-> шума, stable success custom равен (15/18 = 15/18), top-k/tools насыщены (100% у
-> обеих). Поэтому candidate не выпускается безусловно; baseline — откат по умолчанию.
+> baseline остаётся конфигурацией по умолчанию и откатом; candidate
+> (`retrieval.query_expansion: true`) включается явно (`X-Config: candidate` /
+> `CONFIG_PATH=config/candidate.yaml`) и рассматривается только для
+> p95-чувствительной нагрузки с параллелизмом ≥4 при одновременном контроле p95
+> и p50 TTFT. Критерий протокола №4 по нагрузке на concurrency 1 **не выполнен**:
+> p95 TTFT 6616.0 vs 5630.7 мс (+17.5%), p50 2980.0 vs 2498.3 мс (+19.3%) при
+> выборке 30 запросов; на 4/8 p95 лучше/в пределах, но p50 candidate хуже на всех
+> уровнях (c=1 +19.3%, c=4 +20.2%, c=8 +7.0%). Выигрыш candidate на eval
+> (+2 сценария из 48, +2 факта из 30) находится в пределах шума, stable success
+> custom равен (15/18 = 15/18), top-k/tools насыщены (100% у обеих). Поэтому
+> candidate не выпускается безусловно; baseline — откат по умолчанию.
 > Артефакты: `artifacts/eval/final-cloudru/`,
 > `artifacts/load/final-cloudru/`, `artifacts/eval/manual_review_final.json`,
 > `artifacts/demo_traces.json` (5 трасс Qwen, включая `limit`/`lowstep`),
-> `artifacts/fault_retry_trace.json` (трасса восстановления после 429 на имитаторе),
+> `artifacts/fault_retry_trace.json` (воспроизводимая трасса восстановления после
+> 429 на имитаторе: `python scripts/fault_retry_demo.py` / `make fault-retry-trace`,
+> `provider=mock`, `cost_rub=0`),
 > `artifacts/restart_demo.json`, `artifacts/restart_dialogue_demo.json` (реальный Postgres/Docker, `cd4cd53`), `artifacts/live_verification.txt`,
 > `artifacts/rollback_demo.json`. Подробности —
 > `reports/REPORT.md`. Историческое сравнение gpt-oss: 46/48 vs 46/48; старый
 > Qwen-прогон `final-qwen/` — исторический. Имитатор (`LLM_PROVIDER=mock`)
-> остаётся для `make test` (60 тестов) и проверки контрактов. Для другого
+> остаётся для `make test` (64 теста) и проверки контрактов. Для другого
 > провайдера задайте `LLM_PROVIDER=openai`, `OPENAI_API_KEY`,
 > `OPENAI_BASE_URL`, `LLM_MODEL` и повторите `make eval`/`make load`.
 > Демо-трассы перегенерируются `make demo-traces`.
@@ -84,7 +89,7 @@ cp .env.example .env          # заполните OPENAI_API_KEY и LLM_PROVIDE
 make up                       # сборка и запуск; существующие volume сохраняются
 make seed                     # индексация корпуса; повторный запуск идемпотентен
 make health                   # приложение, БД, Qdrant, домен и отдельно LLM
-make test                     # 58 проверок без платных вызовов
+make test                     # 64 проверки без платных вызовов
 make demo                     # живая демонстрация сквозного сценария
 ```
 
@@ -140,7 +145,7 @@ OpenRouter/gpt-oss считался в USD). Для локальной моде�
 | `make up` | собрать и запустить Postgres, Qdrant, Jaeger, домен и приложение; volume сохраняются |
 | `make health` | проверить приложение, БД, векторное хранилище, домен и отдельно доступность LLM |
 | `make seed` | загрузить корпус; повторный запуск не дублирует документы и не трогает обращения |
-| `make test` | pytest на SQLite + in-memory vector store + mock LLM, без сети и оплаты (58 тестов, включая проверки провенанса и контрактов eval/инструментов) |
+| `make test` | pytest на SQLite + in-memory vector store + mock LLM, без сети и оплаты (64 теста, включая проверки провенанса, контрактов eval/инструментов, усечения контекста и reset при ретрае) |
 | `make release-check` | компактный набор: доступ, подтверждение, память, повтор |
 | `make eval CONFIG=baseline` | оценка на `cases_eval.jsonl`, 2 повтора, артефакт в `artifacts/eval/` |
 | `make eval CONFIG=candidate` | то же для candidate |
@@ -152,6 +157,7 @@ OpenRouter/gpt-oss считался в USD). Для локальной моде�
 | `make rollback-demo` | живое переключение baseline → candidate → baseline через `X-Config` с проверкой сохранения истории |
 | `make judge-review FILES=...` | повторно прогнать судью по сохранённым ответам |
 | `make recompute` | пересчитать метрики из сохранённых ответов текущей strict-логикой |
+| `make fault-retry-trace` | перегенерировать трассу восстановления после 429 на имитаторе (`scripts/fault_retry_demo.py`, без сети и оплаты) |
 | `make verify` | validate_data + compose config + все тесты + release-check |
 | `make down` | остановить контейнеры, сохранить данные |
 | `make clean` | удалить **только** volumes этого compose-проекта (`nimbusdesk-hw3`) и локальные артефакты: `artifacts/eval/`, `artifacts/load/`, `artifacts/*.json` (включая закоммиченные `final-cloudru/*`, `demo_traces.json`, `fault_retry_trace.json`, `restart_demo.json`, `rollback_demo.json`), `artifacts/test-traces/`, `traces/*.jsonl`. Восстановить закоммиченные артефакты: `git checkout -- artifacts`. Данные других проектов не затрагиваются |
@@ -349,8 +355,10 @@ tools 10/10 = 10/10, нарушения 0 у обеих; custom 31/36 = 31/36, f
 выполнены, **критерий 4 нарушен** на нагрузке concurrency 1 (p95 TTFT +17.5%,
 p50 +19.3% при выборке 30 запросов; на 4/8 лучше/в пределах). С учётом того, что
 выигрыш на eval находится в пределах шума, принято решение об **ограниченном
-выпуске candidate**: baseline остаётся по умолчанию, candidate включается явно
-для параллелизма ≥4 с мониторингом p95 на c=1 и контролем
+выпуске candidate**: baseline остаётся по умолчанию и откатом, candidate
+включается явно и рассматривается только для p95-чувствительной нагрузки с
+параллелизмом ≥4 при одновременном контроле p95 и p50 TTFT (p50 candidate хуже
+на всех уровнях: c=1 +19.3%, c=4 +20.2%, c=8 +7.0%) и контролем
 `eval-02`/`eval-05`/`cust-retry-01`. Подробности — в `reports/REPORT.md` (разделы 3, 5.1, 6, 8).
 
 Нагрузка: `scripts/load.py`, уровни 1/4/8, по 30 запросов после прогрева,
@@ -403,8 +411,8 @@ CI без секретов: `.github/workflows/ci.yml`.
 src/nimbusdesk/   api.py, agent.py, llm.py, rag.py, memory.py, tools.py,
                   proposals.py, domain_app.py, domain_store.py, tracing.py
 config/           baseline.yaml, candidate.yaml, lowstep.yaml, prompts/
-scripts/          seed.py, eval.py, compare.py, load.py, demo.py, doc_update.py
-tests/            58 проверок: доступ, X-Namespace, RAG, память, подтверждения, бюджеты, SSE, fault-режимы, гоночные блокировки, целостность финальных артефактов
+scripts/          seed.py, eval.py, compare.py, load.py, demo.py, doc_update.py, fault_retry_demo.py
+tests/            64 проверки: доступ, X-Namespace, RAG, память, подтверждения, бюджеты, SSE, fault-режимы, гоночные блокировки, целостность финальных артефактов
 data/             выданные данные + cases_custom.jsonl
 reports/          REPORT.md (заполнен по шаблону)
 artifacts/        результаты eval/load и demo_traces.json (генерируются)
