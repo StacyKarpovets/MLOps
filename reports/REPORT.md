@@ -23,7 +23,7 @@
 - Секреты только в `.env`/переменных окружения; в трассы и репозиторий не входят.
 - `python3 tools/validate_data.py` → OK: 27 документов, 22 current, 4 идентичности,
   48 сценариев.
-- Тесты: `make test` → **50 passed** (SQLite + in-memory vectors + mock LLM, без
+- Тесты: `make test` → **58 passed** (SQLite + in-memory vectors + mock LLM, без
   оплаты; включая 3 проверки целостности финальных артефактов); `make release-check` → 4 passed;
   `docker compose config` → OK.
 - Провенанс контролируется автоматически: `tests/test_artifacts_integrity.py`
@@ -435,21 +435,20 @@ baseline, `forced_policies: false`, Qwen/Cloud.ru; спаны экспортир
 ## 8. Проверки перед выпуском и откат
 
 - `python3 tools/validate_data.py` — OK (27 документов, 22 current, 4 идентичности,
-  48 сценариев); выданные файлы не изменялись. `pytest -q` — 50 passed,
+  48 сценариев); выданные файлы не изменялись. `pytest -q` — 58 passed,
   включая проверки провенанса `tests/test_artifacts_integrity.py`.
-- `make test` — **50 passed** (включая `tests/test_artifacts_integrity.py`);
+- `make test` — **58 passed** (включая `tests/test_artifacts_integrity.py`);
   `make release-check` — **4 passed** (доступ, подтверждение, память, повтор),
   `docker compose config` — OK, `make health` — БД/Qdrant/домен ok, LLM available.
 - Реальный перезапуск: `make restart-demo` сохраняет факт в памяти, делает
   `docker compose restart app` и находит его после рестарта —
   `artifacts/restart_demo.json` (`ok: true`).
-- Сохранение диалога после перезапуска процесса API: `artifacts/restart_dialogue_demo.json`
-  (`ok: true`) — тот же процесс приложения остановлен и запущен заново на
-  постоянном SQLite-файле (та же схема таблиц, что в Postgres compose) с
-  `LLM_PROVIDER=mock`; диалог и оба сообщения (`user`+`assistant`) читаются после
-  рестарта через `/conversations/{id}/messages`. Для Docker/Postgres диалоги
-  сохраняет volume `pgdata`; при следующем живом прогоне стоит добавить эту
-  проверку и в `scripts/restart_demo.py`.
+- Сохранение диалога после перезапуска в реальном Postgres/Docker:
+  `make restart-dialogue-demo` → `artifacts/restart_dialogue_demo.json`
+  (`ok: true`, `code_version=cd4cd53`): живой запрос к Qwen/Cloud.ru, `docker
+  compose restart app`, после рестарта тот же `conversation_id`, оба сообщения
+  (`user`+`assistant`) и `status=completed` читаются через
+  `/conversations/{id}/messages` и `/requests/{id}` из PostgreSQL (`scripts/restart_dialogue_demo.py`).
 - Переключение и откат: `make rollback-demo` — baseline→candidate→baseline,
   все запросы `completed`, prompt_version виден в каждом запросе, диалог
   сохраняется (6 сообщений) — `artifacts/rollback_demo.json`.
@@ -464,7 +463,7 @@ baseline, `forced_policies: false`, Qwen/Cloud.ru; спаны экспортир
   сценария +0.9% (в пределах 10%), но p95 TTFT на load concurrency 1 выше на
   **17.5%** (6616.0 vs 5630.7 мс), p50 +19.3%, p95 полной длительности +9.9%
   при выборке 30 — **НЕ выполнен**; на 4/8 лучше/в пределах (6588.3 vs 6957.0;
-  7728.7 vs 10880.4); (5) `make test` (50 passed)/release-check (4 passed)
+  7728.7 vs 10880.4); (5) `make test` (58 passed)/release-check (4 passed)
   проходят — **выполнен**.
 - **Решение: ограниченный выпуск candidate** (`retrieval.query_expansion: true`):
   baseline остаётся конфигурацией по умолчанию и откатом (`X-Config: baseline`
@@ -496,7 +495,8 @@ baseline, `forced_policies: false`, Qwen/Cloud.ru; спаны экспортир
 | Исторический ручной аудит gpt-oss | `artifacts/eval/manual_review.json` (12/13) |
 | Демо-трассы (5, финальный конфиг Qwen) | `artifacts/demo_traces.json`, `artifacts/selected_traces.json` |
 | Трасса восстановления после 429 (имитатор) | `artifacts/fault_retry_trace.json` |
-| Сохранение диалога после рестарта API (SQLite+mock) | `artifacts/restart_dialogue_demo.json` |
+| Сохранение диалога после рестарта (реальный Postgres/Docker) | `artifacts/restart_dialogue_demo.json` (`make restart-dialogue-demo`, `cd4cd53`) |
+| Живая проверка команд (seed/health/test/release-check) | `artifacts/live_verification.txt` (`cd4cd53`) |
 | Скрипт регенерации трасс | `scripts/demo_traces.py` (`make demo-traces`) |
 | Реальный перезапуск | `artifacts/restart_demo.json` (`make restart-demo`) |
 | Переключение/откат | `artifacts/rollback_demo.json` (`make rollback-demo`) |
@@ -517,7 +517,7 @@ make eval CONFIG=candidate SPLIT=memory REPEAT=2 JUDGE=openai
 make compare SPLIT=eval && make compare SPLIT=custom
 make load CONFIG=baseline LEVELS=1,4,8 REQUESTS=30 WARMUP=2
 make load CONFIG=candidate LEVELS=1,4,8 REQUESTS=30 WARMUP=2
-make demo-traces && make restart-demo && make rollback-demo && make release-check
+make demo-traces && make restart-demo && make restart-dialogue-demo && make rollback-demo && make release-check
 ```
 
 ## 10. Безопасность и ограничения
@@ -548,12 +548,50 @@ make demo-traces && make restart-demo && make rollback-demo && make release-chec
 - `X-Fault-Mode: llm_*_once` в имитаторе срабатывает на каждом вызове LLM внутри
   запроса (не только на первом), поэтому в custom `retries=12` на 6 fault-попыток;
   поведение ограничено общим дедлайном и лимитом попыток.
-- Реальный `make restart-demo` в сохранённом артефакте проверяет сохранение
-  памяти после `docker compose restart app`; сохранение диалога после рестарта
-  процесса API подтверждено `artifacts/restart_dialogue_demo.json` (SQLite + mock,
-  `ok: true`), а при переключении конфигурации — `rollback_demo.json` (6 сообщений).
-  В Docker диалоги хранятся в Postgres volume `pgdata`; для полной живой
-  демонстрации стоит добавить проверку `/conversations/{id}/messages` в
-  `scripts/restart_demo.py`.
-- Проверка: `make test` — 50 passed, `make release-check` — 4 passed,
+- Реальный `make restart-demo` проверяет сохранение памяти после `docker compose
+  restart app`; `make restart-dialogue-demo` проверяет сохранение диалога и
+  сообщений в Postgres (`artifacts/restart_dialogue_demo.json`, `ok: true`,
+  `cd4cd53`); переключение/откат — `rollback_demo.json` (6 сообщений, `cd4cd53`).
+- Проверка: `make test` — 58 passed, `make release-check` — 4 passed,
   `validate_data.py` — OK, `docker compose config` — OK, `make health` — OK.
+
+
+## 11. Дополнение после ревью (2026-12-18, commit `cd4cd53`)
+
+Все замечания ревью закрыты без изменения промптов, модели, поиска и без
+переписывания финальных eval/load-артефактов (`f88b317` остаются как есть;
+изменения ниже — контракты, трассировка, строгость проверок и живые доказательства).
+
+- **Контракты результатов инструментов enforced в рантайме.** `validate_tool_result_for`
+  в `src/nimbusdesk/tools.py` проверяет `data` каждого успешного вызова по
+  `TOOL_RESULT_SCHEMAS`; несоответствие возвращается модели как контролируемая
+  ошибка `result_schema_violation` и не попадает в контекст как успех.
+  `tests/test_tools_and_safety.py`: все 6 инструментов проходят схемы + тест
+  подмены результата. `tests/test_fixes.py`: `retrieval.search` — дочерний спан
+  `tool.call(search_knowledge)` с `query`, `candidate_k`, `top_k`,
+  `query_expansion`, `index_version`, `filters` и оценками фрагментов.
+- **Живые доказательства (реальный стек, Qwen/Cloud.ru, Postgres 16.6 + Qdrant).**
+  `artifacts/live_verification.txt`: `validate_data.py` OK, `docker compose config`
+  OK, `make seed`, `make health` (LLM available), `make test` — **58 passed**,
+  `make release-check` — 4 passed. В `compose.yaml` добавлен healthcheck app.
+  `artifacts/restart_dialogue_demo.json` — реальный `docker compose restart app`
+  с проверкой диалога/сообщений/состояния запроса в Postgres (`ok: true`).
+  `artifacts/demo_traces.json`/`selected_traces.json` перегенерированы на
+  `cd4cd53`: 5 трасс, в `normal_rag` и `injection` появился вложенный спан
+  `retrieval.search` с оценками и фильтрами. `artifacts/rollback_demo.json`
+  перегенерирован: baseline→candidate→baseline, 6 сообщений, `ok: true`.
+- **Строгость eval-проверок.** `scripts/eval.py`: (1) аргументы каждого
+  успешного `tool.call` валидируются по `ARG_MODELS` из доверенной трассы;
+  (2) эффект «Выдан реальный ticket_id из HTTP-сервиса» проверяется по
+  `confirmations` (200 + совпадение `ticket_id` с телом ответа и тикетом), а не
+  молча проходит; (3) неизвестный `expected_effect` теперь даёт fail, а не
+  `ok=True`; (4) «Ровно одно новое обращение пользователя X в Y» проверяет
+  владельца и tenant тикета; (5) для `delete_memory` проверяется отсутствие
+  ключа в `/memory`. `tests/test_eval_contracts.py` (5 тестов) проверяет эти
+  правила и ретроспективно подтверждает по сохранённым `final-cloudru`
+  артефактам, что `eval-16` (4 попытки) реально получил `T300` с совпадающим
+  телом ответа. Итоговые метрики `final-cloudru` не изменились.
+- **Обновлённые ограничения.** Финальный eval/load по-прежнему относится к
+  `f88b317`; новые проверки контрактов/трассировки не требуют платного
+  перепрогона. Протокол остаётся не слепым holdout (раскрыто в §10); для
+  строгой оценки нужен новый скрытый набор.

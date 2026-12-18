@@ -18,6 +18,8 @@ make up && make seed && make health && make test
 - `artifacts/eval/final-cloudru/` — финальные eval/custom/memory артефакты (`f88b317`, чистый прогон на неизменённых данных; ограниченный выпуск candidate, baseline по умолчанию, критерий 4 по load c=1 не выполнен);
 - `artifacts/fault_retry_trace.json` — трасса восстановления после 429 (контролируемый сбой, имитатор);
 - `artifacts/load/final-cloudru/` — финальная нагрузка baseline и candidate (30/30 на 1/4/8);
+- `artifacts/restart_dialogue_demo.json` (`make restart-dialogue-demo`, реальный Postgres/Docker, `ok: true`), `artifacts/live_verification.txt` — живые проверки после ревью (`cd4cd53`, 58 тестов);
+- `artifacts/demo_traces.json`, `artifacts/selected_traces.json`, `artifacts/rollback_demo.json` — перегенерированы на `cd4cd53` (включая спан `retrieval.search`);
 - `src/`, `config/`, `tests/`, `scripts/`, `data/`, `compose.yaml`, `Makefile` — код, конфиги, тесты, сценарии и запуск.
 
 Секреты в репозиторий не входят: ключи задаются только через `.env` или переменные окружения.

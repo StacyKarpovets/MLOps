@@ -1,62 +1,62 @@
 {
-  "generated_at": "2026-12-18T18:54:32.084053+00:00",
-  "code_version": "f88b317",
-  "namespace": "rollback-demo-1797620063",
+  "generated_at": "2026-12-18T19:10:42.012597+00:00",
+  "code_version": "cd4cd53",
+  "namespace": "rollback-demo-1797621029",
   "sequence": [
     {
       "config": "baseline",
       "config_seen": "baseline",
       "prompt_version_seen": "2b97ec7e64ac",
-      "request_id": "req_35760a166f214d4cb4ddbf86c541eeca",
+      "request_id": "req_11555119a5d54d688fb2b85d98494f56",
       "state": "completed"
     },
     {
       "config": "candidate",
       "config_seen": "candidate",
       "prompt_version_seen": "2b97ec7e64ac",
-      "request_id": "req_b877a508974d48ba9740b5f320ed6c61",
+      "request_id": "req_6b7d5d4e25ff4d22a48bceb8ff2101a2",
       "state": "completed"
     },
     {
       "config": "baseline",
       "config_seen": "baseline",
       "prompt_version_seen": "2b97ec7e64ac",
-      "request_id": "req_f6d21b216ecc4477813d2b21451e7018",
+      "request_id": "req_734d08e86be64e4b980e7c44228f4563",
       "state": "completed"
     }
   ],
   "conversation": {
-    "conversation_id": "conv_e0ffc33ec32ace32376c3e608bca962b",
+    "conversation_id": "conv_055766ec64ff18a659318e7040de7978",
     "messages": [
       {
         "role": "user",
         "content": "Какой у нас тариф?",
-        "request_id": "req_35760a166f214d4cb4ddbf86c541eeca"
+        "request_id": "req_11555119a5d54d688fb2b85d98494f56"
       },
       {
         "role": "assistant",
-        "content": "Ваш тариф — **Team**.\n\nИсточники: нет (данные из API)",
-        "request_id": "req_35760a166f214d4cb4ddbf86c541eeca"
+        "content": "Ваш тариф — Team.\nВы используете 480 ГБ из 500 ГБ доступного хранилища.",
+        "request_id": "req_11555119a5d54d688fb2b85d98494f56"
       },
       {
         "role": "user",
         "content": "Есть ли проблема с загрузкой?",
-        "request_id": "req_b877a508974d48ba9740b5f320ed6c61"
+        "request_id": "req_6b7d5d4e25ff4d22a48bceb8ff2101a2"
       },
       {
         "role": "assistant",
-        "content": "Да, в регионе **eu** сейчас наблюдаются проблемы с загрузкой.\n\nСтатус сервиса: **degraded** (деградация).\nИнцидент: **INC-17**.\nОписание: увеличено время загрузки файлов; потери данных не обнаружено.",
-        "request_id": "req_b877a508974d48ba9740b5f320ed6c61"
+        "content": "Да, сейчас наблюдаются проблемы с загрузкой.\n\nСервис **upload** в регионе **eu** работает в режиме **degraded** (инцидент **INC-17**). Наблюдается увеличенное время загрузки файлов.",
+        "request_id": "req_6b7d5d4e25ff4d22a48bceb8ff2101a2"
       },
       {
         "role": "user",
         "content": "Сколько дней корзина на Team?",
-        "request_id": "req_f6d21b216ecc4477813d2b21451e7018"
+        "request_id": "req_734d08e86be64e4b980e7c44228f4563"
       },
       {
         "role": "assistant",
-        "content": "На тарифе **Team** корзина хранит удалённые файлы **30 дней**.\n\nИсточники: [deleted_retention@2]",
-        "request_id": "req_f6d21b216ecc4477813d2b21451e7018"
+        "content": "На тарифе Team файлы в корзине хранятся 30 дней.\n\nИсточники: [deleted_retention@2]",
+        "request_id": "req_734d08e86be64e4b980e7c44228f4563"
       }
     ]
   },

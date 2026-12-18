@@ -32,11 +32,11 @@
 > `artifacts/load/final-cloudru/`, `artifacts/eval/manual_review_final.json`,
 > `artifacts/demo_traces.json` (5 трасс Qwen, включая `limit`/`lowstep`),
 > `artifacts/fault_retry_trace.json` (трасса восстановления после 429 на имитаторе),
-> `artifacts/restart_demo.json`, `artifacts/restart_dialogue_demo.json`,
+> `artifacts/restart_demo.json`, `artifacts/restart_dialogue_demo.json` (реальный Postgres/Docker, `cd4cd53`), `artifacts/live_verification.txt`,
 > `artifacts/rollback_demo.json`. Подробности —
 > `reports/REPORT.md`. Историческое сравнение gpt-oss: 46/48 vs 46/48; старый
 > Qwen-прогон `final-qwen/` — исторический. Имитатор (`LLM_PROVIDER=mock`)
-> остаётся для `make test` (50 тестов) и проверки контрактов. Для другого
+> остаётся для `make test` (58 тестов) и проверки контрактов. Для другого
 > провайдера задайте `LLM_PROVIDER=openai`, `OPENAI_API_KEY`,
 > `OPENAI_BASE_URL`, `LLM_MODEL` и повторите `make eval`/`make load`.
 > Демо-трассы перегенерируются `make demo-traces`.
@@ -80,7 +80,7 @@ cp .env.example .env          # заполните OPENAI_API_KEY и LLM_PROVIDE
 make up                       # сборка и запуск; существующие volume сохраняются
 make seed                     # индексация корпуса; повторный запуск идемпотентен
 make health                   # приложение, БД, Qdrant, домен и отдельно LLM
-make test                     # 50 проверок без платных вызовов
+make test                     # 58 проверок без платных вызовов
 make demo                     # живая демонстрация сквозного сценария
 ```
 
@@ -136,7 +136,7 @@ OpenRouter/gpt-oss считался в USD). Для локальной моде�
 | `make up` | собрать и запустить Postgres, Qdrant, Jaeger, домен и приложение; volume сохраняются |
 | `make health` | проверить приложение, БД, векторное хранилище, домен и отдельно доступность LLM |
 | `make seed` | загрузить корпус; повторный запуск не дублирует документы и не трогает обращения |
-| `make test` | pytest на SQLite + in-memory vector store + mock LLM, без сети и оплаты (50 тестов, включая проверки провенанса артефактов) |
+| `make test` | pytest на SQLite + in-memory vector store + mock LLM, без сети и оплаты (58 тестов, включая проверки провенанса и контрактов eval/инструментов) |
 | `make release-check` | компактный набор: доступ, подтверждение, память, повтор |
 | `make eval CONFIG=baseline` | оценка на `cases_eval.jsonl`, 2 повтора, артефакт в `artifacts/eval/` |
 | `make eval CONFIG=candidate` | то же для candidate |
@@ -144,6 +144,7 @@ OpenRouter/gpt-oss считался в USD). Для локальной моде�
 | `make load CONFIG=baseline LEVELS=1,4,8 REQUESTS=30` | нагрузка после прогрева |
 | `make demo` | ответ с источником, API-статус, память, подтверждение, повтор, чужое обращение, обновление документа; сценарий — [`reports/DEMO.md`](reports/DEMO.md) |
 | `make restart-demo` | реальный `docker compose restart app` и проверка памяти после него |
+| `make restart-dialogue-demo` | реальный `docker compose restart app` и проверка сохранения диалога/сообщений в Postgres (`artifacts/restart_dialogue_demo.json`) |
 | `make rollback-demo` | живое переключение baseline → candidate → baseline через `X-Config` с проверкой сохранения истории |
 | `make judge-review FILES=...` | повторно прогнать судью по сохранённым ответам |
 | `make recompute` | пересчитать метрики из сохранённых ответов текущей strict-логикой |
@@ -381,7 +382,7 @@ src/nimbusdesk/   api.py, agent.py, llm.py, rag.py, memory.py, tools.py,
                   proposals.py, domain_app.py, domain_store.py, tracing.py
 config/           baseline.yaml, candidate.yaml, lowstep.yaml, prompts/
 scripts/          seed.py, eval.py, compare.py, load.py, demo.py, doc_update.py
-tests/            50 проверок: доступ, X-Namespace, RAG, память, подтверждения, бюджеты, SSE, fault-режимы, гоночные блокировки, целостность финальных артефактов
+tests/            58 проверок: доступ, X-Namespace, RAG, память, подтверждения, бюджеты, SSE, fault-режимы, гоночные блокировки, целостность финальных артефактов
 data/             выданные данные + cases_custom.jsonl
 reports/          REPORT.md (заполнен по шаблону)
 artifacts/        результаты eval/load и demo_traces.json (генерируются)

@@ -146,7 +146,7 @@ success eval 44≥43, custom 32=32, memory 4=4 — **выполнен**; (3) top
 16/16 и 6/6 — **выполнен**; (4) стоимость успешного сценария +0.9% ≤ 10%, но
 p95 TTFT на load concurrency 1 **хуже на 17.5%** (6616.0 vs 5630.7 мс), p50
 +19.3%, p95 полной длительности +9.9% — **НЕ выполнен** (на 4/8 лучше/в
-пределах); (5) `make test` (50 passed) и `make release-check` (4 passed)
+пределах); (5) `make test` (на `f88b317` было 50 passed; после ревью на `cd4cd53` — 58 passed) и `make release-check` (4 passed)
 проходят — **выполнен**.
 
 **Решение: ограниченный выпуск candidate** (`retrieval.query_expansion: true`):

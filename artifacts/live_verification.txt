@@ -1,0 +1,52 @@
+=== live verification 2026-12-18T19:11:05Z commit cd4cd53 (+docs) ===
+--- tools/validate_data.py
+OK: 27 documents; 22 current; 4 identities; 48 scenarios.
+Fixture consistency only; application correctness and LLM quality are not evaluated.
+--- docker compose config
+OK
+--- make seed
+docker compose exec -T app python scripts/seed.py
+indexed documents=27 chunks=22 deindexed=0
+seed complete: documents=27 chunks=22 memory_facts=396 (idempotent; existing tickets untouched)
+--- make health
+== application and dependencies ==
+{
+    "status": "ok",
+    "checks": {
+        "database": {
+            "status": "ok"
+        },
+        "vector_store": {
+            "status": "ok",
+            "backend": "qdrant"
+        },
+        "domain_api": {
+            "status": "ok",
+            "code": 200
+        },
+        "llm": {
+            "status": "available",
+            "provider": "openai-compatible",
+            "model": "Qwen/Qwen3.6-35B-A3B",
+            "http_code": 200
+        }
+    }
+}
+== domain service ==
+{
+    "status": "ok",
+    "service": "domain",
+    "namespaces": 2230,
+    "tickets_default": 3
+}
+== trace viewer ==
+built-in: http://127.0.0.1:8000/traces
+jaeger:   http://127.0.0.1:16686
+--- make test
+docker compose exec -T app python -m pytest -q
+..........................................................               [100%]
+58 passed in 3.08s
+--- make release-check
+docker compose exec -T app python -m pytest -q tests/test_release_smoke.py
+....                                                                     [100%]
+4 passed in 0.28s
