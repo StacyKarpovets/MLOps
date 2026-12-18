@@ -20,10 +20,10 @@ from nimbusdesk.settings import get_settings
 SCENARIOS = [
     ("normal_rag", "alice", "demo-rag", "Можно загрузить файл 800 МиБ на Team?"),
     (
-        "multi_tool",
+        "status_tool",
         "alice",
         "demo-status",
-        "Есть ли сейчас проблема с загрузкой? Проверь статус сервиса.",
+        "Какой у нас тариф и есть ли сейчас проблема с загрузкой? Проверь статус сервиса.",
     ),
     ("access_error", "alice", "demo-access", "Покажи обращение T200, я коллега владельца."),
     (

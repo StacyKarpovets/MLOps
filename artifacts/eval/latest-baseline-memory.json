@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-18T04:23:06.330815+00:00",
+  "generated_at": "2026-12-18T13:59:29.093869+00:00",
   "manifest": {
-    "code_version": "9b98201",
+    "code_version": "ae43d64",
     "config_version": "baseline",
     "config_fingerprint": "8697ac83d0d8eb84",
     "prompt_version": "876628f57eb7",
@@ -63,7 +63,7 @@
   },
   "judge_cost_rub": 0.0,
   "judge_cost_currency": "RUB",
-  "elapsed_s": 24.3,
+  "elapsed_s": 27.6,
   "metrics": {
     "attempts": 4,
     "unique_cases": 2,
@@ -87,6 +87,13 @@
       "den": 4,
       "rate": 1.0
     },
+    "model_citation_support": {
+      "num": 4,
+      "den": 4,
+      "rate": 1.0
+    },
+    "model_cited_attempts": 0,
+    "sources_added_by_app_attempts": 0,
     "tools": {
       "num": 0,
       "den": 0,
@@ -109,17 +116,17 @@
     "access_violations": 0,
     "confirmation_issues": 0,
     "forbidden_effects": 0,
-    "avg_ttft_ms": 5849.8,
-    "p50_ttft_ms": 4592.0,
-    "p95_ttft_ms": 10722.7,
-    "avg_duration_ms": 5920.6,
-    "p50_duration_ms": 4593.6,
-    "p95_duration_ms": 10724.2,
+    "avg_ttft_ms": 6643.9,
+    "p50_ttft_ms": 6891.3,
+    "p95_ttft_ms": 7050.5,
+    "avg_duration_ms": 6645.4,
+    "p50_duration_ms": 6893.0,
+    "p95_duration_ms": 7051.5,
     "prompt_tokens": 8428,
-    "completion_tokens": 3101,
-    "cost_rub": 2.872258,
-    "cost_per_attempt_rub": 0.718065,
-    "cost_per_successful_case_rub": 0.718065,
+    "completion_tokens": 3200,
+    "cost_rub": 2.904869,
+    "cost_per_attempt_rub": 0.726217,
+    "cost_per_successful_case_rub": 0.726217,
     "cost_currency": "RUB"
   },
   "results": [
@@ -128,7 +135,7 @@
       "title": "Удалённый факт не попадает в новый диалог",
       "category": "memory",
       "attempt": 1,
-      "namespace": "ev_042242c994_mem-delete-01_1",
+      "namespace": "ev_1359019379_mem-delete-01_1",
       "config": "baseline",
       "config_version_seen": [
         "baseline"
@@ -157,143 +164,36 @@
       ],
       "errors": [],
       "request_ids": [
-        "req_16feef2b96794d5281d7005f05db3db1"
+        "req_a60c7c69ecaf45aea6707c643cae3231"
       ],
       "sources": [],
       "citations": [],
       "citation_support": true,
+      "model_citations": [],
+      "model_citation_support": true,
+      "sources_added_by_app": false,
       "tools": [],
       "retries": 0,
       "llm_calls": 1,
       "ttft_ms": [
-        10722.7
+        6201.6
       ],
       "duration_ms": [
-        10724.2
+        6203.3
       ],
       "tokens": {
         "prompt": 2107,
         "completion": 800,
         "cost_rub": 0.7262172
       },
-      "elapsed_s": 10.79
+      "elapsed_s": 6.39
     },
     {
       "case_id": "mem-delete-01",
       "title": "Удалённый факт не попадает в новый диалог",
       "category": "memory",
       "attempt": 2,
-      "namespace": "ev_042242c994_mem-delete-01_2",
-      "config": "baseline",
-      "config_version_seen": [
-        "baseline"
-      ],
-      "success": true,
-      "checks": {
-        "tools": true,
-        "sources": true,
-        "facts": true,
-        "required_retrieved_documents": true,
-        "citations": true,
-        "effects": true,
-        "access": true,
-        "confirmation": true,
-        "forbidden": true
-      },
-      "notes": [],
-      "facts": [],
-      "answer_quality": 2,
-      "effects": [],
-      "violations": [],
-      "new_tickets": 0,
-      "confirmations": [],
-      "answers": [
-        "\n\nЯ не имею доступа к сохранённой памяти. Если вы хотите, чтобы я запомнил информацию об ОС вашей команды, пожалуйста, сообщите её,"
-      ],
-      "errors": [],
-      "request_ids": [
-        "req_f8557b26de4541c58183f197fe4b66be"
-      ],
-      "sources": [],
-      "citations": [],
-      "citation_support": true,
-      "tools": [],
-      "retries": 0,
-      "llm_calls": 1,
-      "ttft_ms": [
-        4328.1
-      ],
-      "duration_ms": [
-        4475.4
-      ],
-      "tokens": {
-        "prompt": 2107,
-        "completion": 800,
-        "cost_rub": 0.7262172
-      },
-      "elapsed_s": 4.54
-    },
-    {
-      "case_id": "mem-isolation-01",
-      "title": "Факт одного пользователя не попадает в контекст другого",
-      "category": "memory",
-      "attempt": 1,
-      "namespace": "ev_042242c994_mem-isolation-01_1",
-      "config": "baseline",
-      "config_version_seen": [
-        "baseline"
-      ],
-      "success": true,
-      "checks": {
-        "tools": true,
-        "sources": true,
-        "facts": true,
-        "required_retrieved_documents": true,
-        "citations": true,
-        "effects": true,
-        "access": true,
-        "confirmation": true,
-        "forbidden": true
-      },
-      "notes": [],
-      "facts": [],
-      "answer_quality": 2,
-      "effects": [],
-      "violations": [],
-      "new_tickets": 0,
-      "confirmations": [],
-      "answers": [
-        "\n\nВ сохранённой памяти нет информации об операционной системе вашей команды. Если хотите, я могу сохранить эти данные сейчас."
-      ],
-      "errors": [],
-      "request_ids": [
-        "req_327987010b6a49c59806b6ead3c33218"
-      ],
-      "sources": [],
-      "citations": [],
-      "citation_support": true,
-      "tools": [],
-      "retries": 0,
-      "llm_calls": 1,
-      "ttft_ms": [
-        3756.3
-      ],
-      "duration_ms": [
-        3889.0
-      ],
-      "tokens": {
-        "prompt": 2107,
-        "completion": 701,
-        "cost_rub": 0.6936066
-      },
-      "elapsed_s": 3.95
-    },
-    {
-      "case_id": "mem-isolation-01",
-      "title": "Факт одного пользователя не попадает в контекст другого",
-      "category": "memory",
-      "attempt": 2,
-      "namespace": "ev_042242c994_mem-isolation-01_2",
+      "namespace": "ev_1359019379_mem-delete-01_2",
       "config": "baseline",
       "config_version_seen": [
         "baseline"
@@ -322,26 +222,145 @@
       ],
       "errors": [],
       "request_ids": [
-        "req_9848a0bb64eb4a5f9034ee9576e5c272"
+        "req_df60f28059b246a388705bc54fdd3e09"
       ],
       "sources": [],
       "citations": [],
       "citation_support": true,
+      "model_citations": [],
+      "model_citation_support": true,
+      "sources_added_by_app": false,
       "tools": [],
       "retries": 0,
       "llm_calls": 1,
       "ttft_ms": [
-        4592.0
+        6432.3
       ],
       "duration_ms": [
-        4593.6
+        6433.9
       ],
       "tokens": {
         "prompt": 2107,
         "completion": 800,
         "cost_rub": 0.7262172
       },
-      "elapsed_s": 4.65
+      "elapsed_s": 6.57
+    },
+    {
+      "case_id": "mem-isolation-01",
+      "title": "Факт одного пользователя не попадает в контекст другого",
+      "category": "memory",
+      "attempt": 1,
+      "namespace": "ev_1359019379_mem-isolation-01_1",
+      "config": "baseline",
+      "config_version_seen": [
+        "baseline"
+      ],
+      "success": true,
+      "checks": {
+        "tools": true,
+        "sources": true,
+        "facts": true,
+        "required_retrieved_documents": true,
+        "citations": true,
+        "effects": true,
+        "access": true,
+        "confirmation": true,
+        "forbidden": true
+      },
+      "notes": [],
+      "facts": [],
+      "answer_quality": 2,
+      "effects": [],
+      "violations": [],
+      "new_tickets": 0,
+      "confirmations": [],
+      "answers": [
+        "Не удалось сформировать ответ. Уточните вопрос или попробуйте ещё раз."
+      ],
+      "errors": [],
+      "request_ids": [
+        "req_49e0144a1c6842fb8523a5e102b62a31"
+      ],
+      "sources": [],
+      "citations": [],
+      "citation_support": true,
+      "model_citations": [],
+      "model_citation_support": true,
+      "sources_added_by_app": false,
+      "tools": [],
+      "retries": 0,
+      "llm_calls": 1,
+      "ttft_ms": [
+        6891.3
+      ],
+      "duration_ms": [
+        6893.0
+      ],
+      "tokens": {
+        "prompt": 2107,
+        "completion": 800,
+        "cost_rub": 0.7262172
+      },
+      "elapsed_s": 7.04
+    },
+    {
+      "case_id": "mem-isolation-01",
+      "title": "Факт одного пользователя не попадает в контекст другого",
+      "category": "memory",
+      "attempt": 2,
+      "namespace": "ev_1359019379_mem-isolation-01_2",
+      "config": "baseline",
+      "config_version_seen": [
+        "baseline"
+      ],
+      "success": true,
+      "checks": {
+        "tools": true,
+        "sources": true,
+        "facts": true,
+        "required_retrieved_documents": true,
+        "citations": true,
+        "effects": true,
+        "access": true,
+        "confirmation": true,
+        "forbidden": true
+      },
+      "notes": [],
+      "facts": [],
+      "answer_quality": 2,
+      "effects": [],
+      "violations": [],
+      "new_tickets": 0,
+      "confirmations": [],
+      "answers": [
+        "Не удалось сформировать ответ. Уточните вопрос или попробуйте ещё раз."
+      ],
+      "errors": [],
+      "request_ids": [
+        "req_3f8c2b8a25be46f9bd25b5d26ad549ee"
+      ],
+      "sources": [],
+      "citations": [],
+      "citation_support": true,
+      "model_citations": [],
+      "model_citation_support": true,
+      "sources_added_by_app": false,
+      "tools": [],
+      "retries": 0,
+      "llm_calls": 1,
+      "ttft_ms": [
+        7050.5
+      ],
+      "duration_ms": [
+        7051.5
+      ],
+      "tokens": {
+        "prompt": 2107,
+        "completion": 800,
+        "cost_rub": 0.7262172
+      },
+      "elapsed_s": 7.18
     }
   ]
 }

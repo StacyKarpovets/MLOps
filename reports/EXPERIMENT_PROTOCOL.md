@@ -81,9 +81,16 @@ REPORT 5.7.
 
 ## Финальная проверка (2026-12-18)
 
-На финальном коде (`9b98201`, Cloud.ru/Qwen, prompt `876628f57eb7`) обе
-конфигурации запущены с `agent.forced_policies: false`: eval 38/48 vs 37/48,
-custom 28/36 vs 28/36, memory 4/4 vs 4/4, нагрузка baseline 30/30 на 1/4/8.
-Критерий full success/top-k/стоимости не дал улучшения candidate, выпущен
-baseline. Артефакты: `artifacts/eval/final-cloudru/`,
-`artifacts/load/final-cloudru/baseline-load.json`.
+Первый финальный прогон на коде `9b98201` (Cloud.ru/Qwen, prompt
+`876628f57eb7`, `agent.forced_policies: false`) дал eval 38/48 vs 37/48,
+custom 28/36 vs 28/36, memory 4/4, нагрузку baseline 30/30 на 1/4/8. После
+правок по ревью (citation provenance, lock race, proposal scope, new_client,
+load completed-only) финальный прогон на `ae43d64` дал eval 36/48 vs 39/48,
+custom 28/36 vs 28/36, memory 4/4, нагрузку 30/30 на 1/4/8. В обоих прогонах
+общий `eval-18` давал 2 forbidden/2 confirmation у обеих версий (без
+forced-правил модель не обновляет proposal), поэтому критерий отсутствия
+нарушений не выполнен; вместе full success 74/96 vs 76/96 — в пределах шума.
+Выпущен baseline. Артефакты: `artifacts/eval/final-cloudru/`,
+`artifacts/load/final-cloudru/baseline-load.json`. Демо-трассы — `make demo-traces`;
+реальный перезапуск — `make restart-demo` (eval-операция переименована в
+`new_client`).

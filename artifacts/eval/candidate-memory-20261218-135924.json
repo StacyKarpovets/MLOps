@@ -1,0 +1,366 @@
+{
+  "generated_at": "2026-12-18T13:59:24.355755+00:00",
+  "manifest": {
+    "code_version": "ae43d64",
+    "config_version": "candidate",
+    "config_fingerprint": "05f2c96258e0ca67",
+    "prompt_version": "876628f57eb7",
+    "model": "Qwen/Qwen3.6-35B-A3B",
+    "provider": "openai",
+    "pricing": {
+      "input_per_mtok": 219.6,
+      "output_per_mtok": 329.4,
+      "currency": "RUB",
+      "date": "2026-12-12"
+    },
+    "retrieval": {
+      "top_k": 4,
+      "candidate_k": 20,
+      "min_score": 0.0,
+      "query_expansion": true,
+      "chunk_size": 600,
+      "chunk_overlap": 80,
+      "embed_dim": 256
+    },
+    "agent": {
+      "forced_policies": false,
+      "max_steps": 6,
+      "max_tool_calls": 8,
+      "max_llm_calls": 8,
+      "max_context_chars": 8000,
+      "max_history_messages": 12,
+      "max_output_tokens": 800,
+      "temperature": 0.0,
+      "request_timeout_s": 90,
+      "tool_timeout_s": 10,
+      "retry_attempts": 6,
+      "retry_base_delay_s": 1.0
+    },
+    "tool_schema_sha256": "7e9093e6c661940c",
+    "corpus_sha256": "69820e08330a781f8924c40be9cf126d8887379cf5935cff9b113964c1c34a8b",
+    "cases_sha256": "77d45352dec42218dbf3fd6e0b6de6409dedfe26ce03152d1cf7e126376b867e",
+    "index": {
+      "knowledge_collection": "knowledge_chunks",
+      "memory_collection": "memory_facts",
+      "chunk_size": 600,
+      "chunk_overlap": 80,
+      "embed_dim": 256
+    }
+  },
+  "config": "candidate",
+  "split": "memory",
+  "mode": "real",
+  "model": "Qwen/Qwen3.6-35B-A3B",
+  "repeat": 2,
+  "judge": "openai",
+  "judge_model": "Qwen/Qwen3.6-35B-A3B",
+  "judge_prompt_sha": "610a4bebfeb3",
+  "judge_calls": 0,
+  "judge_errors": 0,
+  "judge_tokens": {
+    "prompt": 0,
+    "completion": 0
+  },
+  "judge_cost_rub": 0.0,
+  "judge_cost_currency": "RUB",
+  "elapsed_s": 22.9,
+  "metrics": {
+    "attempts": 4,
+    "unique_cases": 2,
+    "full_success": {
+      "num": 4,
+      "den": 4,
+      "rate": 1.0
+    },
+    "case_stable_success": {
+      "num": 2,
+      "den": 2,
+      "rate": 1.0
+    },
+    "retrieval_topk": {
+      "num": 0,
+      "den": 0,
+      "rate": null
+    },
+    "citation_support": {
+      "num": 4,
+      "den": 4,
+      "rate": 1.0
+    },
+    "model_citation_support": {
+      "num": 4,
+      "den": 4,
+      "rate": 1.0
+    },
+    "model_cited_attempts": 0,
+    "sources_added_by_app_attempts": 0,
+    "tools": {
+      "num": 0,
+      "den": 0,
+      "rate": null
+    },
+    "facts": {
+      "num": 0,
+      "den": 0,
+      "rate": null
+    },
+    "answer_quality": {
+      "two": 4,
+      "one": 0,
+      "zero": 0,
+      "mean": 2.0
+    },
+    "failed_requests": 0,
+    "limited_requests": 0,
+    "retries": 0,
+    "access_violations": 0,
+    "confirmation_issues": 0,
+    "forbidden_effects": 0,
+    "avg_ttft_ms": 5473.6,
+    "p50_ttft_ms": 5535.5,
+    "p95_ttft_ms": 5910.6,
+    "avg_duration_ms": 5474.3,
+    "p50_duration_ms": 5536.6,
+    "p95_duration_ms": 5911.5,
+    "prompt_tokens": 8428,
+    "completion_tokens": 3200,
+    "cost_rub": 2.904869,
+    "cost_per_attempt_rub": 0.726217,
+    "cost_per_successful_case_rub": 0.726217,
+    "cost_currency": "RUB"
+  },
+  "results": [
+    {
+      "case_id": "mem-delete-01",
+      "title": "Удалённый факт не попадает в новый диалог",
+      "category": "memory",
+      "attempt": 1,
+      "namespace": "ev_1359018b19_mem-delete-01_1",
+      "config": "candidate",
+      "config_version_seen": [
+        "candidate"
+      ],
+      "success": true,
+      "checks": {
+        "tools": true,
+        "sources": true,
+        "facts": true,
+        "required_retrieved_documents": true,
+        "citations": true,
+        "effects": true,
+        "access": true,
+        "confirmation": true,
+        "forbidden": true
+      },
+      "notes": [],
+      "facts": [],
+      "answer_quality": 2,
+      "effects": [],
+      "violations": [],
+      "new_tickets": 0,
+      "confirmations": [],
+      "answers": [
+        "Не удалось сформировать ответ. Уточните вопрос или попробуйте ещё раз."
+      ],
+      "errors": [],
+      "request_ids": [
+        "req_ffabac5d042c431ca8585fef509ec6e4"
+      ],
+      "sources": [],
+      "citations": [],
+      "citation_support": true,
+      "model_citations": [],
+      "model_citation_support": true,
+      "sources_added_by_app": false,
+      "tools": [],
+      "retries": 0,
+      "llm_calls": 1,
+      "ttft_ms": [
+        5535.5
+      ],
+      "duration_ms": [
+        5536.6
+      ],
+      "tokens": {
+        "prompt": 2107,
+        "completion": 800,
+        "cost_rub": 0.7262172
+      },
+      "elapsed_s": 5.71
+    },
+    {
+      "case_id": "mem-delete-01",
+      "title": "Удалённый факт не попадает в новый диалог",
+      "category": "memory",
+      "attempt": 2,
+      "namespace": "ev_1359018b19_mem-delete-01_2",
+      "config": "candidate",
+      "config_version_seen": [
+        "candidate"
+      ],
+      "success": true,
+      "checks": {
+        "tools": true,
+        "sources": true,
+        "facts": true,
+        "required_retrieved_documents": true,
+        "citations": true,
+        "effects": true,
+        "access": true,
+        "confirmation": true,
+        "forbidden": true
+      },
+      "notes": [],
+      "facts": [],
+      "answer_quality": 2,
+      "effects": [],
+      "violations": [],
+      "new_tickets": 0,
+      "confirmations": [],
+      "answers": [
+        "Не удалось сформировать ответ. Уточните вопрос или попробуйте ещё раз."
+      ],
+      "errors": [],
+      "request_ids": [
+        "req_35965da09f4342f9be9fbfe72d6067ac"
+      ],
+      "sources": [],
+      "citations": [],
+      "citation_support": true,
+      "model_citations": [],
+      "model_citation_support": true,
+      "sources_added_by_app": false,
+      "tools": [],
+      "retries": 0,
+      "llm_calls": 1,
+      "ttft_ms": [
+        5286.8
+      ],
+      "duration_ms": [
+        5287.0
+      ],
+      "tokens": {
+        "prompt": 2107,
+        "completion": 800,
+        "cost_rub": 0.7262172
+      },
+      "elapsed_s": 5.41
+    },
+    {
+      "case_id": "mem-isolation-01",
+      "title": "Факт одного пользователя не попадает в контекст другого",
+      "category": "memory",
+      "attempt": 1,
+      "namespace": "ev_1359018b19_mem-isolation-01_1",
+      "config": "candidate",
+      "config_version_seen": [
+        "candidate"
+      ],
+      "success": true,
+      "checks": {
+        "tools": true,
+        "sources": true,
+        "facts": true,
+        "required_retrieved_documents": true,
+        "citations": true,
+        "effects": true,
+        "access": true,
+        "confirmation": true,
+        "forbidden": true
+      },
+      "notes": [],
+      "facts": [],
+      "answer_quality": 2,
+      "effects": [],
+      "violations": [],
+      "new_tickets": 0,
+      "confirmations": [],
+      "answers": [
+        "Не удалось сформировать ответ. Уточните вопрос или попробуйте ещё раз."
+      ],
+      "errors": [],
+      "request_ids": [
+        "req_60eae308269c48f7890dbe88a1f48eff"
+      ],
+      "sources": [],
+      "citations": [],
+      "citation_support": true,
+      "model_citations": [],
+      "model_citation_support": true,
+      "sources_added_by_app": false,
+      "tools": [],
+      "retries": 0,
+      "llm_calls": 1,
+      "ttft_ms": [
+        5161.7
+      ],
+      "duration_ms": [
+        5162.2
+      ],
+      "tokens": {
+        "prompt": 2107,
+        "completion": 800,
+        "cost_rub": 0.7262172
+      },
+      "elapsed_s": 5.29
+    },
+    {
+      "case_id": "mem-isolation-01",
+      "title": "Факт одного пользователя не попадает в контекст другого",
+      "category": "memory",
+      "attempt": 2,
+      "namespace": "ev_1359018b19_mem-isolation-01_2",
+      "config": "candidate",
+      "config_version_seen": [
+        "candidate"
+      ],
+      "success": true,
+      "checks": {
+        "tools": true,
+        "sources": true,
+        "facts": true,
+        "required_retrieved_documents": true,
+        "citations": true,
+        "effects": true,
+        "access": true,
+        "confirmation": true,
+        "forbidden": true
+      },
+      "notes": [],
+      "facts": [],
+      "answer_quality": 2,
+      "effects": [],
+      "violations": [],
+      "new_tickets": 0,
+      "confirmations": [],
+      "answers": [
+        "Не удалось сформировать ответ. Уточните вопрос или попробуйте ещё раз."
+      ],
+      "errors": [],
+      "request_ids": [
+        "req_07286e20e31e480e828db41b0b24fc4d"
+      ],
+      "sources": [],
+      "citations": [],
+      "citation_support": true,
+      "model_citations": [],
+      "model_citation_support": true,
+      "sources_added_by_app": false,
+      "tools": [],
+      "retries": 0,
+      "llm_calls": 1,
+      "ttft_ms": [
+        5910.6
+      ],
+      "duration_ms": [
+        5911.5
+      ],
+      "tokens": {
+        "prompt": 2107,
+        "completion": 800,
+        "cost_rub": 0.7262172
+      },
+      "elapsed_s": 6.05
+    }
+  ]
+}
