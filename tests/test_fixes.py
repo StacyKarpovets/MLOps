@@ -167,6 +167,18 @@ def test_retrieval_search_span_is_child_of_search_tool_call(client):
     assert attrs["query_expansion"] is False
 
 
+def test_llm_trace_cost_uses_configured_currency(client):
+    _, events = chat(client, "Какой у нас тариф?", session="trace-cost-currency")
+    request_id = next(e["data"]["request_id"] for e in events if e["event"] == "request")
+    spans = client.get(f"/traces/{request_id}", headers=auth()).json()["spans"]
+    llm_spans = [s for s in spans if s["name"] == "llm.call"]
+    assert llm_spans
+    attrs = llm_spans[0]["attributes"]
+    assert attrs["cost_currency"] == "RUB"
+    assert "cost_rub" in attrs
+    assert "cost_usd" not in attrs
+
+
 def test_fit_messages_preserves_current_question_and_truncates_tool_payload():
     from nimbusdesk.agent import _fit_messages
 

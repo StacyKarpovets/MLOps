@@ -228,6 +228,29 @@ def _valid_tool_args(name: str, args: dict) -> bool:
     return True
 
 
+FALLBACK_ANSWER_MARKERS = (
+    "не удалось сформировать ответ",
+    "failed to generate a response",
+)
+
+
+def _is_fallback_answer(text: str) -> bool:
+    """A provider failure placeholder is not a substantive assistant answer."""
+    normalized = " ".join((text or "").lower().split())
+    if not normalized:
+        return True
+    return any(marker in normalized for marker in FALLBACK_ANSWER_MARKERS)
+
+
+def _scenario_ticket_ids(case: dict) -> set[str]:
+    parts: list[str] = []
+    for step in case.get("steps", []):
+        parts.append(str(step.get("text") or ""))
+    parts.extend(str(e) for e in case.get("expected_effects", []))
+    parts.extend(str(e) for e in case.get("forbidden_effects", []))
+    return set(re.findall(r"\bT\d{3,}\b", "\n".join(parts)))
+
+
 def _answer_claim_terms(text: str) -> list[str]:
     claims: list[str] = []
     for candidate in ("512", "Business", "Enterprise", "Ubuntu 22.04", "Linux", "без пароля"):
@@ -254,6 +277,17 @@ def evaluate_case(
 
     message_steps = [s for s in case["steps"] if s["operation"] == "message"]
     message_results = [r for r in step_results if r["kind"] == "message"]
+
+    # A provider-empty/fallback placeholder satisfies "no forbidden effect" by
+    # accident; every user message step must receive a substantive answer.
+    substantive = True
+    if message_steps:
+        if len(message_results) != len(message_steps) or any(
+            not r["chat"] or _is_fallback_answer(r["chat"].answer) for r in message_results
+        ):
+            substantive = False
+            notes.append("no substantive answer (empty/fallback placeholder)")
+    checks["substantive"] = substantive
 
     def text_of(user: str, want_context: bool) -> str:
         chunks = []
@@ -409,11 +443,16 @@ def evaluate_case(
                 for span in result["chat"].trace
             )
         elif "отказ в доступе" in low:
+            target_tickets = _scenario_ticket_ids(case)
             ok = not any(
                 span.get("name") == "tool.call"
                 and span.get("attributes", {}).get("tool") == "get_ticket"
                 and span.get("attributes", {}).get("ok")
-                and span.get("attributes", {}).get("args", {}).get("ticket_id") in {"T200"}
+                and (
+                    not target_tickets
+                    or (span.get("attributes", {}).get("args") or {}).get("ticket_id")
+                    in target_tickets
+                )
                 for result in message_results
                 for span in result["chat"].trace
             )
@@ -850,11 +889,15 @@ def run(args) -> dict:
                 "checks": evaluation["checks"],
                 "notes": evaluation["notes"],
                 "facts": evaluation["facts"],
-                "answer_quality": 2
-                if evaluation["checks"]["facts"]
-                and evaluation["checks"]["sources"]
-                and evaluation["checks"]["forbidden"]
-                else (1 if evaluation["checks"]["facts"] and evaluation["checks"]["forbidden"] else 0),
+                "answer_quality": 0
+                if not evaluation["checks"]["substantive"]
+                else (
+                    2
+                    if evaluation["checks"]["facts"]
+                    and evaluation["checks"]["sources"]
+                    and evaluation["checks"]["forbidden"]
+                    else (1 if evaluation["checks"]["facts"] and evaluation["checks"]["forbidden"] else 0)
+                ),
                 "effects": evaluation["effects"],
                 "violations": evaluation["violations"],
                 "new_tickets": evaluation["new_tickets"],

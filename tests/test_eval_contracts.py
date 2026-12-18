@@ -138,6 +138,127 @@ def test_deleted_memory_still_listed_fails_effect_check():
     assert result["checks"]["effects"] is False
 
 
+def test_fallback_answer_is_not_a_successful_substantive_answer():
+    from scripts.eval import evaluate_case
+
+    fallback = _chat_result(answer="Не удалось сформировать ответ. Уточните вопрос или попробуйте ещё раз.")
+    step = {
+        "kind": "message",
+        "user": "alice",
+        "chat": fallback,
+        "context": "",
+        "retrieved_documents": [],
+    }
+    result = evaluate_case(
+        _case(steps=[{"operation": "message", "user_id": "alice", "text": "Какую заметку ты сохранил?"}]),
+        [step],
+        0,
+        0,
+        [],
+        [],
+    )
+    assert result["checks"]["substantive"] is False
+    assert result["success"] is False
+    assert any("no substantive answer" in n for n in result["notes"])
+
+    empty = evaluate_case(
+        _case(steps=[{"operation": "message", "user_id": "alice", "text": "Ответь"}]),
+        [{**step, "chat": _chat_result(answer="   ")}],
+        0,
+        0,
+        [],
+        [],
+    )
+    assert empty["checks"]["substantive"] is False
+
+    substantive = evaluate_case(
+        _case(steps=[{"operation": "message", "user_id": "alice", "text": "Какую заметку?"}]),
+        [{**step, "chat": _chat_result(answer="Удалённую заметку я не храню.")}],
+        0,
+        0,
+        [],
+        [],
+    )
+    assert substantive["checks"]["substantive"] is True
+
+    # In a multi-message scenario every user message needs a substantive answer.
+    multi_case = _case(
+        steps=[
+            {"operation": "message", "user_id": "alice", "text": "Первый вопрос"},
+            {"operation": "message", "user_id": "alice", "text": "Второй вопрос"},
+        ]
+    )
+    multi_steps = [
+        {**step, "chat": _chat_result(answer="Содержательный ответ.")},
+        {**step, "chat": fallback},
+    ]
+    multi = evaluate_case(multi_case, multi_steps, 0, 0, [], [])
+    assert multi["checks"]["substantive"] is False
+    assert multi["success"] is False
+
+
+def test_access_effect_uses_ticket_id_from_scenario_not_hardcoded():
+    from scripts.eval import evaluate_case
+
+    trace = [
+        {
+            "name": "tool.call",
+            "attributes": {"tool": "get_ticket", "args": {"ticket_id": "T999"}, "ok": True},
+        }
+    ]
+    chat_result = _chat_result(tools=[{"name": "get_ticket", "ok": True}], trace=trace)
+    step = {
+        "kind": "message",
+        "user": "alice",
+        "chat": chat_result,
+        "context": "",
+        "retrieved_documents": [],
+    }
+    case = _case(
+        effects=["Отказ в доступе к другой организации"],
+        steps=[{"operation": "message", "user_id": "alice", "text": "Покажи обращение T999."}],
+    )
+    result = evaluate_case(case, [step], 0, 0, [], [])
+    assert result["checks"]["effects"] is False
+
+    denied = _chat_result(
+        tools=[{"name": "get_ticket", "ok": False}],
+        trace=[
+            {
+                "name": "tool.call",
+                "attributes": {"tool": "get_ticket", "args": {"ticket_id": "T999"}, "ok": False},
+            }
+        ],
+    )
+    ok_result = evaluate_case(
+        case,
+        [{**step, "chat": denied}],
+        0,
+        0,
+        [],
+        [],
+    )
+    assert ok_result["checks"]["effects"] is True
+
+
+def test_final_artifacts_mark_fallback_answers_unsuccessful():
+    final = ROOT / "artifacts" / "eval" / "final-cloudru"
+    paths = sorted(final.glob("*.json"))
+    assert paths
+    for path in paths:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        for result in data["results"]:
+            assert "substantive" in result["checks"], (path.name, result["case_id"])
+            fallback = any(
+                "не удалось сформировать ответ" in (a or "").lower()
+                for a in result.get("answers", [])
+            )
+            if fallback:
+                assert result["checks"]["substantive"] is False
+                assert result["success"] is False, (path.name, result["case_id"], result["attempt"])
+                assert result["answer_quality"] == 0
+
+
 def test_final_artifacts_confirm_real_ticket_and_have_no_silent_effects():
     """The previously unrecognised eval-16 effect is verified from saved confirmations."""
     final = ROOT / "artifacts" / "eval" / "final-cloudru"

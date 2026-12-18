@@ -5,6 +5,7 @@ import asyncio
 import hashlib
 import json
 import os
+import random
 import statistics
 import sys
 import time
@@ -32,6 +33,38 @@ def _p(values: list[float], q: float) -> float | None:
     ordered = sorted(values)
     index = min(len(ordered) - 1, max(0, int(round(q * (len(ordered) - 1)))))
     return round(ordered[index], 1)
+
+
+def _bootstrap_ci(
+    values: list[float], q: float, samples: int = 2000, seed: int = 42
+) -> list[float] | None:
+    """Deterministic percentile bootstrap CI for a nearest-rank quantile."""
+    if not values:
+        return None
+    rng = random.Random(seed)
+    n = len(values)
+    stats: list[float] = []
+    for _ in range(samples):
+        resample = [values[rng.randrange(n)] for _ in range(n)]
+        stats.append(_p(resample, q) or 0.0)
+    stats.sort()
+    low = stats[int(0.025 * (samples - 1))]
+    high = stats[int(0.975 * (samples - 1))]
+    return [round(low, 1), round(high, 1)]
+
+
+def add_bootstrap_ci(level: dict, samples: int = 2000) -> dict:
+    """Attach deterministic 95% bootstrap CIs for p50/p95 TTFT and total latency."""
+    results = level.get("results") or []
+    ttfts = [r["ttft_ms"] for r in results if r.get("ttft_ms") is not None]
+    totals = [r["total_ms"] for r in results if r.get("total_ms") is not None]
+    seed = 42 + int(level.get("concurrency", 1))
+    level["p50_ttft_ci95_ms"] = _bootstrap_ci(ttfts, 0.5, samples=samples, seed=seed)
+    level["p95_ttft_ci95_ms"] = _bootstrap_ci(ttfts, 0.95, samples=samples, seed=seed)
+    level["p50_total_ci95_ms"] = _bootstrap_ci(totals, 0.5, samples=samples, seed=seed)
+    level["p95_total_ci95_ms"] = _bootstrap_ci(totals, 0.95, samples=samples, seed=seed)
+    level["bootstrap_ci"] = {"samples": samples, "seed": seed, "method": "percentile"}
+    return level
 
 
 async def one_request(
@@ -140,7 +173,7 @@ async def level_run(
     ttfts = [r["ttft_ms"] for r in results if r["ttft_ms"] is not None]
     totals = [r["total_ms"] for r in results]
     successes = [r for r in results if r["success"]]
-    return {
+    level = {
         "concurrency": concurrency,
         "requests": requests,
         "successes": len(successes),
@@ -158,6 +191,7 @@ async def level_run(
         "cost_currency": currency,
         "results": results,
     }
+    return add_bootstrap_ci(level)
 
 
 async def main_async(args) -> dict:

@@ -163,6 +163,8 @@ async def run_agent(
     max_llm_calls = int(config.get("agent.max_llm_calls", 8))
     max_out = int(config.get("agent.max_output_tokens", 800))
     temperature = float(config.get("agent.temperature", 0.0))
+    currency = str(config.get("model.price_currency", "USD"))
+    cur = currency.lower()
     # Deterministic tool rules are a safety net; disable them to measure the model's own tool choice.
     forced_policies = bool(config.get("agent.forced_policies", True))
 
@@ -278,9 +280,10 @@ async def run_agent(
                         "finish_reason": response.finish_reason,
                         "retries": response.retries,
                         "llm_first_token_ms": response.first_token_ms,
-                        "cost_usd": round(
+                        f"cost_{cur}": round(
                             provider.cost(response.prompt_tokens, response.completion_tokens), 8
                         ),
+                        "cost_currency": currency,
                         "tool_calls": [c.name for c in response.tool_calls],
                         "answer_preview": response.content[:500],
                     }

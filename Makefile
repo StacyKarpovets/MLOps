@@ -8,6 +8,7 @@ REQUESTS ?= 30
 WARMUP ?= 2
 JUDGE ?= openai
 FILES ?= artifacts/eval/latest-baseline-eval.json artifacts/eval/latest-candidate-eval.json
+LOAD_FILES ?= artifacts/load/final-cloudru/baseline-load.json artifacts/load/final-cloudru/candidate-load.json
 JUDGE_MAX ?= 30
 JUDGE_MODEL ?= $(shell v=$$(sed -n 's/^JUDGE_MODEL=//p' .env 2>/dev/null | tail -1); printf '%s' "$${v:-Qwen/Qwen3.6-35B-A3B}")
 STAMP_COMMIT ?= $(shell git rev-parse --short HEAD)
@@ -15,7 +16,7 @@ DELAY ?= 0
 CONCURRENCY ?=
 LEVELS_TO_RUN = $(if $(CONCURRENCY),$(CONCURRENCY),$(LEVELS))
 
-.PHONY: help ensure-env up health seed test eval load compare down clean logs ps demo demo-traces fault-retry-trace reload release-check restart-demo restart-dialogue-demo rollback-demo judge-review recompute verify
+.PHONY: help ensure-env up health seed test eval load load-ci compare down clean logs ps demo demo-traces fault-retry-trace reload release-check restart-demo restart-dialogue-demo rollback-demo judge-review recompute verify
 
 help:
 	@echo "make up                          build and start all services (data preserved)"
@@ -32,6 +33,7 @@ help:
 	@echo "make recompute                   rebuild metrics from saved eval answers"
 	@echo "make fault-retry-trace           regenerate reproducible mock 429 retry trace"
 	@echo "make load CONFIG=candidate LEVELS=1,4,8 REQUESTS=30"
+	@echo "make load-ci                     add bootstrap CIs to saved load artifacts"
 	@echo "make demo                        live end-to-end demonstration"
 	@echo "make down                        stop services, keep volumes"
 	@echo "make clean                       remove only this project's volumes and generated data"
@@ -73,6 +75,10 @@ eval:
 
 compare:
 	$(COMPOSE) exec -T app python scripts/compare.py --split $(SPLIT)
+
+load-ci:
+	@export CODE_VERSION=$$(git rev-parse --short HEAD 2>/dev/null || echo unknown); \
+	$(COMPOSE) exec -T -e CODE_VERSION=$$CODE_VERSION app python scripts/load_ci.py $(LOAD_FILES)
 
 load:
 	@export CODE_VERSION=$$(git rev-parse --short HEAD 2>/dev/null || echo unknown); \

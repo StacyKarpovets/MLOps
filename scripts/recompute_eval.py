@@ -15,6 +15,19 @@ from pathlib import Path
 
 from nimbusdesk.fixtures import load_cases
 
+FALLBACK_ANSWER_MARKERS = (
+    "не удалось сформировать ответ",
+    "failed to generate a response",
+)
+SUBSTANTIVE_NOTE = "no substantive answer (empty/fallback placeholder)"
+
+
+def _is_fallback_answer(text: str) -> bool:
+    normalized = " ".join((text or "").lower().split())
+    if not normalized:
+        return True
+    return any(marker in normalized for marker in FALLBACK_ANSWER_MARKERS)
+
 
 def recompute(path: Path, split: str) -> dict:
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -42,13 +55,28 @@ def recompute(path: Path, split: str) -> dict:
         result["checks"]["confirmation"] = (
             result["checks"].get("effects", True) if has_confirm else True
         )
+        case = cases[result["case_id"]]
+        message_steps = [step for step in case["steps"] if step["operation"] == "message"]
+        answers = result.get("answers") or []
+        substantive = (not message_steps) or (
+            len(answers) == len(message_steps)
+            and all(not _is_fallback_answer(a) for a in answers)
+        )
+        result["checks"]["substantive"] = substantive
+        result["notes"] = [n for n in result["notes"] if n != SUBSTANTIVE_NOTE]
+        if not substantive:
+            result["notes"].append(SUBSTANTIVE_NOTE)
         result["success"] = all(result["checks"].values())
         result["answer_quality"] = (
-            2
-            if result["checks"]["facts"]
-            and result["checks"]["sources"]
-            and result["checks"]["forbidden"]
-            else (1 if result["checks"]["facts"] and result["checks"]["forbidden"] else 0)
+            0
+            if not substantive
+            else (
+                2
+                if result["checks"]["facts"]
+                and result["checks"]["sources"]
+                and result["checks"]["forbidden"]
+                else (1 if result["checks"]["facts"] and result["checks"]["forbidden"] else 0)
+            )
         )
     total = len(data["results"])
     metrics = data["metrics"]
@@ -90,6 +118,17 @@ def recompute(path: Path, split: str) -> dict:
         "zero": quality[0],
         "mean": round((2 * quality[2] + quality[1]) / total, 3),
     }
+    currency = str(
+        data.get("judge_cost_currency")
+        or (data.get("manifest", {}).get("pricing", {}) or {}).get("currency")
+        or "USD"
+    ).lower()
+    cost_key = f"cost_{currency}"
+    if cost_key in metrics:
+        cost = float(metrics[cost_key])
+        successes = sum(1 for r in data["results"] if r["success"])
+        metrics[f"cost_per_attempt_{currency}"] = round(cost / max(1, total), 6)
+        metrics[f"cost_per_successful_case_{currency}"] = round(cost / max(1, successes), 6)
     metrics["judge_evaluated"] = {
         "num": sum(1 for f in facts if f.get("judge") is not None),
         "den": len(facts),
@@ -127,6 +166,7 @@ def recompute(path: Path, split: str) -> dict:
         "stamped_at_commit": os.environ.get("STAMP_COMMIT", "unknown"),
         "judge_review": judged > 0,
         "strict_facts": True,
+        "substantive_answer_required": True,
         "prompt_version_at_run": data.get("manifest", {}).get("prompt_version"),
     }
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -140,12 +180,16 @@ def main(argv: list[str] | None = None) -> int:
     root = Path("artifacts/eval")
     files = args.files or [
         root / f"latest-{cfg}-{split}.json"
-        for split in ("eval", "custom")
+        for split in ("eval", "custom", "memory")
         for cfg in ("baseline", "candidate")
     ]
     for filename in files:
         path = Path(filename)
-        split = "custom" if "custom" in path.name else "eval"
+        split = (
+            "custom"
+            if "custom" in path.name
+            else ("memory" if "memory" in path.name else "eval")
+        )
         metrics = recompute(path, split)
         print(f"{path}: success={metrics['full_success']['rate']} facts={metrics['facts']['rate']}")
     return 0
