@@ -4,6 +4,7 @@ import argparse
 import asyncio
 import hashlib
 import json
+import os
 import statistics
 import sys
 import time
@@ -161,7 +162,8 @@ async def level_run(
 
 async def main_async(args) -> dict:
     settings = get_settings()
-    currency = str(load_config(f"config/{args.config}.yaml").get("model.price_currency", "USD"))
+    config = load_config(f"config/{args.config}.yaml")
+    currency = str(config.get("model.price_currency", "USD"))
     admin_headers = {"X-Service-Token": settings.service_token}
     run_id = hashlib.sha256(str(time.time()).encode()).hexdigest()[:8]
     namespace = f"load_{run_id}"
@@ -203,6 +205,22 @@ async def main_async(args) -> dict:
         )
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
+        "manifest": {
+            "code_version": os.environ.get("CODE_VERSION", "unknown"),
+            "config_version": config.version,
+            "config_fingerprint": config.fingerprint(),
+            "prompt_version": config.prompt_version,
+            "model": config.get("model.name"),
+            "provider": config.get("model.provider"),
+            "pricing": {
+                "input_per_mtok": config.get("model.price_input_per_mtok"),
+                "output_per_mtok": config.get("model.price_output_per_mtok"),
+                "currency": config.get("model.price_currency"),
+                "date": config.get("model.price_date"),
+            },
+            "retrieval": config.get("retrieval"),
+            "agent": config.get("agent"),
+        },
         "config": args.config,
         "mode": "mock" if settings.llm_provider == "mock" else "real",
         "model": settings.llm_model,
