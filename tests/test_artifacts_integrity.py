@@ -20,6 +20,7 @@ PROMPT_FILES = {
 SPLIT_FILES = {
     "eval": ROOT / "data" / "cases_eval.jsonl",
     "custom": ROOT / "data" / "cases_custom.jsonl",
+    "holdout": ROOT / "data" / "cases_holdout.jsonl",
     "memory": ROOT / "data" / "cases_memory.jsonl",
 }
 
@@ -159,13 +160,29 @@ def test_live_restart_rollback_and_demo_artifacts_are_consistent():
 
 
 def test_llm_call_metrics_artifact_matches_saved_traces():
+    from scripts.trace_metrics import build
+
     path = ROOT / "artifacts" / "llm_call_metrics.json"
     if not path.exists():
         pytest.skip("llm call metrics artifact is not present")
     summary = json.loads(path.read_text(encoding="utf-8"))
-    by_file = {Path(item["file"]).name: item for item in summary["sources"]}
-    assert by_file["demo_traces.json"]["llm_calls"] == 9
-    assert by_file["fault_retry_trace.json"]["llm_calls"] == 2
-    assert summary["overall"]["llm_calls"] == 11
-    assert summary["overall"]["llm_first_token_ms"]["samples"] == 5
-    assert summary["overall"]["llm_first_token_ms"]["p50"] == 908.7
+    expected = build(
+        [ROOT / "artifacts" / "demo_traces.json", ROOT / "artifacts" / "fault_retry_trace.json"]
+    )
+    assert summary["overall"] == expected["overall"]
+    assert len(summary["sources"]) == len(expected["sources"])
+    for actual, exp in zip(summary["sources"], expected["sources"]):
+        assert Path(actual["file"]).name == Path(exp["file"]).name
+        assert actual["llm_calls"] == exp["llm_calls"]
+        assert actual["llm_first_token_ms"] == exp["llm_first_token_ms"]
+        assert actual["retries"] == exp["retries"]
+
+
+def test_final_artifacts_are_clean_runs_without_postprocess_or_stale_notes():
+    for path in _final_eval_files() + _load_files():
+        data = json.loads(path.read_text(encoding="utf-8"))
+        assert "postprocess" not in data, path.name
+        for result in data.get("results", []):
+            assert "state_completed" in result["checks"], (path.name, result.get("case_id"))
+            for note in result.get("notes", []):
+                assert "unrecognised" not in note.lower(), (path.name, note)

@@ -231,7 +231,11 @@ def main(argv: list[str] | None = None) -> int:
         split = (
             "custom"
             if "custom" in path.name
-            else ("memory" if "memory" in path.name else "eval")
+            else (
+                "holdout"
+                if "holdout" in path.name
+                else ("memory" if "memory" in path.name else "eval")
+            )
         )
         metrics = recompute(path, split)
         print(f"{path}: success={metrics['full_success']['rate']} facts={metrics['facts']['rate']}")
