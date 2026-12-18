@@ -147,7 +147,13 @@
     "judge_not_requested": 0,
     "judge_cost_rub": 1.0823,
     "judge_calls": 22,
-    "judge_disagree_heuristic": 0
+    "judge_disagree_heuristic": 0,
+    "user_requests": 38,
+    "llm_calls_total": 103,
+    "llm_calls_per_user_request": 2.711,
+    "prompt_tokens_per_user_request": 7272,
+    "completion_tokens_per_user_request": 1206,
+    "llm_first_token_ms": null
   },
   "results": [
     {
@@ -3651,9 +3657,9 @@
     }
   ],
   "postprocess": {
-    "recomputed_at": "2026-12-18T19:26:23.377609+00:00",
-    "recompute_code_version": "cfa775b",
-    "stamped_at_commit": "cfa775b",
+    "recomputed_at": "2026-12-18T19:35:57.270152+00:00",
+    "recompute_code_version": "1d76452",
+    "stamped_at_commit": "1d76452",
     "judge_review": true,
     "strict_facts": true,
     "substantive_answer_required": true,

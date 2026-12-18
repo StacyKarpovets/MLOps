@@ -11,7 +11,9 @@
 > переоценка сохранённых ответов судьёй другого семейства
 > `google/gemini-3.8-flash` выполнена на коммите `a29c328`, а пересчёт метрик со
 > строгой проверкой содержательности ответа (`checks.substantive`, §14) и
-> bootstrap-CI нагрузки — на коммите `cfa775b`:
+> bootstrap-CI нагрузки — на коммите `cfa775b`, расширение метрик
+> (вызовы LLM/токены на пользовательский запрос, агрегат по `llm.call`-спанам) и
+> проверки живых артефактов — на коммите `1d76452` (§15 отчёта):
 > eval full success baseline — **38/48 (79.2%)**, candidate — **40/48 (83.3%)**,
 > stable 18/24 vs 20/24;
 > факты 24/30 vs 26/30 (судья Gemini, 30/30; ручной аудит 12/14, 2 расхождения);
@@ -26,7 +28,8 @@
 > выданных `data/cases_*.jsonl` и `tools/validate_data.py`;
 > `manifest.cases_sha256` совпадает с файлами (`restart_application` трактуется
 > eval как `new_client`); `manifest.code_version=f88b317` (агентский прогон),
-> `postprocess.recompute_code_version=cfa775b` (постобработка).
+> `postprocess.recompute_code_version=1d76452` (расширение метрик поверх
+> `cfa775b`; сырые `results`/`answers` не переписывались).
 > **Решение: ограниченный выпуск candidate**:
 > baseline остаётся конфигурацией по умолчанию и откатом; candidate
 > (`retrieval.query_expansion: true`) включается явно (`X-Config: candidate` /
@@ -47,12 +50,13 @@
 > `artifacts/demo_traces.json` (5 трасс Qwen, включая `limit`/`lowstep`),
 > `artifacts/fault_retry_trace.json` (воспроизводимая трасса восстановления после
 > 429 на имитаторе: `python scripts/fault_retry_demo.py` / `make fault-retry-trace`,
-> `provider=mock`, `cost_rub=0`),
+> `provider=mock`, `cost_rub=0`), `artifacts/llm_call_metrics.json`
+> (`make trace-metrics`: latency первого токена/токены/ретраи по `llm.call`-спанам),
 > `artifacts/restart_demo.json`, `artifacts/restart_dialogue_demo.json` (реальный Postgres/Docker, `cd4cd53`), `artifacts/live_verification.txt`,
 > `artifacts/rollback_demo.json`. Подробности —
 > `reports/REPORT.md`. Историческое сравнение gpt-oss: 46/48 vs 46/48; старый
 > Qwen-прогон `final-qwen/` — исторический. Имитатор (`LLM_PROVIDER=mock`)
-> остаётся для `make test` (71 тест) и проверки контрактов. Для другого
+> остаётся для `make test` (73 теста) и проверки контрактов. Для другого
 > провайдера задайте `LLM_PROVIDER=openai`, `OPENAI_API_KEY`,
 > `OPENAI_BASE_URL`, `LLM_MODEL` и повторите `make eval`/`make load`.
 > Демо-трассы перегенерируются `make demo-traces`.
@@ -96,7 +100,7 @@ cp .env.example .env          # заполните OPENAI_API_KEY и LLM_PROVIDE
 make up                       # сборка и запуск; существующие volume сохраняются
 make seed                     # индексация корпуса; повторный запуск идемпотентен
 make health                   # приложение, БД, Qdrant, домен и отдельно LLM
-make test                     # 71 проверка без платных вызовов
+make test                     # 73 проверки без платных вызовов
 make demo                     # живая демонстрация сквозного сценария
 ```
 
@@ -152,7 +156,7 @@ OpenRouter/gpt-oss считался в USD). Для локальной моде�
 | `make up` | собрать и запустить Postgres, Qdrant, Jaeger, домен и приложение; volume сохраняются |
 | `make health` | проверить приложение, БД, векторное хранилище, домен и отдельно доступность LLM |
 | `make seed` | загрузить корпус; повторный запуск не дублирует документы и не трогает обращения |
-| `make test` | pytest на SQLite + in-memory vector store + mock LLM, без сети и оплаты (71 тест, включая проверки провенанса, контрактов eval/инструментов, усечения контекста и reset при ретрае) |
+| `make test` | pytest на SQLite + in-memory vector store + mock LLM, без сети и оплаты (73 теста, включая проверки провенанса, контрактов eval/инструментов, усечения контекста и reset при ретрае) |
 | `make release-check` | компактный набор: доступ, подтверждение, память, повтор |
 | `make eval CONFIG=baseline` | оценка на `cases_eval.jsonl`, 2 повтора, артефакт в `artifacts/eval/` |
 | `make eval CONFIG=candidate` | то же для candidate |
@@ -166,6 +170,7 @@ OpenRouter/gpt-oss считался в USD). Для локальной моде�
 | `make judge-review FILES=...` | повторно прогнать судью по сохранённым ответам |
 | `make recompute` | пересчитать метрики из сохранённых ответов текущей strict-логикой (включая `checks.substantive` и стоимость успешного сценария) |
 | `make fault-retry-trace` | перегенерировать трассу восстановления после 429 на имитаторе (`scripts/fault_retry_demo.py`, без сети и оплаты) |
+| `make trace-metrics` | пересчитать `artifacts/llm_call_metrics.json`: latency первого токена/токены/ретраи по `llm.call`-спанам сохранённых трасс |
 | `make verify` | validate_data + compose config + все тесты + release-check |
 | `make down` | остановить контейнеры, сохранить данные |
 | `make clean` | удалить **только** volumes этого compose-проекта (`nimbusdesk-hw3`) и локальные артефакты: `artifacts/eval/`, `artifacts/load/`, `artifacts/*.json` (включая закоммиченные `final-cloudru/*`, `demo_traces.json`, `fault_retry_trace.json`, `restart_demo.json`, `rollback_demo.json`), `artifacts/test-traces/`, `traces/*.jsonl`. Восстановить закоммиченные артефакты: `git checkout -- artifacts`. Данные других проектов не затрагиваются |
@@ -425,7 +430,7 @@ src/nimbusdesk/   api.py, agent.py, llm.py, rag.py, memory.py, tools.py,
                   proposals.py, domain_app.py, domain_store.py, tracing.py
 config/           baseline.yaml, candidate.yaml, lowstep.yaml, prompts/
 scripts/          seed.py, eval.py, compare.py, load.py, demo.py, doc_update.py, fault_retry_demo.py
-tests/            71 проверка: доступ, X-Namespace, RAG, память, подтверждения, бюджеты, SSE, fault-режимы, гоночные блокировки, целостность финальных артефактов, substantive-проверка, bootstrap-CI
+tests/            73 проверки: доступ, X-Namespace, RAG, память, подтверждения, бюджеты, SSE, fault-режимы, гоночные блокировки, целостность финальных артефактов, substantive-проверка, bootstrap-CI
 data/             выданные данные + cases_custom.jsonl
 reports/          REPORT.md (заполнен по шаблону)
 artifacts/        результаты eval/load и demo_traces.json (генерируются)

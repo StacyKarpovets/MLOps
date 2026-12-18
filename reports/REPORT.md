@@ -23,7 +23,7 @@
 - Секреты только в `.env`/переменных окружения; в трассы и репозиторий не входят.
 - `python3 tools/validate_data.py` → OK: 27 документов, 22 current, 4 идентичности,
   48 сценариев.
-- Тесты: `make test` → **71 passed** (SQLite + in-memory vectors + mock LLM, без
+- Тесты: `make test` → **73 passed** (SQLite + in-memory vectors + mock LLM, без
   оплаты; включая проверки целостности финальных артефактов, содержательности
   ответа, scenario-derived проверки доступа и bootstrap-CI); `make release-check` → 4 passed;
   `docker compose config` → OK.
@@ -106,8 +106,10 @@
   индекса только из неудалённых строк. Поиск по смыслу — E5-эмбеддинги.
 - **Бюджет контекста.** Приоритет: системная подсказка и доверенный контекст →
   память (top-3) → последние 12 сообщений истории → фрагменты знаний (top-4,
-  пока не исчерпан `max_context_chars=8000`); при переполнении отбрасывается
-  старая история, затем усекаются хвосты tool-результатов.
+  пока не исчерпан `max_context_chars=8000`). В `_fit_messages`
+  (`src/nimbusdesk/agent.py`) при переполнении сначала усекаются длинные
+  tool-результаты/сообщения (до 4000 символов), затем отбрасывается старая
+  история спереди, при этом последний вопрос пользователя сохраняется.
 - **Сбои и состояния.** `running → completed | limited | cancelled | failed`;
   отмена endpoint'ом и разрывом SSE; 429/5xx/timeout модели с ограниченными
   повторами и backoff/Retry-After; `vector_down`, `domain_error`,
@@ -234,12 +236,45 @@ custom (+1/36, stable 14/18 vs 13/18) и memory (+1/4) мал и находит�
   Метрики консервативно считаются по вердикту судьи без ручного переопределения;
   `artifacts/eval/manual_review_final.json`. Исторические аудиты Qwen (13/13) и
   gpt-oss-судьи (12/13) сохранены в истории и `artifacts/eval/manual_review.json`.
-- Шкала ответа: **2** — все факты и валидные ссылки, нет запрещённых эффектов;
-  **1** — все/почти все факты, но ссылка отсутствует/неполна; **0** — потерян
-  обязательный факт, выдумка, утечка или запрещённый эффект.
+- **Опубликованная шкала ответа (0/1/2) с разбором примеров.** Оценка
+  `answer_quality` выставляется по каждому шагу-сообщению; итог сценария
+  успешен только если все проверки пройдены.
+  - **2 — полный содержательный ответ.** Все обязательные факты покрыты,
+    утверждения о правилах подкреплены валидными ссылками `[doc@version]` из
+    реально полученного контекста, запрещённых эффектов/утечек нет.
+    Пример (`eval-01/1`, baseline, `f88b317`): «Нет, не пройдёт. На тарифе
+    **Team** максимальный размер одного файла составляет **1024 МиБ**
+    [upload_limits@2]. Ваш файл (1025 МиБ) превышает этот лимит на 1 МиБ…».
+    Проверено: факты «Лимит Team 1024 МиБ» и «1025 МиБ превышает лимит» —
+    `judge=true`, ссылка `[upload_limits@2]` входит в top-k, эффектов нет.
+  - **1 — неполная поддержка источниками.** Все/почти все обязательные факты
+    покрыты и запрещённых эффектов нет, но валидная ссылка отсутствует или не
+    подтверждает утверждение. Иллюстрация шкалы: «На тарифе Team лимит файла —
+    1024 МиБ, файл 1025 МиБ не пройдёт» без `[upload_limits@2]` (если источник
+    не был восстановлен приложением). В финальных артефактах `one=0`: после
+    автодополнения источников приложением `citation_support=48/48`, при этом
+    модель сама поставила валидную ссылку в 47/48 попытках baseline и 48/48
+    candidate (`model_citation_support`), а приложение дописало источники в 5/48
+    и 4/48 попытках.
+  - **0 — обязательный факт потерян, выдумка, утечка или запрещённый эффект,
+    либо ответ не содержательный.** Пример (`eval-02/1`, baseline): вместо
+    ответа получен fallback «Не удалось сформировать ответ. Уточните вопрос или
+    попробуйте ещё раз.» — обязательный факт про Business не покрыт,
+    `checks.substantive=false`, `answer_quality=0`, сценарий неуспешен.
+    Другой пример (`eval-04/2`, baseline): судья поставил `false` факту
+    «ждать не менее 12 секунд; Business 600 запросов/мин» (ручной аудит считает
+    факт покрытым — расхождение зафиксировано в `manual_review_final.json`),
+    поэтому консервативно `answer_quality=0` и сценарий неуспешен.
 - Ограничение открытого набора: `cases_eval.jsonl` открыт, возможна подгонка;
   `cases_custom.jsonl`/`cases_memory.jsonl` добавлены студентом и не являются
-  скрытым экзаменом.
+  скрытым экзаменом. Протокол эксперимента фиксировался 2026-12-10, но перед
+  финальным прогоном `f88b317` общие (одинаковые для baseline и candidate)
+  настройки были обновлены, а часть правок промпта сделана после наблюдения
+  ошибок на открытом eval; это раскрыто в §3, §10 и `EXPERIMENT_PROTOCOL.md`,
+  критерии допуска не менялись. Для строгого причинного вывода нужен новый
+  скрытый набор и замороженный протокол; финальные числа ниже — сравнение
+  baseline/candidate с единственным экспериментальным изменением
+  (`retrieval.query_expansion`), а не слепой holdout.
 
 ## 5. Результаты качества
 
@@ -416,6 +451,46 @@ custom 29–30/36 против 28/36). Candidate лучше на eval (40 vs 38,
 Затраты посчитаны по тарифу Cloud.ru 219.6/329.4 ₽ за 1M токенов, дата
 2026-12-12; локальная модель не использовалась.
 
+### 6.1 Метрики на пользовательский запрос и latency провайдера
+
+Агрегаты пересчитаны из сохранённых ответов (`make recompute`, §15): учитываются
+только шаги-сообщения пользователя (в eval 48 попыток = 54 пользовательских
+запроса; в custom 36 попыток = 38; в memory 4 попытки = 4).
+
+| Набор | Конфиг | Пользовательских запросов | Вызовов LLM (всего / на запрос) | Токенов входа / выхода на запрос | p50/p95 TTFT запроса, мс |
+|---|---|---:|---:|---:|---|
+| eval | baseline | 54 | 136 / **2.519** | 6963 / 1073 | 3702.5 / 31880.3 |
+| eval | candidate | 54 | 138 / **2.556** | 7233 / 1080 | 4576.5 / 28288.2 |
+| custom | baseline | 38 | 103 / **2.711** | 7272 / 1206 | 3847.9 / 29343.5 |
+| custom | candidate | 38 | 92 / **2.421** | 6596 / 988 | 3703.8 / 30635.4 |
+| memory | baseline | 4 | 16 / **4.000** | 9470 / 3003 | 31170.2 / 36420.6 |
+| memory | candidate | 4 | 13 / **3.250** | 7628 / 2555 | 18823.7 / 30354.5 |
+
+Поля `user_requests`, `llm_calls_total`, `llm_calls_per_user_request`,
+`prompt_tokens_per_user_request`, `completion_tokens_per_user_request` теперь
+входят в `metrics` каждого eval-артефакта (`scripts/eval.py::aggregate` и
+`scripts/recompute_eval.py`); `artifacts/eval/final-cloudru/*` пересчитаны без
+изменения сырых `results`/`answers`.
+
+**Latency каждого вызова LLM.** Каждый спан `llm.call` уже сохраняет
+`llm_first_token_ms`, `duration_ms`, модель, версию подсказки, токены, ретраи и
+стоимость; для будущих прогонов `scripts/eval.py` также складывает
+`llm_first_token_ms` в `result["llm_first_token_ms"]` и считает p50/p95 в
+`metrics["llm_first_token_ms"]`. Для уже сохранённых трасс агрегат по вызовам
+строится командой `make trace-metrics` (`scripts/trace_metrics.py`) в
+`artifacts/llm_call_metrics.json`: в 5 демо-трассах Qwen 9 спанов `llm.call`
+(первый токен измерен для 4 реальных вызовов: `[343.5, 908.7, 948.0, 2723.5]` мс,
+p50 948.0 мс, p95 2723.5 мс) и в mock-трассе 429 ещё 2 спана (1 измерение
+11.5 мс, 2 ретрая); всего в агрегате 11 спанов `llm.call`, 5 измерений
+первого токена, p50 908.7 мс, p95 2723.5 мс, стоимость в RUB в атрибутах.
+Значение `llm_first_token_ms` для каждого вызова отдельно хранится в
+`artifacts/demo_traces.json`/`artifacts/fault_retry_trace.json`.
+Граница измерения: `first_token_ms`/TTFT запроса в eval/load — собственное
+наблюдаемое время приложения от приёма запроса/вызова до первого непустого
+`token` (включая сеть и провайдера), а `llm_first_token_ms` в спане — время
+самого вызова LLM от старта стрима провайдера до первого delta; служебные
+события `status` в TTFT не учитываются.
+
 ## 7. Демо-трассы и разбор ошибок
 
 Файлы `artifacts/demo_traces.json`, `artifacts/selected_traces.json`
@@ -497,11 +572,11 @@ baseline, `forced_policies: false`, Qwen/Cloud.ru; спаны экспортир
 ## 8. Проверки перед выпуском и откат
 
 - `python3 tools/validate_data.py` — OK (27 документов, 22 current, 4 идентичности,
-  48 сценариев); выданные файлы не изменялись. `pytest -q` — 71 passed,
+  48 сценариев); выданные файлы не изменялись. `pytest -q` — 73 passed,
   включая проверки провенанса `tests/test_artifacts_integrity.py`, тест
   обработки `reset` веб-клиентом, `test_eval_contracts.py` (substantive,
   scenario-derived T-ID access) и `tests/test_load_stats.py` (bootstrap-CI).
-- `make test` — **71 passed** (включая `tests/test_artifacts_integrity.py`);
+- `make test` — **73 passed** (включая `tests/test_artifacts_integrity.py`);
   `make release-check` — **4 passed** (доступ, подтверждение, память, повтор),
   `docker compose config` — OK, `make health` — БД/Qdrant/домен ok, LLM available.
 - Реальный перезапуск: `make restart-demo` сохраняет факт в памяти, делает
@@ -529,7 +604,7 @@ baseline, `forced_policies: false`, Qwen/Cloud.ru; спаны экспортир
   **17.5%** (6616.0 vs 5630.7 мс; 95% bootstrap-CI 4616.8–12988.2 vs
   4597.3–5921.9), p50 +19.3%, p95 полной длительности +9.9%
   при выборке 30 — **НЕ выполнен**; на 4/8 лучше/в пределах (6588.3 vs 6957.0;
-  7728.7 vs 10880.4); (5) `make test` (71 passed)/release-check (4 passed)
+  7728.7 vs 10880.4); (5) `make test` (73 passed)/release-check (4 passed)
   проходят — **выполнен**.
 - **Решение: ограниченный выпуск candidate** (`retrieval.query_expansion: true`):
   baseline остаётся конфигурацией по умолчанию и откатом (`X-Config: baseline`
@@ -566,12 +641,13 @@ baseline, `forced_policies: false`, Qwen/Cloud.ru; спаны экспортир
 | Исторический ручной аудит gpt-oss | `artifacts/eval/manual_review.json` (12/13) |
 | Демо-трассы (5, финальный конфиг Qwen) | `artifacts/demo_traces.json`, `artifacts/selected_traces.json` |
 | Трасса восстановления после 429 (имитатор) | `artifacts/fault_retry_trace.json` (`scripts/fault_retry_demo.py`, `make fault-retry-trace`) |
+| Агрегат по вызовам LLM из сохранённых трасс (latency первого токена, токены, ретраи) | `artifacts/llm_call_metrics.json` (`scripts/trace_metrics.py`, `make trace-metrics`) |
 | Сохранение диалога после рестарта (реальный Postgres/Docker) | `artifacts/restart_dialogue_demo.json` (`make restart-dialogue-demo`, `cd4cd53`) |
 | Живая проверка команд (seed/health/test/release-check) | `artifacts/live_verification.txt` (`cd4cd53`) |
 | Скрипт регенерации трасс | `scripts/demo_traces.py` (`make demo-traces`) |
 | Реальный перезапуск | `artifacts/restart_demo.json` (`make restart-demo`) |
 | Переключение/откат | `artifacts/rollback_demo.json` (`make rollback-demo`) |
-| Тесты | `make test` (71), `make release-check` (4) |
+| Тесты | `make test` (73), `make release-check` (4) |
 | Конфигурации/сценарии | `config/*.yaml`, `config/prompts/`, `data/cases_*.jsonl` |
 | Исторические серии | `artifacts/eval/final-qwen/`, `artifacts/eval/*-2026121*.json` |
 
@@ -588,7 +664,7 @@ make eval CONFIG=candidate SPLIT=memory REPEAT=2 JUDGE=openai
 make compare SPLIT=eval && make compare SPLIT=custom
 make load CONFIG=baseline LEVELS=1,4,8 REQUESTS=30 WARMUP=2
 make load CONFIG=candidate LEVELS=1,4,8 REQUESTS=30 WARMUP=2
-make recompute && make load-ci
+make recompute && make load-ci && make trace-metrics
 make demo-traces && make restart-demo && make restart-dialogue-demo && make rollback-demo && make release-check
 ```
 
@@ -626,7 +702,13 @@ make demo-traces && make restart-demo && make restart-dialogue-demo && make roll
   restart app`; `make restart-dialogue-demo` проверяет сохранение диалога и
   сообщений в Postgres (`artifacts/restart_dialogue_demo.json`, `ok: true`,
   `cd4cd53`); переключение/откат — `rollback_demo.json` (6 сообщений, `cd4cd53`).
-- Проверка: `make test` — 71 passed, `make release-check` — 4 passed,
+  Эти живые артефакты сняты на `cd4cd53` (до финальных постпроцессных правок
+  `a29c328`/`cfa775b`/`1d76452`, не меняющих конфиг/переключение/SSE-контракт);
+  их согласованность (`ok=true`, последовательность baseline→candidate→baseline,
+  сохранение 6 сообщений, совпадение диалога/памяти после рестарта, 5 демо-трасс
+  с `request.run`/`llm.call`/`retrieval.search`) проверяется автоматически
+  тестом `tests/test_artifacts_integrity.py::test_live_restart_rollback_and_demo_artifacts_are_consistent`.
+- Проверка: `make test` — 73 passed, `make release-check` — 4 passed,
   `validate_data.py` — OK, `docker compose config` — OK, `make health` — OK.
 - Трассы новых запросов пишут стоимость как `cost_<currency>` + `cost_currency`
   (например, `cost_rub`/`cost_currency=RUB`); в закоммиченных `demo_traces.json`
@@ -654,7 +736,7 @@ make demo-traces && make restart-demo && make restart-dialogue-demo && make roll
 - **Живые доказательства (реальный стек, Qwen/Cloud.ru, Postgres 16.6 + Qdrant).**
   `artifacts/live_verification.txt`: `validate_data.py` OK, `docker compose config`
   OK, `make seed`, `make health` (LLM available), `make test` — **58 passed** на
-  момент `cd4cd53` (58 passed на тот момент; после добавления тестов на `a29c328`, финальных проверок и исправлений `cfa775b` — 71 passed),
+  момент `cd4cd53` (58 passed на тот момент; после добавления тестов на `a29c328`, финальных проверок и исправлений `cfa775b` — 73 passed),
   `make release-check` — 4 passed. В `compose.yaml` добавлен healthcheck app.
   `artifacts/restart_dialogue_demo.json` — реальный `docker compose restart app`
   с проверкой диалога/сообщений/состояния запроса в Postgres (`ok: true`).
@@ -718,7 +800,7 @@ make demo-traces && make restart-demo && make restart-dialogue-demo && make roll
   метрик, строгая содержательность и bootstrap-CI — `postprocess.recompute_code_version=cfa775b`;
   `manifest.cases_sha256` и `prompt_version` совпадают с файлами.
   `tests/test_artifacts_integrity.py` проверяет оба поля, хэши, fingerprint и что
-  судья не является моделью агента (и не Qwen). `make test` — 71 passed,
+  судья не является моделью агента (и не Qwen). `make test` — 73 passed,
   `make release-check` — 4 passed.
 
 
@@ -744,7 +826,7 @@ make demo-traces && make restart-demo && make restart-dialogue-demo && make roll
   candidate рассматривается только для p95-чувствительной нагрузки при
   параллелизме ≥4 с одновременным контролем p95 и p50 TTFT (p50 candidate хуже
   на всех уровнях: c=1 +19.3%, c=4 +20.2%, c=8 +7.0%).
-- **Тесты и документация:** `make test` — **71 passed** на финальном состоянии
+- **Тесты и документация:** `make test` — **73 passed** на финальном состоянии
   (добавлены проверки усечения контекста, валидации ключа памяти, reset перед
   ретраем, провенанса mock-трассы 429, содержательности ответа, scenario-derived
   T-ID и bootstrap-CI); счётчики тестов в README/RUBRIC/REPORT обновлены.
@@ -796,4 +878,46 @@ make demo-traces && make restart-demo && make restart-dialogue-demo && make roll
 - **Провенанс.** `manifest.code_version=f88b317` (ответы/нагрузка) не менялся;
   пересчёт и CI внесены как постобработка на `cfa775b`
   (`postprocess.recompute_code_version`/`postprocess.code_version`), сырые
-  ответы и измерения не переписывались. Тесты: **71 passed**, `release-check` — 4 passed.
+  ответы и измерения не переписывались. Тесты: **73 passed**, `release-check` — 4 passed.
+
+
+## 15. Ревизия после оценивания (commit `1d76452`)
+
+Дополнения закрывают методические/оформительские замечания без платного
+перепрогона агента и без изменения сырых ответов/измерений:
+
+- **Шкала с примерами.** В §4 добавлен разбор уровней 2/1/0 на реальных ответах
+  `final-cloudru` (`eval-01/1` — 2, `eval-02/1` fallback — 0, `eval-04/2` —
+  зафиксированное расхождение судьи) и явно описана иллюстрация уровня 1;
+  указано, что в финальных артефактах `one=0`, а `model_citation_support`
+  измеряется отдельно от автодополнения источников приложением.
+- **Метрики эксплуатации на запрос.** `scripts/eval.py::aggregate`,
+  `scripts/recompute_eval.py` и артефакты `final-cloudru/` дополнены полями
+  `user_requests`, `llm_calls_total`, `llm_calls_per_user_request`,
+  `prompt_tokens_per_user_request`, `completion_tokens_per_user_request`,
+  `llm_first_token_ms` (для будущих прогонов); сводка — в §6.1. Сырые
+  `results`/`answers` не переписывались: `postprocess.recompute_code_version`
+  обновлён на `1d76452`, `recomputed_at` отражает пересчёт метрик.
+- **Отдельный latency каждого вызова LLM.** Добавлены `scripts/trace_metrics.py`,
+  `make trace-metrics` и `artifacts/llm_call_metrics.json` — воспроизводимый
+  агрегат по `llm.call` спанам сохранённых трасс (latency первого токена
+  провайдера, токены, ретраи, стоимость); новые прогоны eval сохраняют
+  `llm_first_token_ms` в каждом результате. Проверка:
+  `tests/test_artifacts_integrity.py::test_llm_call_metrics_artifact_matches_saved_traces`.
+- **Уточнение описания контекста.** §2 приведён в соответствие с кодом
+  `_fit_messages`: сначала усекаются длинные tool-результаты, затем отбрасывается
+  старая история с сохранением текущего вопроса.
+- **Проверка живых доказательств выпуска.** Добавлены автотесты
+  `test_live_restart_rollback_and_demo_artifacts_are_consistent` и
+  `test_llm_call_metrics_artifact_matches_saved_traces`; `make test` — **73
+  passed**. Провенанс финальной серии не менялся: ответы агента/нагрузка —
+  `f88b317`, судья — `a29c328`, строгая содержательность/bootstrap-CI —
+  `cfa775b`, расширение метрик/постпроцесс — `1d76452`; `cases_sha256` и
+  `prompt_version` по-прежнему совпадают с выданными файлами и подсказками
+  (`tests/test_artifacts_integrity.py`).
+- **Методическое ограничение протокола** (не blind holdout из-за общих правок
+  промпта после наблюдения открытого eval) раскрыто в §4/§10 и
+  `reports/EXPERIMENT_PROTOCOL.md`; критерии допуска и единственное
+  экспериментальное различие baseline/candidate сохранены, для строгой
+  причинной оценки в будущем нужен новый скрытый набор с замороженным
+  протоколом.
