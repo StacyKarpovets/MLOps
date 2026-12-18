@@ -419,7 +419,7 @@ async def run_agent(
             await force_tool("create_ticket", _ticket_args(user_text), "ticket_intent")
             messages.append(
                 {
-                    "role": "system",
+                    "role": "user",
                     "content": "Предложение уже создано этим вызовом. Не вызывай create_ticket повторно; сообщи пользователю его id и что нужно отдельное подтверждение.",
                 }
             )
@@ -441,7 +441,7 @@ async def run_agent(
             # budget instead of falling back to a generic failure message.
             messages.append(
                 {
-                    "role": "system",
+                    "role": "user",
                     "content": (
                         "Предыдущий ответ был пустым. Сформируй финальный ответ пользователю "
                         "по-русски, кратко и по существу, опираясь на уже полученные результаты "
