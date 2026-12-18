@@ -31,7 +31,7 @@ make up && make seed && make health && make test
   доказательства на `b1adeac`;
 - `data/cases_custom.jsonl` (18 сценариев), `data/cases_holdout.jsonl`
   (8 новых сценариев на новых формулировках), `data/cases_memory.jsonl`;
-- `src/`, `config/`, `tests/` (88 проверок), `scripts/`, `compose.yaml`,
+- `src/`, `config/`, `tests/` (89 проверок), `scripts/`, `compose.yaml`,
   `Makefile` — код, конфигурации, тесты и запуск.
 
 ## Решение о выпуске
